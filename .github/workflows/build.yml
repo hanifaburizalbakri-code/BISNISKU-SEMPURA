@@ -1,0 +1,49 @@
+name: Build Bisnisku APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Build Capacitor APK
+        run: |
+          mkdir -p app_project/www app_project/assets
+          cp index.html app_project/www/index.html
+          cp icon-512.png app_project/assets/icon.png
+          cp icon-512.png app_project/assets/icon-only.png
+          cp icon-512.png app_project/assets/icon-foreground.png
+          cp icon-512.png app_project/assets/icon-background.png
+          cd app_project
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets
+          npx cap init "Bisnisku" "com.bisnisku.sempura" --web-dir=www
+          npx cap add android
+          npx capacitor-assets generate --android || true
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bisnisku-Sempura-APK
+          path: app_project/android/app/build/outputs/apk/debug/*.apk
