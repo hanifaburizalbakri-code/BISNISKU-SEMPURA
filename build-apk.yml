@@ -56,6 +56,9 @@ jobs:
           package com.bisnisku.sempura;
 
           import android.Manifest;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
           import android.content.ContentResolver;
           import android.content.ContentValues;
           import android.content.Intent;
@@ -73,6 +76,7 @@ jobs:
           import android.webkit.JavascriptInterface;
           import android.webkit.WebView;
           import androidx.core.app.ActivityCompat;
+          import androidx.core.app.NotificationCompat;
           import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
           import java.io.File;
@@ -83,6 +87,10 @@ jobs:
 
           public class MainActivity extends BridgeActivity {
             private static final int REQ_MIC = 7701;
+            private static final int REQ_SAVE = 7702;
+            private static final int REQ_NOTIF = 7703, NOTIF_ID = 4401;
+            private byte[] pending;
+            private String pendName, pendMime;
             private SpeechRecognizer rec;
             private String lang = "id-ID";
 
@@ -165,6 +173,78 @@ jobs:
             }
 
             @Override
+            protected void onActivityResult(int req, int res, Intent data) {
+              super.onActivityResult(req, res, data);
+              if (req == REQ_SAVE) {
+                final byte[] bytes = pending; final String nm = pendName, mt = pendMime;
+                pending = null;
+                if (res == RESULT_OK && data != null && data.getData() != null && bytes != null) {
+                  final Uri u = data.getData();
+                  ensureNotifPerm();
+                  new Thread(new Runnable() { public void run() {
+                    try {
+                      OutputStream o = getContentResolver().openOutputStream(u, "wt");
+                      try { writeAll(o, bytes, nm); } finally { o.close(); }
+                      finishSave(true, nm, mt, u, "Folder pilihanmu");
+                    } catch (Exception e) { finishSave(false, nm, mt, null, ""); }
+                  } }).start();
+                } else {
+                  finishSave(false, nm == null ? "" : nm, mt, null, "");
+                }
+              }
+            }
+
+            private void ensureNotifPerm() {
+              if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIF);
+              }
+            }
+
+            private void notifyDl(String title, String text, int pct, boolean done, Uri u, String mime) {
+              try {
+                if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) return;
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel("unduhan", "Unduhan", NotificationManager.IMPORTANCE_LOW));
+                NotificationCompat.Builder b = new NotificationCompat.Builder(this, "unduhan")
+                  .setSmallIcon(done ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_sys_download)
+                  .setContentTitle(title).setContentText(text).setOnlyAlertOnce(true).setOngoing(!done).setAutoCancel(true);
+                if (!done) b.setProgress(100, pct, false);
+                else if (u != null) {
+                  Intent i = new Intent(Intent.ACTION_VIEW);
+                  i.setDataAndType(u, mime);
+                  i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                  b.setContentIntent(PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+                }
+                nm.notify(NOTIF_ID, b.build());
+              } catch (Exception e) { }
+            }
+
+            private void writeAll(OutputStream o, byte[] data, String name) throws Exception {
+              int total = data.length, off = 0, chunk = Math.max(4096, total / 25), last = -1;
+              while (off < total) {
+                int len = Math.min(chunk, total - off);
+                o.write(data, off, len);
+                off += len;
+                int pct = (int) (off * 100L / total);
+                if (pct != last) {
+                  last = pct;
+                  js("window.onNativeProgress&&window.onNativeProgress(" + pct + "," + JSONObject.quote(name) + ")");
+                  notifyDl("Menyimpan " + name, pct + "%", pct, false, null, null);
+                }
+                try { Thread.sleep(15); } catch (Exception e) { }
+              }
+            }
+
+            private void finishSave(boolean ok, String name, String mime, Uri u, String where) {
+              js("window.onNativeDone&&window.onNativeDone(" + ok + "," + JSONObject.quote(name) + "," + JSONObject.quote(where) + ")");
+              js("window.onNativeSaved&&window.onNativeSaved(" + ok + ")");
+              if (ok) notifyDl("Tersimpan: " + name, where, 100, true, u, mime);
+              else {
+                try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(NOTIF_ID); } catch (Exception e) { }
+              }
+            }
+
+            @Override
             public void onDestroy() {
               if (rec != null) { rec.destroy(); rec = null; }
               super.onDestroy();
@@ -182,6 +262,66 @@ jobs:
                 runOnUiThread(new Runnable() {
                   public void run() { if (rec != null) rec.stopListening(); }
                 });
+              }
+
+              @JavascriptInterface
+              public void saveAs(String b64, String name, String mime) {
+                try {
+                  pending = Base64.decode(b64, Base64.DEFAULT);
+                  pendName = name;
+                  pendMime = (mime == null || mime.length() == 0) ? "application/octet-stream" : mime;
+                  final Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                  i.addCategory(Intent.CATEGORY_OPENABLE);
+                  i.setType(pendMime);
+                  i.putExtra(Intent.EXTRA_TITLE, name);
+                  runOnUiThread(new Runnable() { public void run() { startActivityForResult(i, REQ_SAVE); } });
+                } catch (Exception e) {
+                  pending = null;
+                  finishSave(false, name, mime, null, "");
+                }
+              }
+
+              @JavascriptInterface
+              public void saveAsync(final String b64, final String name, final String mimeIn) {
+                runOnUiThread(new Runnable() { public void run() { ensureNotifPerm(); } });
+                new Thread(new Runnable() { public void run() {
+                  String mime = (mimeIn == null || mimeIn.length() == 0) ? "application/octet-stream" : mimeIn;
+                  try {
+                    byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                    boolean img = mime.startsWith("image/");
+                    Uri u = null;
+                    String where = img ? "Galeri, album Bisnisku" : "Folder Download";
+                    if (Build.VERSION.SDK_INT >= 29) {
+                      ContentValues v = new ContentValues();
+                      v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                      v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                      v.put(MediaStore.MediaColumns.RELATIVE_PATH, img ? "Pictures/Bisnisku" : "Download");
+                      v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                      ContentResolver cr = getContentResolver();
+                      Uri col = img
+                        ? MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                        : MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+                      u = cr.insert(col, v);
+                      if (u == null) throw new Exception("insert");
+                      OutputStream o = cr.openOutputStream(u);
+                      try { writeAll(o, data, name); } finally { o.close(); }
+                      v.clear();
+                      v.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                      cr.update(u, v, null, null);
+                    } else {
+                      File dir = Environment.getExternalStoragePublicDirectory(img ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS);
+                      if (img) dir = new File(dir, "Bisnisku");
+                      dir.mkdirs();
+                      File f = new File(dir, name);
+                      FileOutputStream o = new FileOutputStream(f);
+                      try { writeAll(o, data, name); } finally { o.close(); }
+                      MediaScannerConnection.scanFile(MainActivity.this, new String[]{f.getAbsolutePath()}, null, null);
+                    }
+                    finishSave(true, name, mime, u, where);
+                  } catch (Exception e) {
+                    finishSave(false, name, mime, null, "");
+                  }
+                } }).start();
               }
 
               @JavascriptInterface
