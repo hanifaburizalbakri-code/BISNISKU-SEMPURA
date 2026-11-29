@@ -45,7 +45,7 @@ jobs:
           cp icon-512.png app_project/assets/icon-background.png
           cd app_project
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets @capacitor/local-notifications@6
           npx cap init "Bisnisku" "com.bisnisku.sempura" --web-dir=www
           npx cap add android
 
@@ -231,6 +231,7 @@ jobs:
           s = open(p).read()
           add = '''<uses-permission android:name="android.permission.RECORD_AUDIO" />
               <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
               <queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>
               '''
