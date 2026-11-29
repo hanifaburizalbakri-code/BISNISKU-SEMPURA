@@ -481,6 +481,7 @@ html[data-style="pop"][data-theme="dark"] body::before{background:radial-gradien
 
 <div id="tip" hidden></div>
 <script>
+window.onerror=function(m,u,l,c){try{var d=document.getElementById('errbox');if(!d){d=document.createElement('div');d.id='errbox';d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#7f1d1d;color:#fff;font:12px/1.4 monospace;padding:10px;border-radius:10px;max-height:40vh;overflow:auto';d.onclick=function(){d.remove()};(document.body||document.documentElement).appendChild(d)}d.textContent+='Error: '+m+' (baris '+l+':'+c+')\n'}catch(e){}};
 var KEY="laporan-lapak-v2",mem=null;
 function load(){try{var s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){}return mem}
 var db=load();
@@ -914,6 +915,4 @@ $('rfile').onchange=function(){var f=this.files&&this.files[0],inp=this;if(!f)re
   if(!confirm('Ganti SEMUA data sekarang dengan isi file ini?'))return;
   db=o;if(!db.sa)db.sa={};if(!db.man)db.man={};fixDb();save();build();bkInfo();toast('Data dipulihkan dari file')}catch(e){toast('File cadangan tidak valid')}inp.value=''};
  r.readAsText(f)};
-/* ===== Produk, Target, Utang, Pengingat ===== */
-function ensureX(){if(!db.prod)db.prod=[];if(!db.sales)db.sales={};if(!db.tgm)db.tgm={};if(!db.tgy)db.tgy={};if(db.tg){var _n=new Date(),_k=_n.getFullYear()+'-'+String(_n.getMonth()+1).padStart(2,'0');if((db.tg.d||db.tg.m)&&!db.tgm[_k])db.tgm[_k]={d:db.tg.d||0,m:db.tg.m||0};delete db.tg}if(!db.debts)db.debts=[];if(!db.rem)db.rem={on:false,t:'18:00'}}
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&'
+/* ===== Produk
