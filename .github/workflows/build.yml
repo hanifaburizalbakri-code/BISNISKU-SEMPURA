@@ -54,7 +54,9 @@ jobs:
           cp node_modules/mammoth/mammoth.browser.min.js www/lib/
           cp node_modules/tesseract.js/dist/tesseract.min.js node_modules/tesseract.js/dist/worker.min.js www/lib/
           cp node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js www/lib/core/
-          cp node_modules/@tesseract.js-data/ind/4.0.0_best_int/ind.traineddata.gz www/lib/lang/
+          # Android membuang/mengganti nama aset .gz, jadi data bahasa disimpan tanpa kompres
+          gunzip -c node_modules/@tesseract.js-data/ind/4.0.0_best_int/ind.traineddata.gz > www/lib/lang/ind.traineddata
+          ls -la www/lib www/lib/core www/lib/lang
           npx cap init "Bisnisku" "com.bisnisku.sempura" --web-dir=www
           npx cap add android
 
@@ -399,6 +401,8 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+          echo "Isi folder lib di APK:"
+          unzip -l app/build/outputs/apk/debug/*.apk | grep 'public/lib' || echo 'PERINGATAN: folder lib tidak ada di APK'
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

@@ -430,7 +430,7 @@ html[data-style="pop"][data-theme="dark"] body::before{background:radial-gradien
 <div class="bkb" id="bkb" hidden><b id="bkt">Data belum dicadangkan.</b><button id="bkb1">Cadangkan sekarang</button><button id="bkb2">Nanti</button></div>
 <div class="kpi" id="k1"></div>
 <div class="wrap"><table id="tb"></table></div><div id="ptarD" style="padding-top:12px"></div>
-<p class="note">Ketuk sel, ketik angka. Rp dan titik terisi sendiri. Ketik nama bulan di atas (misal Agustus) untuk pindah bulan.<br><button class="lnk" id="pen1">✎ Edit nama kolom</button> &nbsp; <button class="lnk" id="exp1">⬇ Unduh laporan</button><br><small style="opacity:.55">versi 29-11 e</small></p><div class="prof" id="pn1" hidden></div>
+<p class="note">Ketuk sel, ketik angka. Rp dan titik terisi sendiri. Ketik nama bulan di atas (misal Agustus) untuk pindah bulan.<br><button class="lnk" id="pen1">✎ Edit nama kolom</button> &nbsp; <button class="lnk" id="exp1">⬇ Unduh laporan</button><br><small style="opacity:.55">versi 29-11 f</small></p><div class="prof" id="pn1" hidden></div>
 <h2>Omset, pengeluaran, dan margin per hari</h2>
 <div class="lg" id="lg1"></div><div class="ch" id="c1"></div>
 </section>
@@ -1180,7 +1180,7 @@ function analyze(rows){
 function tableRecs(S,ctx,out){var A=S.an,C=A.mode==='month'?mcols():dcols(),dj=A.roles.indexOf('date'),di=A.roles.indexOf('desc');if(dj<0)return;
  if(A.mode==='week'){var rw=A.rows.filter(function(r){return wdOf(cs(r[dj]))>=0&&!/^\W*total/i.test(cs(r[dj]))});if(!rw.length)return;S.need=true;
   var st=1,nd=new Date(ctx.y,ctx.m,0).getDate();for(var q=1;q<=7;q++)if(new Date(ctx.y,ctx.m-1,q).getDay()===wdOf(cs(rw[0][dj]))){st=q;break}
-  var day=st-1;rw.forEach(function(r){day++;var wv=wdOf(cs(r[dj])),g=0;while(g<6&&new Date(ctx.y,ctx.m-1,day).getDay()!==wv){day++;g++}if(g>=6)day-=g;if(day>nd)return;var key=ymd(ctx.y,ctx.m,day);A.roles.forEach(function(role,j){if(role==='skip'||role==='date'||role==='desc')return;var a=cellAmt(r[j]);if(!a)return;add(out,key,role==='in'||role==='out'||role==='auto'?(role==='in'?inDef(C):outDef(C)):role,a)})});return}
+  var day=st-1;rw.forEach(function(r){day++;var dn=/\b([0-3]?\d)\b/.exec(cs(r[dj]));if(dn&&+dn[1]>=1&&+dn[1]<=nd&&+dn[1]>=day-1){day=+dn[1]}var wv=wdOf(cs(r[dj])),g=0;while(g<6&&new Date(ctx.y,ctx.m-1,day).getDay()!==wv){day++;g++}if(g>=6)day-=g;if(day>nd)return;var key=ymd(ctx.y,ctx.m,day);A.roles.forEach(function(role,j){if(role==='skip'||role==='date'||role==='desc')return;var a=cellAmt(r[j]);if(!a)return;add(out,key,role==='in'||role==='out'||role==='auto'?(role==='in'?inDef(C):outDef(C)):role,a)})});return}
  A.rows.forEach(function(r){var v=r[dj],d;
   if(A.mode==='dnum'){var x=cellAmt(v);if(!(x>=1&&x<=31))return;d={y:ctx.y,m:ctx.m,d:x};S.need=true}
   else{d=cellDate(v);if(!d)return;if(!d.y){d.y=ctx.y;S.need=true}if(A.mode==='day'&&!d.d)return}
@@ -1283,7 +1283,7 @@ function strips(c){var W=c.width,H=c.height;if(H<=4500)return [c];var g=c.getCon
 function ocr(list,prog){var local,wk,txt=[];
  return lib('tess').then(function(src){local=src.indexOf('lib/')===0;
  var o={logger:function(m){if(m.status==='recognizing text')prog&&prog('Membaca tulisan… '+Math.round(m.progress*100)+'%');else if(/load|init/.test(m.status))prog&&prog('Menyiapkan pembaca foto… (pertama kali agak lama)')}};
- if(local){o.workerPath=abs('lib/worker.min.js');o.corePath=abs('lib/core/');o.langPath=abs('lib/lang/')}
+ if(local){o.workerPath=abs('lib/worker.min.js');o.corePath=abs('lib/core/');o.langPath=abs('lib/lang/');o.gzip=false}
  else{o.workerPath='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/worker.min.js';o.corePath='https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/'}
  return within(Tesseract.createWorker('ind',1,o),60000,'Pembaca foto tidak mau menyala di HP ini. Coba pakai file PDF/Excel atau ketik manual.')}).then(function(w){wk=w;
  return w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'}).catch(function(){}).then(function(){
