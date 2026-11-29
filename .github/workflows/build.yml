@@ -34,6 +34,15 @@ jobs:
           cd app_project
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets
+          # ---- Pembaca file untuk fitur "Upload data sebelumnya" (jalan offline) ----
+          npm install --no-save xlsx@0.18.5 pdfjs-dist@3.11.174 mammoth@1.6.0 tesseract.js@5.1.0 tesseract.js-core@5.1.0 @tesseract.js-data/ind@1.0.0
+          mkdir -p www/lib/core www/lib/lang
+          cp node_modules/xlsx/dist/xlsx.full.min.js www/lib/
+          cp node_modules/pdfjs-dist/build/pdf.min.js node_modules/pdfjs-dist/build/pdf.worker.min.js www/lib/
+          cp node_modules/mammoth/mammoth.browser.min.js www/lib/
+          cp node_modules/tesseract.js/dist/tesseract.min.js node_modules/tesseract.js/dist/worker.min.js www/lib/
+          cp node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js www/lib/core/
+          cp node_modules/@tesseract.js-data/ind/4.0.0_best_int/ind.traineddata.gz www/lib/lang/
           npx cap init "Bisnisku" "com.bisnisku.sempura" --web-dir=www
           npx cap add android
 
