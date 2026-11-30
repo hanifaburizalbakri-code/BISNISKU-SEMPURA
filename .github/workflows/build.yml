@@ -263,6 +263,37 @@ jobs:
 
             class Native {
               @JavascriptInterface
+              public boolean bioAvailable() {
+                try {
+                  if (Build.VERSION.SDK_INT < 28) return false;
+                  if (Build.VERSION.SDK_INT >= 29) {
+                    android.hardware.biometrics.BiometricManager bm = getSystemService(android.hardware.biometrics.BiometricManager.class);
+                    return bm != null && bm.canAuthenticate() == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;
+                  }
+                  return getPackageManager().hasSystemFeature(PackageManager.FEATURE_FINGERPRINT);
+                } catch (Exception e) { return false; }
+              }
+
+              @JavascriptInterface
+              public void bioAuth() {
+                runOnUiThread(new Runnable() { public void run() {
+                  if (Build.VERSION.SDK_INT < 28) { js("window.onBio&&onBio(false)"); return; }
+                  try {
+                    android.hardware.biometrics.BiometricPrompt bp = new android.hardware.biometrics.BiometricPrompt.Builder(MainActivity.this)
+                      .setTitle("Buka Bisnisku")
+                      .setSubtitle("Pakai sidik jari atau wajah")
+                      .setNegativeButton("Pakai PIN", getMainExecutor(), new android.content.DialogInterface.OnClickListener() {
+                        public void onClick(android.content.DialogInterface d, int w) { js("window.onBio&&onBio(false)"); }
+                      }).build();
+                    bp.authenticate(new android.os.CancellationSignal(), getMainExecutor(), new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                      @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r) { js("window.onBio&&onBio(true)"); }
+                      @Override public void onAuthenticationError(int c, CharSequence m) { js("window.onBio&&onBio(false)"); }
+                    });
+                  } catch (Exception e) { js("window.onBio&&onBio(false)"); }
+                }});
+              }
+
+              @JavascriptInterface
               public void listen(String l) {
                 if (l != null && l.length() > 0) lang = l;
                 runOnUiThread(new Runnable() { public void run() { ensureAndListen(); } });
@@ -386,6 +417,8 @@ jobs:
           add = '''<uses-permission android:name="android.permission.RECORD_AUDIO" />
               <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+              <uses-permission android:name="android.permission.USE_FINGERPRINT" />
               <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
               <queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>
               '''
