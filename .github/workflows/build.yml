@@ -113,6 +113,13 @@ jobs:
               final WebView wv = getBridge().getWebView();
               wv.addJavascriptInterface(new Native(), "BisnisAndroid");
               wv.post(new Runnable() { public void run() { wv.reload(); } });
+              getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+                @Override public void handleOnBackPressed() {
+                  wv.evaluateJavascript("(window.onBackKey&&window.onBackKey())?'1':'0'", new android.webkit.ValueCallback<String>() {
+                    public void onReceiveValue(String v) { if (v == null || !v.contains("1")) moveTaskToBack(true); }
+                  });
+                }
+              });
             }
 
             private void js(final String code) {
@@ -273,6 +280,28 @@ jobs:
             }
 
             class Native {
+              @JavascriptInterface
+              public boolean shareWa(final String b64, final String name, final String mime, final String phone, final String text) {
+                try {
+                  Intent i = new Intent(Intent.ACTION_SEND);
+                  if (b64 != null && b64.length() > 0) {
+                    File dir = new File(getCacheDir(), "kirim"); dir.mkdirs();
+                    File f = new File(dir, name);
+                    FileOutputStream fo = new FileOutputStream(f); fo.write(Base64.decode(b64, Base64.DEFAULT)); fo.close();
+                    Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                    i.setType(mime); i.putExtra(Intent.EXTRA_STREAM, u); i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                  } else i.setType("text/plain");
+                  if (text != null && text.length() > 0) i.putExtra(Intent.EXTRA_TEXT, text);
+                  if (phone != null && phone.length() > 5) i.putExtra("jid", phone + "@s.whatsapp.net");
+                  String[] pk = {"com.whatsapp", "com.whatsapp.w4b"};
+                  for (String k : pk) {
+                    try { getPackageManager().getPackageInfo(k, 0); i.setPackage(k); startActivity(i); return true; } catch (Exception e) {}
+                  }
+                  i.setPackage(null); startActivity(Intent.createChooser(i, "Kirim laporan"));
+                  return true;
+                } catch (Exception e) { return false; }
+              }
+
               @JavascriptInterface
               public void gdToken() {
                 runOnUiThread(new Runnable() { public void run() {
@@ -453,13 +482,32 @@ jobs:
               <uses-permission android:name="android.permission.USE_BIOMETRIC" />
               <uses-permission android:name="android.permission.USE_FINGERPRINT" />
               <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
-              <queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>
+              <queries><intent><action android:name="android.speech.RecognitionService" /></intent><package android:name="com.whatsapp" /><package android:name="com.whatsapp.w4b" /></queries>
               '''
           assert '<application' in s
           s = s.replace('<application', add + '<application', 1)
           open(p, 'w').write(s)
           PY
           grep -q RECORD_AUDIO android/app/src/main/AndroidManifest.xml
+          # ---- ikon notifikasi (siluet putih logo B) ----
+          mkdir -p android/app/src/main/res/drawable
+          cat > android/app/src/main/res/drawable/ic_stat_bisnisku.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M6,2h12a4,4 0 0 1 4,4v12a4,4 0 0 1 -4,4h-12a4,4 0 0 1 -4,-4v-12a4,4 0 0 1 4,-4z M8.5,6v12h5.2a3.4,3.4 0 0 0 1.6,-6.4a3.1,3.1 0 0 0 -2,-5.6z M11,8.3v2.7h2.1a1.35,1.35 0 0 0 0,-2.7z M11,13.2v2.6h2.5a1.3,1.3 0 0 0 0,-2.6z"/>
+          </vector>
+          XML
+          python3 - <<'PY'
+          import json, os
+          p = 'capacitor.config.json'
+          if os.path.exists(p):
+              c = json.load(open(p))
+              c.setdefault('plugins', {})['LocalNotifications'] = {'smallIcon': 'ic_stat_bisnisku', 'iconColor': '#7C3AED'}
+              json.dump(c, open(p, 'w'), indent=2)
+              print('ikon notifikasi diset di', p)
+          else:
+              print('PERINGATAN: capacitor.config.json tidak ada', os.listdir('.'))
+          PY
+          sed -i 's/android.R.drawable.stat_sys_download_done : android.R.drawable.stat_sys_download/R.drawable.ic_stat_bisnisku : R.drawable.ic_stat_bisnisku/' "$JAVA_FILE"
           # ---- suara notifikasi + Google Drive ----
           mkdir -p android/app/src/main/res/raw && cp www/sounds/*.wav android/app/src/main/res/raw/
           python3 - <<'PY'
