@@ -769,6 +769,7 @@ section:not([hidden]){animation:secIn .42s cubic-bezier(.22,1,.36,1) both}
 .dleg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
 .dleg b{color:var(--hd)}
 .dleg small{grid-column:2/4;color:var(--mut);font-size:.7rem;margin-top:-3px}
+.dpm{display:flex;gap:6px;margin:-2px 0 12px}.dpm button{font:inherit;font-size:.72rem;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--bd);background:var(--soft);color:var(--mut)}.dpm button[aria-pressed="true"]{background:var(--p1);color:var(--onp);border-color:var(--p1)}.dleg .lb span,.dleg .lb b{color:#16a34a;font-weight:800}[data-theme="dark"] .dleg .lb span,[data-theme="dark"] .dleg .lb b{color:#4ade80}
 .dpn{margin:12px 0 0;font-size:.8rem;color:var(--mut)}.dpn b{color:var(--ink)}
 /* pemilih rentang */
 .rgp{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;animation:subin .32s cubic-bezier(.22,1,.36,1)}
@@ -1536,12 +1537,16 @@ function outComp(){var n=new Date(),y=n.getFullYear(),m=n.getMonth(),C=vis().fil
  if(DPER==='m'||DPER==='y'){for(var i=DPER==='y'?0:m;i<=m;i++){var st=stat(pre(y,i));C.forEach(function(c){v[c.id]+=st.v[c.id]||0})}}
  else{perRows(DPER).forEach(function(r){var e=r.k&&db.days[r.k];if(e)C.forEach(function(c){v[c.id]+=e[c.id]||0})})}
  return C.map(function(c,i){return {n:c.name,v:v[c.id],c:PIEC[i%PIEC.length]}}).filter(function(x){return x.v>0}).sort(function(a,b){return b.v-a.v})}
-function dPie(){var L=outComp(),tot=L.reduce(function(a,b){return a+b.v},0),P=perData(DPER),h='<h4>Ke mana uang pergi<small class="dpl">'+P.lab+'</small></h4>';
- if(!tot)return h+'<p class="muted2" style="margin:0">Belum ada pengeluaran di periode ini.</p>';
- var R=15.9155,off=25,seg='';L.forEach(function(x){var pc=x.v/tot*100;seg+='<circle class="ps" r="'+R+'" cx="21" cy="21" fill="none" stroke="'+x.c+'" stroke-width="6" stroke-dasharray="0 100" data-d="'+Math.max(0,pc-0.6).toFixed(2)+'" stroke-dashoffset="'+off.toFixed(2)+'"/>';off-=pc});
- var top=L[0],inc=P.cur.inc;
- h+='<div class="dpie"><svg viewBox="0 0 42 42"><circle r="'+R+'" cx="21" cy="21" fill="none" stroke="var(--soft)" stroke-width="6"/>'+seg+'<text x="21" y="20" text-anchor="middle" font-size="3.4" fill="var(--mut)">Total keluar</text><text x="21" y="25" text-anchor="middle" font-size="4.6" font-weight="800" fill="var(--ink)">'+shortRp(tot).replace('Rp','')+'</text></svg><div class="dleg">'+L.map(function(x){return '<div><i style="background:'+x.c+'"></i><span>'+esc(x.n)+'</span><b>'+Math.round(x.v/tot*100)+'%</b><small>'+shortRp(x.v)+'</small></div>'}).join('')+'</div></div>';
- h+='<p class="dpn">Terbesar: <b>'+esc(top.n)+'</b> ('+Math.round(top.v/tot*100)+'% pengeluaran'+(inc?', '+Math.round(top.v/inc*100)+'% dari omset':'')+').</p>';
+var DPM='out';
+function dPie(){var L=outComp(),out=L.reduce(function(a,b){return a+b.v},0),P=perData(DPER),inc=P.cur.inc,mode=DPM,h='<h4>Ke mana uang pergi<small class="dpl">'+P.lab+'</small></h4><div class="dpm"><button data-pm="out" aria-pressed="'+(mode==='out')+'">Pengeluaran</button><button data-pm="inc" aria-pressed="'+(mode==='inc')+'">Dari omset</button></div>';
+ if(mode==='inc'&&!inc)return h+'<p class="muted2" style="margin:0">Belum ada omset di periode ini.</p>';
+ if(mode==='out'&&!out)return h+'<p class="muted2" style="margin:0">Belum ada pengeluaran di periode ini.</p>';
+ var net=inc-out,S=L.slice();if(mode==='inc'&&net>0)S.unshift({n:'Laba bersih',v:net,c:'#22c55e',lb:1});
+ var tot=mode==='inc'?Math.max(inc,out):out,base=mode==='inc'?inc:out;
+ var R=15.9155,off=25,seg='';S.forEach(function(x){var pc=x.v/tot*100;seg+='<circle class="ps" r="'+R+'" cx="21" cy="21" fill="none" stroke="'+x.c+'" stroke-width="6" stroke-dasharray="0 100" data-d="'+Math.max(0,pc-0.6).toFixed(2)+'" stroke-dashoffset="'+off.toFixed(2)+'"/>';off-=pc});
+ h+='<div class="dpie"><svg viewBox="0 0 42 42"><circle r="'+R+'" cx="21" cy="21" fill="none" stroke="var(--soft)" stroke-width="6"/>'+seg+'<text x="21" y="20" text-anchor="middle" font-size="3.4" fill="var(--mut)">'+(mode==='inc'?'Total omset':'Total keluar')+'</text><text x="21" y="25" text-anchor="middle" font-size="4.6" font-weight="800" fill="var(--ink)">'+shortRp(mode==='inc'?inc:out).replace('Rp','')+'</text></svg><div class="dleg">'+S.map(function(x){return '<div'+(x.lb?' class="lb"':'')+'><i style="background:'+x.c+'"></i><span>'+esc(x.n)+'</span><b>'+Math.round(x.v/base*100)+'%</b><small>'+shortRp(x.v)+'</small></div>'}).join('')+'</div></div>';
+ if(mode==='inc')h+='<p class="dpn">'+(net>=0?'Dari setiap <b>Rp100</b> omset, <b>Rp'+Math.round(net/inc*100)+'</b> jadi laba bersih.':'Pengeluaran lebih besar dari omset: <b>rugi '+shortRp(-net)+'</b>.')+'</p>';
+ else{var top=L[0];h+='<p class="dpn">Terbesar: <b>'+esc(top.n)+'</b> ('+Math.round(top.v/out*100)+'% pengeluaran'+(inc?', '+Math.round(top.v/inc*100)+'% dari omset':'')+').</p>'}
  return h}
 function pieAnim(root){var cs=root.querySelectorAll('circle.ps');requestAnimationFrame(function(){setTimeout(function(){[].forEach.call(cs,function(c,i){c.style.transitionDelay=(i*0.08)+'s';c.setAttribute('stroke-dasharray',c.dataset.d+' '+(100-c.dataset.d))})},80)})}
 /* ===== pemilih rentang tanggal ===== */
@@ -1580,6 +1585,7 @@ function dPer(){[].forEach.call($('dash').querySelectorAll('.dper button'),funct
 $('dash').onclick=function(ev){var b=ev.target.closest('button');if(!b)return;
  if(b.dataset.p){DPER=b.dataset.p;dPer();return}
  if(b.dataset.x){var k=b.dataset.x;DXP=DXP===k?null:k;[].forEach.call($('dash').querySelectorAll('.dtc'),function(c){var on=c.dataset.x===DXP;c.classList.toggle('on',on);c.setAttribute('aria-expanded',String(on))});var x=$('dxp');x.classList.remove('in');x.innerHTML=dXp();if(DXP){void x.offsetWidth;x.classList.add('in')}return}
+ if(b.dataset.pm){DPM=b.dataset.pm;var pe=$('dpie');pe.innerHTML=dPie();pieAnim(pe);return}
  if(b.dataset.rg){if(b.dataset.rg==='c'){rgOpen();return}DRG=b.dataset.rg==='m'?'m':+b.dataset.rg;dSet('dch',dChart());return}
  if(b.id==='dsw'){openAcc();return}
  var q=b.dataset.q;
