@@ -15,7 +15,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -46,7 +46,7 @@ jobs:
           mkdir -p app_project/www/sounds && cp sounds/*.wav app_project/www/sounds/
           cd app_project
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets @capacitor/local-notifications@6
+          npm install @capacitor/core@8.6.3 @capacitor/cli@8.6.3 @capacitor/android@8.6.3 @capacitor/assets@4.0.0 @capacitor/local-notifications@8.3.1
           # ---- Pembaca file untuk fitur "Upload data sebelumnya" (jalan offline) ----
           npm install --no-save xlsx@0.18.5 pdfjs-dist@3.11.174 mammoth@1.6.0 tesseract.js@5.1.0 tesseract.js-core@5.1.0 @tesseract.js-data/ind@1.0.0
           mkdir -p www/lib/core www/lib/lang
@@ -300,6 +300,16 @@ jobs:
                   i.setPackage(null); startActivity(Intent.createChooser(i, "Kirim laporan"));
                   return true;
                 } catch (Exception e) { return false; }
+              }
+
+              @JavascriptInterface
+              public void setBars(final boolean dark) {
+                runOnUiThread(new Runnable() { public void run() {
+                  try {
+                    androidx.core.view.WindowInsetsControllerCompat c = androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                    c.setAppearanceLightStatusBars(!dark); c.setAppearanceLightNavigationBars(!dark);
+                  } catch (Exception e) {}
+                }});
               }
 
               @JavascriptInterface
@@ -559,6 +569,10 @@ jobs:
           open(p, 'w').write(s)
           PY
           grep -q play-services-auth android/app/build.gradle
+          # ---- nomor versi otomatis (naik tiap build) ----
+          VC=$(( ${GITHUB_RUN_NUMBER:-1} + 1 ))
+          sed -i -E "s/versionCode [0-9]+/versionCode $VC/; s/versionName \"[^\"]*\"/versionName \"1.0.$VC\"/" android/app/build.gradle
+          grep -E "versionCode|versionName|targetSdk|compileSdk" android/app/build.gradle android/variables.gradle || true
           cat >> android/app/build.gradle <<'GR'
 
           android {
