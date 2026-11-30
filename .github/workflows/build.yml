@@ -303,6 +303,121 @@ jobs:
               }
 
               @JavascriptInterface
+              public String installTime() {
+                try { return String.valueOf(getPackageManager().getPackageInfo(getPackageName(), 0).firstInstallTime); } catch (Exception e) { return "0"; }
+              }
+
+              private com.android.billingclient.api.BillingClient bc;
+              private void billRun(final Runnable after) {
+                runOnUiThread(new Runnable() { public void run() {
+                  if (bc == null) {
+                    bc = com.android.billingclient.api.BillingClient.newBuilder(MainActivity.this)
+                      .setListener(new com.android.billingclient.api.PurchasesUpdatedListener() {
+                        public void onPurchasesUpdated(com.android.billingclient.api.BillingResult r, java.util.List<com.android.billingclient.api.Purchase> list) {
+                          if (r.getResponseCode() == com.android.billingclient.api.BillingClient.BillingResponseCode.OK && list != null) { billAck(list); billSend(list); }
+                          else js("window.onBillErr&&onBillErr(" + r.getResponseCode() + ")");
+                        }
+                      })
+                      .enablePendingPurchases(com.android.billingclient.api.PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+                      .build();
+                  }
+                  if (bc.isReady()) { after.run(); return; }
+                  bc.startConnection(new com.android.billingclient.api.BillingClientStateListener() {
+                    public void onBillingSetupFinished(com.android.billingclient.api.BillingResult r) {
+                      if (r.getResponseCode() == com.android.billingclient.api.BillingClient.BillingResponseCode.OK) after.run();
+                      else js("window.onBillErr&&onBillErr(" + r.getResponseCode() + ")");
+                    }
+                    public void onBillingServiceDisconnected() {}
+                  });
+                }});
+              }
+              private void billAck(java.util.List<com.android.billingclient.api.Purchase> list) {
+                for (com.android.billingclient.api.Purchase p : list) {
+                  if (p.getPurchaseState() == com.android.billingclient.api.Purchase.PurchaseState.PURCHASED && !p.isAcknowledged()) {
+                    bc.acknowledgePurchase(com.android.billingclient.api.AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.getPurchaseToken()).build(),
+                      new com.android.billingclient.api.AcknowledgePurchaseResponseListener() { public void onAcknowledgePurchaseResponse(com.android.billingclient.api.BillingResult r) {} });
+                  }
+                }
+              }
+              private void billSend(java.util.List<com.android.billingclient.api.Purchase> list) {
+                try {
+                  org.json.JSONArray a = new org.json.JSONArray();
+                  for (com.android.billingclient.api.Purchase p : list) {
+                    for (String prod : p.getProducts()) {
+                      org.json.JSONObject o = new org.json.JSONObject();
+                      o.put("product", prod); o.put("state", p.getPurchaseState() == com.android.billingclient.api.Purchase.PurchaseState.PURCHASED ? 1 : 0);
+                      o.put("token", p.getPurchaseToken()); o.put("auto", p.isAutoRenewing()); a.put(o);
+                    }
+                  }
+                  js("window.onBillPurchases&&onBillPurchases(" + JSONObject.quote(a.toString()) + ")");
+                } catch (Exception e) {}
+              }
+
+              @JavascriptInterface
+              public void billRefresh() {
+                billRun(new Runnable() { public void run() {
+                  bc.queryPurchasesAsync(com.android.billingclient.api.QueryPurchasesParams.newBuilder().setProductType(com.android.billingclient.api.BillingClient.ProductType.SUBS).build(),
+                    new com.android.billingclient.api.PurchasesResponseListener() {
+                      public void onQueryPurchasesResponse(com.android.billingclient.api.BillingResult r, java.util.List<com.android.billingclient.api.Purchase> list) { if (list != null) { billAck(list); billSend(list); } }
+                    });
+                }});
+              }
+
+              private void billDetails(final com.android.billingclient.api.ProductDetailsResponseListener l) {
+                java.util.List<com.android.billingclient.api.QueryProductDetailsParams.Product> ps = new java.util.ArrayList<>();
+                for (String id : new String[]{"bisnisku_pro", "bisnisku_max"})
+                  ps.add(com.android.billingclient.api.QueryProductDetailsParams.Product.newBuilder().setProductId(id).setProductType(com.android.billingclient.api.BillingClient.ProductType.SUBS).build());
+                bc.queryProductDetailsAsync(com.android.billingclient.api.QueryProductDetailsParams.newBuilder().setProductList(ps).build(), l);
+              }
+
+              @JavascriptInterface
+              public void billPrices() {
+                billRun(new Runnable() { public void run() {
+                  billDetails(new com.android.billingclient.api.ProductDetailsResponseListener() {
+                    public void onProductDetailsResponse(com.android.billingclient.api.BillingResult r, java.util.List<com.android.billingclient.api.ProductDetails> list) {
+                      try {
+                        org.json.JSONObject o = new org.json.JSONObject();
+                        if (list != null) for (com.android.billingclient.api.ProductDetails d : list) {
+                          if (d.getSubscriptionOfferDetails() == null) continue;
+                          for (com.android.billingclient.api.ProductDetails.SubscriptionOfferDetails of : d.getSubscriptionOfferDetails()) {
+                            java.util.List<com.android.billingclient.api.ProductDetails.PricingPhase> ph = of.getPricingPhases().getPricingPhaseList();
+                            if (of.getOfferId() == null && ph.size() > 0) o.put(d.getProductId().replace("bisnisku_", "") + "_" + of.getBasePlanId(), ph.get(ph.size() - 1).getFormattedPrice());
+                          }
+                        }
+                        js("window.onBillPrices&&onBillPrices(" + JSONObject.quote(o.toString()) + ")");
+                      } catch (Exception e) {}
+                    }
+                  });
+                }});
+              }
+
+              @JavascriptInterface
+              public void billBuy(final String productId, final String basePlan) {
+                billRun(new Runnable() { public void run() {
+                  billDetails(new com.android.billingclient.api.ProductDetailsResponseListener() {
+                    public void onProductDetailsResponse(com.android.billingclient.api.BillingResult r, final java.util.List<com.android.billingclient.api.ProductDetails> list) {
+                      runOnUiThread(new Runnable() { public void run() {
+                        try {
+                          if (list != null) for (com.android.billingclient.api.ProductDetails d : list) {
+                            if (!d.getProductId().equals(productId) || d.getSubscriptionOfferDetails() == null) continue;
+                            String tok = null;
+                            for (com.android.billingclient.api.ProductDetails.SubscriptionOfferDetails of : d.getSubscriptionOfferDetails())
+                              if (of.getBasePlanId().equals(basePlan) && (tok == null || of.getOfferId() == null)) tok = of.getOfferToken();
+                            if (tok == null) break;
+                            java.util.List<com.android.billingclient.api.BillingFlowParams.ProductDetailsParams> pp = new java.util.ArrayList<>();
+                            pp.add(com.android.billingclient.api.BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d).setOfferToken(tok).build());
+                            bc.launchBillingFlow(MainActivity.this, com.android.billingclient.api.BillingFlowParams.newBuilder().setProductDetailsParamsList(pp).build());
+                            return;
+                          }
+                          js("window.onBillErr&&onBillErr(4)");
+                        } catch (Exception e) { js("window.onBillErr&&onBillErr(6)"); }
+                      }});
+                    }
+                  });
+                }});
+              }
+
+              @JavascriptInterface
               public void setBars(final boolean dark) {
                 runOnUiThread(new Runnable() { public void run() {
                   try {
@@ -562,7 +677,7 @@ jobs:
           python3 - <<'PY'
           p = 'android/app/build.gradle'
           s = open(p).read()
-          dep = "    implementation 'com.google.android.gms:play-services-auth:21.2.0'\n"
+          dep = "    implementation 'com.google.android.gms:play-services-auth:21.2.0'\n    implementation 'com.android.billingclient:billing:7.1.1'\n"
           if 'play-services-auth' not in s:
               i = s.index('dependencies {') + len('dependencies {\n')
               s = s[:i] + dep + s[i:]
