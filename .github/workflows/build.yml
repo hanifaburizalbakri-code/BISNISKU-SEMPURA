@@ -43,6 +43,7 @@ jobs:
           cp icon-512.png app_project/assets/icon-only.png
           cp icon-512.png app_project/assets/icon-foreground.png
           cp icon-512.png app_project/assets/icon-background.png
+          mkdir -p app_project/www/sounds && cp sounds/*.wav app_project/www/sounds/
           cd app_project
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets @capacitor/local-notifications@6
@@ -100,6 +101,7 @@ jobs:
             private static final int REQ_MIC = 7701;
             private static final int REQ_SAVE = 7702;
             private static final int REQ_NOTIF = 7703, NOTIF_ID = 4401;
+            private static final int REQ_GD = 7704;
             private byte[] pending;
             private String pendName, pendMime;
             private SpeechRecognizer rec;
@@ -186,6 +188,15 @@ jobs:
             @Override
             protected void onActivityResult(int req, int res, Intent data) {
               super.onActivityResult(req, res, data);
+              if (req == REQ_GD) {
+                try {
+                  com.google.android.gms.auth.api.identity.AuthorizationResult ar = com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data);
+                  js("window.onGd&&onGd(" + JSONObject.quote(String.valueOf(ar.getAccessToken())) + ",null)");
+                } catch (Exception e) {
+                  js("window.onGd&&onGd(null," + JSONObject.quote(res == RESULT_OK ? String.valueOf(e.getMessage()) : "batal") + ")");
+                }
+                return;
+              }
               if (req == REQ_SAVE) {
                 final byte[] bytes = pending; final String nm = pendName, mt = pendMime;
                 pending = null;
@@ -262,6 +273,28 @@ jobs:
             }
 
             class Native {
+              @JavascriptInterface
+              public void gdToken() {
+                runOnUiThread(new Runnable() { public void run() {
+                  try {
+                    java.util.List<com.google.android.gms.common.api.Scope> sc = java.util.Arrays.asList(new com.google.android.gms.common.api.Scope("https://www.googleapis.com/auth/drive.appdata"));
+                    com.google.android.gms.auth.api.identity.AuthorizationRequest rq = com.google.android.gms.auth.api.identity.AuthorizationRequest.builder().setRequestedScopes(sc).build();
+                    com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(MainActivity.this).authorize(rq)
+                      .addOnSuccessListener(new com.google.android.gms.tasks.OnSuccessListener<com.google.android.gms.auth.api.identity.AuthorizationResult>() {
+                        public void onSuccess(com.google.android.gms.auth.api.identity.AuthorizationResult r) {
+                          if (r.hasResolution()) {
+                            try { startIntentSenderForResult(r.getPendingIntent().getIntentSender(), REQ_GD, null, 0, 0, 0); }
+                            catch (Exception e) { js("window.onGd&&onGd(null," + JSONObject.quote(String.valueOf(e.getMessage())) + ")"); }
+                          } else js("window.onGd&&onGd(" + JSONObject.quote(String.valueOf(r.getAccessToken())) + ",null)");
+                        }
+                      })
+                      .addOnFailureListener(new com.google.android.gms.tasks.OnFailureListener() {
+                        public void onFailure(Exception e) { js("window.onGd&&onGd(null," + JSONObject.quote(String.valueOf(e.getMessage())) + ")"); }
+                      });
+                  } catch (Exception e) { js("window.onGd&&onGd(null," + JSONObject.quote(String.valueOf(e.getMessage())) + ")"); }
+                }});
+              }
+
               @JavascriptInterface
               public boolean bioAvailable() {
                 try {
@@ -427,6 +460,18 @@ jobs:
           open(p, 'w').write(s)
           PY
           grep -q RECORD_AUDIO android/app/src/main/AndroidManifest.xml
+          # ---- suara notifikasi + Google Drive ----
+          mkdir -p android/app/src/main/res/raw && cp www/sounds/*.wav android/app/src/main/res/raw/
+          python3 - <<'PY'
+          p = 'android/app/build.gradle'
+          s = open(p).read()
+          dep = "    implementation 'com.google.android.gms:play-services-auth:21.2.0'\n"
+          if 'play-services-auth' not in s:
+              i = s.index('dependencies {') + len('dependencies {\n')
+              s = s[:i] + dep + s[i:]
+          open(p, 'w').write(s)
+          PY
+          grep -q play-services-auth android/app/build.gradle
           # ---- selesai ----
 
           npx capacitor-assets generate --android || true
