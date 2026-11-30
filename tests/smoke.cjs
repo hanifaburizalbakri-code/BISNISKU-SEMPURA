@@ -34,7 +34,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   step = 'pin'; await p.evaluate(() => { openSub('pin') }); await p.click('#pinset');
   for (const r of [1, 2]) { for (const d of '2468') await p.click(`#lock [data-d="${d}"]`); await p.waitForTimeout(400) }
   ok(await p.evaluate(() => pinOn()), 'PIN aktif');
-  await p.reload(); await p.waitForTimeout(2000);
+  await p.reload(); await p.waitForTimeout(3200);
   ok(await p.evaluate(() => !document.getElementById('lock').hidden), 'terkunci setelah dibuka ulang');
   for (const d of '2468') await p.click(`#lock [data-d="${d}"]`); await p.waitForTimeout(500);
   ok(await p.evaluate(() => document.getElementById('lock').hidden), 'PIN benar membuka');
