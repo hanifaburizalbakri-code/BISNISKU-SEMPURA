@@ -53,6 +53,8 @@ jobs:
           DEBUG_CERT: "06f91be85c7fcec7206a0daca343950ff1f453380996450a41487afb70964a90"
           UPLOAD_CERT: "3140b5f807fb55f26fc148a998fd7357ee69cfcb42f9b977f8a37b5b39f06c93"
           PLAY_CERT: ""
+          AAB_MODE: "tes"
+          TEST_UNTIL: "2027-01-31"
         run: |
           mkdir -p app_project/www app_project/assets
           cp index.html app_project/www/index.html
@@ -802,19 +804,22 @@ jobs:
           cp "$JF" /tmp/Main.orig
           cp app/src/main/assets/public/index.html /tmp/index.orig
           grep -q "var PAY_ENFORCE=false" /tmp/index.orig
+          grep -q "var TEST_UNTIL=''" /tmp/index.orig
           siapkan() {
-            sed "s/var PAY_ENFORCE=false/var PAY_ENFORCE=$1/" /tmp/index.orig > app/src/main/assets/public/index.html
+            sed -e "s/var PAY_ENFORCE=false/var PAY_ENFORCE=$1/" -e "s/var TEST_UNTIL=''/var TEST_UNTIL='$3'/" /tmp/index.orig > app/src/main/assets/public/index.html
             H=$(sha256sum app/src/main/assets/public/index.html | cut -d' ' -f1)
             sed -e "s/__WWW_SHA__/$H/" -e "s/__CERTS__/$2/" /tmp/Main.orig > "$JF"
             echo "index.html sha256=$H, sertifikat=$2"
           }
           # 1) AAB untuk Play Store: kunci paket AKTIF, tanda tangan kunci upload
           if [ -n "$PLAY_CERT" ]; then CS="$UPLOAD_CERT,$PLAY_CERT"; else CS="__CERTS__"; fi
-          siapkan true "$CS"
+          # AAB_MODE=tes: semua fitur gratis sampai TEST_UNTIL (untuk pengujian tertutup); AAB_MODE=rilis: kunci paket aktif
+          if [ "$AAB_MODE" = "rilis" ]; then siapkan true "$CS" ""; else siapkan false "$CS" "$TEST_UNTIL"; fi
+          echo "Mode AAB: $AAB_MODE"
           if [ -f ~/.android/upload.p12 ] && [ -n "$UPLOAD_KEY_PASS" ]; then ./gradlew bundleRelease -Punggah=1; else ./gradlew bundleRelease; fi
           mkdir -p ../keluaran && cp app/build/outputs/bundle/release/*.aab ../keluaran/Bisnisku.aab
           # 2) APK pribadi (mode pengembang): tanda tangan kunci tetap yang sudah terpasang di HP
-          siapkan false "$DEBUG_CERT"
+          siapkan false "$DEBUG_CERT" ""
           ./gradlew assembleRelease
           cp app/build/outputs/apk/release/*.apk ../keluaran/Bisnisku.apk
           ls -la ../keluaran
