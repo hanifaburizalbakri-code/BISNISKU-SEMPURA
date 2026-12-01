@@ -377,6 +377,7 @@ jobs:
                         }
                       })
                       .enablePendingPurchases(com.android.billingclient.api.PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+                      .enableAutoServiceReconnection()
                       .build();
                   }
                   if (bc.isReady()) { after.run(); return; }
@@ -432,7 +433,8 @@ jobs:
               public void billPrices() {
                 billRun(new Runnable() { public void run() {
                   billDetails(new com.android.billingclient.api.ProductDetailsResponseListener() {
-                    public void onProductDetailsResponse(com.android.billingclient.api.BillingResult r, java.util.List<com.android.billingclient.api.ProductDetails> list) {
+                    public void onProductDetailsResponse(com.android.billingclient.api.BillingResult r, com.android.billingclient.api.QueryProductDetailsResult res) {
+                      final java.util.List<com.android.billingclient.api.ProductDetails> list = res == null ? null : res.getProductDetailsList();
                       try {
                         org.json.JSONObject o = new org.json.JSONObject();
                         if (list != null) for (com.android.billingclient.api.ProductDetails d : list) {
@@ -459,7 +461,8 @@ jobs:
               private void billLaunch(final String productId, final String basePlan, final String oldToken, final String mode) {
                 billRun(new Runnable() { public void run() {
                   billDetails(new com.android.billingclient.api.ProductDetailsResponseListener() {
-                    public void onProductDetailsResponse(com.android.billingclient.api.BillingResult r, final java.util.List<com.android.billingclient.api.ProductDetails> list) {
+                    public void onProductDetailsResponse(com.android.billingclient.api.BillingResult r, com.android.billingclient.api.QueryProductDetailsResult res) {
+                      final java.util.List<com.android.billingclient.api.ProductDetails> list = res == null ? null : res.getProductDetailsList();
                       runOnUiThread(new Runnable() { public void run() {
                         try {
                           if (list != null) for (com.android.billingclient.api.ProductDetails d : list) {
@@ -752,7 +755,7 @@ jobs:
           python3 - <<'PY'
           p = 'android/app/build.gradle'
           s = open(p).read()
-          dep = "    implementation 'com.google.android.gms:play-services-auth:21.2.0'\n    implementation 'com.android.billingclient:billing:7.1.1'\n"
+          dep = "    implementation 'com.google.android.gms:play-services-auth:21.2.0'\n    implementation 'com.android.billingclient:billing:8.0.0'\n"
           if 'play-services-auth' not in s:
               i = s.index('dependencies {') + len('dependencies {\n')
               s = s[:i] + dep + s[i:]
