@@ -24,7 +24,7 @@ async function open(b, init, scheme) {
   ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(243, 238, 228)'), 'latar krem');
   ok(await p.evaluate(() => /Catat penjualan/.test(document.querySelector('.dqa [data-q="add"]').textContent)), 'tombol utama "Catat penjualan"');
   ok(await p.evaluate(() => getComputedStyle(document.querySelector('.dqa [data-q="add"]')).backgroundColor === 'rgb(228, 87, 46)'), 'warna aksen oranye hanya di tombol utama');
-  ok(await p.evaluate(() => [...document.querySelectorAll('#tsel button')].map(x => x.dataset.v).join() === 'tinta,modern,warna,foto'), 'tema lama tetap bisa dipilih');
+  ok(await p.evaluate(() => [...document.querySelectorAll('#tsel button')].map(x => x.dataset.v).join() === 'modern,tinta,foto'), '3 tema: Profesional, Clean, Foto profil');
   ok(await p.evaluate(() => document.fonts.check('600 16px Inter') && document.fonts.check('italic 500 16px Lora')), 'huruf Inter & Lora tersedia (lokal, tanpa internet)');
   await p.close();
 
