@@ -74,6 +74,14 @@ localStorage WebView  (isi terenkripsi "enc1:..." di Android)
 - **Database cloud**: backend baru di belakang `Store` (mis. dokumen per usaha dengan `_m.rev`). Data tiap pengguna terisolasi per akun.
 - **Sinkron antar-HP**: kirim perubahan dari `Store.on`, tarik perubahan berdasarkan revisi, selesaikan bentrok per usaha.
 
+## Tampilan (tema)
+
+- Tema bawaan: **Krem & Tinta** (`data-style="tinta"`). Mode gelapnya **Arang & Lime**. Tema lama (Modern, Penuh warna, Dari foto profil) tetap bisa dipilih.
+- Rumus warna 60/30/10: latar krem (60%), tinta (30%), oranye/lime (10%) **hanya** di tombol utama (Catat, mic, simpan).
+- Huruf: Inter (isi & angka), Lora miring (judul). File di `fonts/`, ikut disalin ke APK, tanpa internet.
+- Semua gaya tema ada di blok `<style id="tinta">`. Fitur tidak bergantung pada tema.
+- Pengguna lama dengan tema bawaan "Penuh warna" dipindah sekali ke tema baru (`bisnisku-r1`); kalau memilih tema lama lagi, tidak diganti.
+
 ## Tes
 
 | Berkas | Isi |
@@ -82,6 +90,8 @@ localStorage WebView  (isi terenkripsi "enc1:..." di Android)
 | `tests/storage.cjs` | enkripsi wajib, tulis aman, memori penuh, migrasi, PIN, kunci hilang |
 | `tests/backup.cjs` | backup & pemulihan Drive (Drive tiruan) |
 | `tests/store.cjs` | lapisan Store |
+| `tests/billing.cjs` | langganan Google Play (tiruan) |
+| `tests/tema.cjs` | tema baru, mode gelap, tema lama tetap bisa dipilih |
 | job `emulator` di build.yml | APK dibuka di emulator Android 14 |
 
 Jalankan lokal: `node tests/<berkas>.cjs` (butuh Playwright).

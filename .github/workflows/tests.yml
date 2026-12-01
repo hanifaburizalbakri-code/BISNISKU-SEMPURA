@@ -24,3 +24,4 @@ jobs:
           node tests/backup.cjs
           node tests/store.cjs
           node tests/billing.cjs
+          node tests/tema.cjs

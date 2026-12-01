@@ -36,7 +36,7 @@ const fakeNative = () => {
   ok(await p.evaluate(() => { const o = Store.exportAll(db); return Object.keys(o.data).sort().join() === 'cb,utama' && JSON.parse(o.data.cb).days['2026-10-02'].omset === 5 && o.aktif === 'utama' }), 'ekspor berisi semua usaha');
 
   step = 'usaha baru';
-  await p.evaluate(() => openAcc()); await p.fill('#accn', 'Toko Baru'); await p.click('#acca'); await p.waitForTimeout(2600);
+  await p.evaluate(() => { openAcc(); window.__mk = 1 }); await p.fill('#accn', 'Toko Baru'); await p.click('#acca'); await p.waitForFunction(() => !window.__mk && typeof db === 'object' && !!db && !!db.prof, null, { timeout: 30000 }); await p.waitForTimeout(800);
   ok(await p.evaluate(() => Store.list().length === 3 && db.prof.name === 'Toko Baru' && localStorage.getItem(Store.key(Store.active())).startsWith('enc1:')), 'usaha baru dibuat lewat Store dan terenkripsi');
   ok(await p.evaluate(() => Store.read('utama').days['2026-10-05'].omset === 1), 'data usaha lama tidak tersentuh');
 

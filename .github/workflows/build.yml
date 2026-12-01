@@ -63,6 +63,7 @@ jobs:
           cp icon-512.png app_project/assets/icon-foreground.png
           cp icon-512.png app_project/assets/icon-background.png
           mkdir -p app_project/www/sounds && cp sounds/*.wav app_project/www/sounds/
+          mkdir -p app_project/www/fonts && cp fonts/*.woff2 app_project/www/fonts/
           cd app_project
           npm init -y
           npm install @capacitor/core@8.6.3 @capacitor/cli@8.6.3 @capacitor/android@8.6.3 @capacitor/assets@4.0.0 @capacitor/local-notifications@8.3.1
