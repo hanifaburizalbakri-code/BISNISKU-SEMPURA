@@ -35,7 +35,24 @@ jobs:
             echo "PERINGATAN: secret DEBUG_KEYSTORE_B64 belum diisi, APK memakai kunci acak"
           fi
 
+      - name: Pasang kunci upload Play Store
+        env:
+          UK: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$UK" ]; then
+            mkdir -p ~/.android
+            echo "$UK" | base64 -d > ~/.android/upload.p12
+            echo "Kunci upload dipakai untuk AAB"
+          else
+            echo "PERINGATAN: secret UPLOAD_KEYSTORE_B64 belum diisi, AAB memakai kunci debug (tidak bisa diupload ke Play Store)"
+          fi
+
       - name: Build Capacitor APK
+        env:
+          UPLOAD_KEY_PASS: ${{ secrets.UPLOAD_KEY_PASS }}
+          DEBUG_CERT: "06f91be85c7fcec7206a0daca343950ff1f453380996450a41487afb70964a90"
+          UPLOAD_CERT: "3140b5f807fb55f26fc148a998fd7357ee69cfcb42f9b977f8a37b5b39f06c93"
+          PLAY_CERT: ""
         run: |
           mkdir -p app_project/www app_project/assets
           cp index.html app_project/www/index.html
@@ -110,6 +127,13 @@ jobs:
             @Override
             public void onCreate(Bundle b) {
               super.onCreate(b);
+              if (tampered()) {
+                android.widget.TextView tv = new android.widget.TextView(this);
+                tv.setText("Bisnisku ini bukan versi asli.\n\nUnduh Bisnisku resmi dari Google Play Store supaya data dan pembayaranmu aman.");
+                tv.setTextSize(18); tv.setGravity(android.view.Gravity.CENTER); tv.setPadding(64, 64, 64, 64);
+                setContentView(tv);
+                return;
+              }
               final WebView wv = getBridge().getWebView();
               wv.addJavascriptInterface(new Native(), "BisnisAndroid");
               wv.post(new Runnable() { public void run() { wv.reload(); } });
@@ -120,6 +144,38 @@ jobs:
                   });
                 }
               });
+            }
+
+            private static final String WWW_SHA = "__WWW_SHA__";
+            private static final String CERTS = "__CERTS__";
+            private static String hex(byte[] d) { StringBuilder sb = new StringBuilder(); for (byte x : d) sb.append(String.format("%02x", x)); return sb.toString(); }
+            @SuppressWarnings("deprecation")
+            private boolean tampered() {
+              try {
+                if (!WWW_SHA.startsWith("__")) {
+                  java.io.InputStream in = getAssets().open("public/index.html");
+                  java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                  byte[] buf = new byte[8192]; int n;
+                  while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+                  in.close();
+                  if (!hex(md.digest()).equals(WWW_SHA)) return true;
+                }
+                if (!CERTS.startsWith("__")) {
+                  android.content.pm.Signature[] sg;
+                  if (Build.VERSION.SDK_INT >= 28) {
+                    android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+                    sg = pi.signingInfo.hasMultipleSigners() ? pi.signingInfo.getApkContentsSigners() : pi.signingInfo.getSigningCertificateHistory();
+                  } else {
+                    sg = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_SIGNATURES).signatures;
+                  }
+                  boolean ok = false;
+                  for (android.content.pm.Signature x : sg) {
+                    if (CERTS.contains(hex(java.security.MessageDigest.getInstance("SHA-256").digest(x.toByteArray())))) ok = true;
+                  }
+                  if (!ok) return true;
+                }
+              } catch (Exception e) { return false; }
+              return false;
             }
 
             private void js(final String code) {
@@ -705,11 +761,20 @@ jobs:
                       keyAlias 'androiddebugkey'
                       keyPassword 'android'
                   }
+                  unggah {
+                      storeFile file(System.getProperty('user.home') + '/.android/upload.p12')
+                      storeType 'pkcs12'
+                      storePassword System.getenv('UPLOAD_KEY_PASS') ?: ''
+                      keyAlias 'upload'
+                      keyPassword System.getenv('UPLOAD_KEY_PASS') ?: ''
+                  }
               }
               buildTypes {
                   release {
-                      signingConfig signingConfigs.rilis
-                      minifyEnabled false
+                      signingConfig (project.hasProperty('unggah') ? signingConfigs.unggah : signingConfigs.rilis)
+                      minifyEnabled true
+                      shrinkResources false
+                      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
                   }
               }
               lint {
@@ -722,10 +787,36 @@ jobs:
 
           npx capacitor-assets generate --android || true
           npx cap sync android
+          cat >> android/app/proguard-rules.pro <<'PG'
+          -keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+          -keep class com.getcapacitor.** { *; }
+          -keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+          -keep class com.capacitorjs.plugins.** { *; }
+          -keep class com.android.billingclient.** { *; }
+          -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+          -dontwarn **
+          PG
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease
-          mkdir -p ../keluaran && cp app/build/outputs/apk/release/*.apk ../keluaran/Bisnisku.apk && cp app/build/outputs/bundle/release/*.aab ../keluaran/Bisnisku.aab
+          JF=app/src/main/java/com/bisnisku/sempura/MainActivity.java
+          cp "$JF" /tmp/Main.orig
+          cp app/src/main/assets/public/index.html /tmp/index.orig
+          grep -q "var PAY_ENFORCE=false" /tmp/index.orig
+          siapkan() {
+            sed "s/var PAY_ENFORCE=false/var PAY_ENFORCE=$1/" /tmp/index.orig > app/src/main/assets/public/index.html
+            H=$(sha256sum app/src/main/assets/public/index.html | cut -d' ' -f1)
+            sed -e "s/__WWW_SHA__/$H/" -e "s/__CERTS__/$2/" /tmp/Main.orig > "$JF"
+            echo "index.html sha256=$H, sertifikat=$2"
+          }
+          # 1) AAB untuk Play Store: kunci paket AKTIF, tanda tangan kunci upload
+          if [ -n "$PLAY_CERT" ]; then CS="$UPLOAD_CERT,$PLAY_CERT"; else CS="__CERTS__"; fi
+          siapkan true "$CS"
+          if [ -f ~/.android/upload.p12 ] && [ -n "$UPLOAD_KEY_PASS" ]; then ./gradlew bundleRelease -Punggah=1; else ./gradlew bundleRelease; fi
+          mkdir -p ../keluaran && cp app/build/outputs/bundle/release/*.aab ../keluaran/Bisnisku.aab
+          # 2) APK pribadi (mode pengembang): tanda tangan kunci tetap yang sudah terpasang di HP
+          siapkan false "$DEBUG_CERT"
+          ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/*.apk ../keluaran/Bisnisku.apk
           ls -la ../keluaran
           echo "Isi folder lib di APK:"
           unzip -l app/build/outputs/apk/release/*.apk | grep 'public/lib' || echo 'PERINGATAN: folder lib tidak ada di APK'
@@ -737,3 +828,49 @@ jobs:
           path: |
             app_project/keluaran/Bisnisku.apk
             app_project/keluaran/Bisnisku.aab
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Bisnisku-Sempura-APK
+          path: out
+      - name: Nyalakan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Tes buka aplikasi di emulator Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install -r out/Bisnisku.apk
+            adb logcat -c
+            adb shell monkey -p com.bisnisku.sempura -c android.intent.category.LAUNCHER 1
+            sleep 30
+            adb exec-out screencap -p > out/layar-1.png
+            adb shell input tap 540 1200 || true
+            sleep 5
+            adb exec-out screencap -p > out/layar-2.png
+            adb logcat -d > out/logcat.txt
+            adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml out/ui.xml || true
+            if grep -E "FATAL EXCEPTION" out/logcat.txt; then echo "APLIKASI CRASH"; grep -A30 "FATAL EXCEPTION" out/logcat.txt; exit 1; fi
+            if grep -q "bukan versi asli" out/ui.xml; then echo "CEK KEASLIAN SALAH MENOLAK APK ASLI"; exit 1; fi
+            adb shell pidof com.bisnisku.sempura || (echo "APLIKASI TIDAK JALAN"; exit 1)
+            echo "Aplikasi jalan normal"
+      - name: Simpan hasil tes emulator
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hasil-Tes-Emulator
+          path: |
+            out/*.png
+            out/logcat.txt
+            out/ui.xml
