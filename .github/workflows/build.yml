@@ -865,11 +865,11 @@ jobs:
             adb exec-out screencap -p > out/layar-2.png
             adb logcat -d > out/logcat.txt
             adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml out/ui.xml || true
-            if grep -E "FATAL EXCEPTION" out/logcat.txt; then echo "APLIKASI CRASH"; grep -A30 "FATAL EXCEPTION" out/logcat.txt; exit 1; fi
+            if grep -A2 "FATAL EXCEPTION" out/logcat.txt | grep -q "Process: com.bisnisku.sempura"; then echo "APLIKASI CRASH"; grep -A30 "FATAL EXCEPTION" out/logcat.txt; exit 1; fi
             if grep -q "bukan versi asli" out/ui.xml; then echo "CEK KEASLIAN SALAH MENOLAK APK ASLI"; exit 1; fi
             echo "---- log aplikasi ----"; grep -iE "bisnisku|AndroidRuntime|ActivityTaskManager|ActivityManager: (Killing|Process)|chromium.*(Error|Uncaught)|Capacitor" out/logcat.txt | tail -80 || true
             echo "---- teks di layar ----"; grep -o 'text="[^"]\{2,\}"' out/ui.xml | head -40 || true
-            adb shell ps -A | grep -qi bisnisku || (echo "Aplikasi tidak terlihat jalan, buka sekali lagi"; adb logcat -c; adb shell monkey -p com.bisnisku.sempura -c android.intent.category.LAUNCHER 1; sleep 25; adb logcat -d > out/logcat2.txt; grep -E "FATAL EXCEPTION" out/logcat2.txt && exit 1; true)
+            adb shell ps -A | grep -qi bisnisku || (echo "Aplikasi tidak terlihat jalan, buka sekali lagi"; adb logcat -c; adb shell monkey -p com.bisnisku.sempura -c android.intent.category.LAUNCHER 1; sleep 25; adb logcat -d > out/logcat2.txt; grep -A2 "FATAL EXCEPTION" out/logcat2.txt | grep -q "Process: com.bisnisku.sempura" && exit 1; true)
             adb shell ps -A | grep -i bisnisku || (echo "APLIKASI TIDAK JALAN"; exit 1)
             echo "Aplikasi jalan normal"
       - name: Simpan hasil tes emulator
