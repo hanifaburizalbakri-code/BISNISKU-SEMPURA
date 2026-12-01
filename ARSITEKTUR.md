@@ -76,11 +76,13 @@ localStorage WebView  (isi terenkripsi "enc1:..." di Android)
 
 ## Tampilan (tema)
 
-- Tema bawaan: **Krem & Tinta** (`data-style="tinta"`). Mode gelapnya **Arang & Lime**. Tema lama (Modern, Penuh warna, Dari foto profil) tetap bisa dipilih.
-- Rumus warna 60/30/10: latar krem (60%), tinta (30%), oranye/lime (10%) **hanya** di tombol utama (Catat, mic, simpan).
-- Huruf: Inter (isi & angka), Lora miring (judul). File di `fonts/`, ikut disalin ke APK, tanpa internet.
-- Semua gaya tema ada di blok `<style id="tinta">`. Fitur tidak bergantung pada tema.
-- Pengguna lama dengan tema bawaan "Penuh warna" dipindah sekali ke tema baru (`bisnisku-r1`); kalau memilih tema lama lagi, tidak diganti.
+- 4 tema: **Profesional** (`modern`), **Clean** (`tinta`, bawaan), **Simple** (`simple`), **Dari foto profil** (`foto`, memakai CSS `warna`).
+- Mode gelap semua tema: latar hitam pekat. Clean tetap oranye, Simple tetap coral, Profesional aksen putih.
+- Ganti tema = fitur **Max** (masa coba 7 hari boleh). Selain itu tampil Profesional. Pilihan user tetap di `db.style`; tema yang tampil dihitung `effStyle()`.
+- Ikon aplikasi ikut tema lewat activity-alias `IkonPro/IkonClean/IkonSimple/IkonFoto`, diganti saat aplikasi ditinggalkan (`onStop`).
+- Rumus warna 60/30/10: aksen **hanya** di tombol utama. Huruf: Inter + Lora miring (lokal, folder `fonts/`).
+- Widget dasbor bisa dipindah & disembunyikan (`db.dlay = {o: urutan, h: tersembunyi}`), kartu laba selalu tampil.
+- CSS: `<style id="tinta">`, `<style id="simple">`, `<style id="gerak">` (animasi + gelap Profesional/Foto + atur dasbor).
 
 ## Tes
 

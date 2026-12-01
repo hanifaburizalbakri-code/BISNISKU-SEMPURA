@@ -157,7 +157,7 @@ jobs:
               try {
                 String want = getSharedPreferences("bisnisku", MODE_PRIVATE).getString("ikon", "Clean");
                 PackageManager pm = getPackageManager();
-                String[] all = {"Pro", "Clean", "Foto"};
+                String[] all = {"Pro", "Clean", "Simple", "Foto"};
                 boolean known = false;
                 for (String a : all) if (a.equals(want)) known = true;
                 if (!known) return;
@@ -368,7 +368,7 @@ jobs:
             class Native {
               @JavascriptInterface
               public void setIcon(String k) {
-                String v = "pro".equals(k) ? "Pro" : "foto".equals(k) ? "Foto" : "Clean";
+                String v = "pro".equals(k) ? "Pro" : "foto".equals(k) ? "Foto" : "simple".equals(k) ? "Simple" : "Clean";
                 getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("ikon", v).apply();
               }
               @JavascriptInterface
@@ -766,7 +766,7 @@ jobs:
           assert len(lf.findall(s)) == 1, 'LAUNCHER intent-filter tidak ditemukan tepat satu'
           s = lf.sub('', s)
           al = ''
-          for k, on in (('Clean', 'true'), ('Pro', 'false'), ('Foto', 'false')):
+          for k, on in (('Clean', 'true'), ('Pro', 'false'), ('Simple', 'false'), ('Foto', 'false')):
               ic = k.lower()
               al += ('<activity-alias android:name=".Ikon%s" android:targetActivity=".MainActivity" android:exported="true" android:enabled="%s" '
                      'android:icon="@mipmap/ic_b_%s" android:roundIcon="@mipmap/ic_b_%s_round" android:label="@string/app_name">'
@@ -851,7 +851,7 @@ jobs:
           # ---- 3 ikon aplikasi (satu per tema) ----
           mkdir -p android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/mipmap-anydpi-v26
           cp ikon/ic_b_*.png android/app/src/main/res/mipmap-xxxhdpi/
-          for k in pro clean foto; do
+          for k in pro clean simple foto; do
             for v in "" "_round"; do
               printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@mipmap/ic_b_%s_bg"/><foreground android:drawable="@mipmap/ic_b_%s_fg"/></adaptive-icon>\n' $k $k > android/app/src/main/res/mipmap-anydpi-v26/ic_b_$k$v.xml
             done

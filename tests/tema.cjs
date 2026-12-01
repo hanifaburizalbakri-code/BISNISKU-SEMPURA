@@ -1,4 +1,4 @@
-// Tes tema baru "Krem & Tinta" (terang) / "Arang & Lime" (gelap): bawaan, pindah sekali dari tema lama, tetap bisa pilih tema lama.
+// Tes tema: Clean (bawaan), Simple, Profesional, Foto profil; mode gelap hitam; kunci tema per paket; atur widget dasbor; animasi masuk.
 const { chromium } = require('playwright');
 const path = require('path');
 const APP = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -24,7 +24,7 @@ async function open(b, init, scheme) {
   ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(243, 238, 228)'), 'latar krem');
   ok(await p.evaluate(() => /Catat penjualan/.test(document.querySelector('.dqa [data-q="add"]').textContent)), 'tombol utama "Catat penjualan"');
   ok(await p.evaluate(() => getComputedStyle(document.querySelector('.dqa [data-q="add"]')).backgroundColor === 'rgb(228, 87, 46)'), 'warna aksen oranye hanya di tombol utama');
-  ok(await p.evaluate(() => [...document.querySelectorAll('#tsel button')].map(x => x.dataset.v).join() === 'modern,tinta,foto'), '3 tema: Profesional, Clean, Foto profil');
+  ok(await p.evaluate(() => [...document.querySelectorAll('#tsel button')].map(x => x.dataset.v).join() === 'modern,tinta,simple,foto'), '4 tema: Profesional, Clean, Simple, Foto profil');
   ok(await p.evaluate(() => document.fonts.check('600 16px Inter') && document.fonts.check('italic 500 16px Lora')), 'huruf Inter & Lora tersedia (lokal, tanpa internet)');
   await p.close();
 
@@ -43,15 +43,44 @@ async function open(b, init, scheme) {
   ok(await p.evaluate(() => /^Hai, Dapur Molen!$/.test(document.getElementById('nm').textContent)), 'pilih tema lama: tampilan kepala kembali seperti dulu');
   await p.reload(); await p.waitForTimeout(2800);
   ok(await p.evaluate(() => db.style === 'warna' && document.documentElement.getAttribute('data-style') === 'warna'), 'tema lama yang dipilih sendiri tidak diganti lagi');
-  ok(await p.evaluate(() => getComputedStyle(document.getElementById('drec')).display === 'none'), 'tema lama tidak berubah tampilannya');
+  ok(await p.evaluate(() => getComputedStyle(document.getElementById('drec')).display === 'block'), 'catatan terakhir sekarang ada di semua tema');
   await p.close();
 
   step = 'gelap';
   p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); sessionStorage.setItem('t', '1') } }, 'dark');
-  ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && getComputedStyle(document.body).backgroundColor === 'rgb(18, 18, 16)'), 'HP mode gelap: tampil Arang & Lime');
-  ok(await p.evaluate(() => getComputedStyle(document.querySelector('.dqa [data-q="add"]')).backgroundColor === 'rgb(204, 243, 91)'), 'aksen lime di tombol utama');
+  ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && getComputedStyle(document.body).backgroundColor === 'rgb(10, 10, 9)'), 'HP mode gelap: latar hitam pekat');
+  ok(await p.evaluate(() => getComputedStyle(document.querySelector('.dqa [data-q="add"]')).backgroundColor === 'rgb(238, 106, 63)'), 'mode gelap Clean: oranye tetap oranye');
   await p.reload(); await p.waitForTimeout(1500);
   ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark'), 'saat dibuka ulang langsung gelap (tanpa kedip terang)');
+  await p.close();
+
+  step = 'gelap lain';
+  p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); localStorage.setItem('laporan-lapak-v2', JSON.stringify({ days: {}, sa: {}, man: {}, style: 'modern', theme: 'dark', sv: 2 })); localStorage.setItem('bisnisku-r1', '1'); sessionStorage.setItem('t', '1') } });
+  ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)' && getComputedStyle(document.documentElement).getPropertyValue('--p1').trim().toUpperCase() === '#FFFFFF'), 'Profesional gelap: latar hitam, aksen putih');
+  await p.evaluate(() => { db.style = 'simple'; db.theme = 'light'; save(); applyTheme() });
+  ok(await p.evaluate(() => document.documentElement.getAttribute('data-style') === 'simple' && getComputedStyle(document.getElementById('dhero')).backgroundColor === 'rgb(19, 35, 74)'), 'tema Simple: kartu laba navy');
+  ok(await p.evaluate(() => getComputedStyle(document.querySelector('.dqa [data-q="add"] svg')).backgroundColor === 'rgb(255, 106, 77)'), 'tema Simple: coral hanya di tombol Catat');
+
+  step = 'kunci paket';
+  await p.evaluate(() => { PAY_ENFORCE = true; TEST_UNTIL = ''; lsWrite('bisnisku-ent', JSON.stringify({ p: 'pro', t: Date.now(), tok: 'x', auto: true })); planSync() });
+  ok(await p.evaluate(() => plan() === 'pro' && effStyle() === 'modern' && document.documentElement.getAttribute('data-style') === 'modern'), 'paket Pro: hanya tema Profesional');
+  ok(await p.evaluate(() => db.style === 'simple'), 'pilihan tema tetap disimpan (balik lagi kalau naik ke Max)');
+  ok(await p.evaluate(() => [...document.querySelectorAll('#tsel button.lk')].map(x => x.dataset.v).join() === 'tinta,simple,foto'), 'tema lain ditandai "Max"');
+  await p.evaluate(() => { lsWrite('bisnisku-ent', JSON.stringify({ p: 'max', t: Date.now(), tok: 'x', auto: true })); planSync() });
+  ok(await p.evaluate(() => effStyle() === 'simple' && document.documentElement.getAttribute('data-style') === 'simple'), 'paket Max: tema pilihan kembali');
+  await p.evaluate(() => { localStorage.removeItem('bisnisku-ent'); planSync() });
+  ok(await p.evaluate(() => (plan() === 'trial') === (effStyle() === 'simple')), 'masa coba 7 hari: semua tema bisa');
+  await p.close();
+
+  step = 'widget';
+  p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); sessionStorage.setItem('t', '1') } });
+  await p.evaluate(() => dlayOpen()); await p.click('[data-dn="dqa"]'); await p.click('[data-vz="dbub"]'); await p.click('#dlayok'); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => { const ids = [...document.querySelectorAll('#dash > .dsec, #dash > .dqa, #dash > .dhero')].map(e => e.id || 'dqa'); return ids.indexOf('dtgt') < ids.indexOf('dqa') && !document.getElementById('dbub') }), 'widget bisa dipindah dan disembunyikan');
+  await p.reload(); await p.waitForTimeout(2800);
+  ok(await p.evaluate(() => !document.getElementById('dbub') && db.dlay.h.indexOf('dbub') >= 0), 'susunan widget tersimpan setelah dibuka ulang');
+  await p.evaluate(() => { dlayOpen(); document.getElementById('dlayr').click(); dlayClose() });
+  ok(await p.evaluate(() => !!document.getElementById('dbub') && !db.dlay), 'kembalikan susunan awal');
+  ok(await p.evaluate(() => { introDash(); return document.documentElement.classList.contains('intro') }), 'animasi masuk dasbor berjalan');
   await p.close();
 
   step = 'bahasa';
