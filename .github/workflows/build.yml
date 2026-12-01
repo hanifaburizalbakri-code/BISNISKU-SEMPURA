@@ -869,7 +869,15 @@ jobs:
             if grep -q "bukan versi asli" out/ui.xml; then echo "CEK KEASLIAN SALAH MENOLAK APK ASLI"; exit 1; fi
             echo "---- log aplikasi ----"; grep -iE "bisnisku|AndroidRuntime|ActivityTaskManager|ActivityManager: (Killing|Process)|chromium.*(Error|Uncaught)|Capacitor" out/logcat.txt | tail -80 || true
             echo "---- teks di layar ----"; grep -o 'text="[^"]\{2,\}"' out/ui.xml | head -40 || true
-            adb shell ps -A | grep -i bisnisku || (echo "APLIKASI TIDAK JALAN"; exit 1)
+            if ! adb shell ps -A | grep -qi bisnisku; then
+              echo "Aplikasi tidak terlihat jalan (emulator kadang mematikan aplikasi saat layanan Google macet), coba buka sekali lagi"
+              adb logcat -c
+              adb shell monkey -p com.bisnisku.sempura -c android.intent.category.LAUNCHER 1
+              sleep 25
+              adb logcat -d > out/logcat2.txt
+              if grep -E "FATAL EXCEPTION" out/logcat2.txt; then echo "APLIKASI CRASH"; grep -A30 "FATAL EXCEPTION" out/logcat2.txt; exit 1; fi
+              adb shell ps -A | grep -i bisnisku || (echo "APLIKASI TIDAK JALAN"; grep -iE "Killing .*bisnisku|bisnisku.*(died|crash)" out/logcat2.txt | tail -5; exit 1)
+            fi
             echo "Aplikasi jalan normal"
       - name: Simpan hasil tes emulator
         if: always()
