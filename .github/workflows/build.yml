@@ -404,7 +404,7 @@ jobs:
                     for (String prod : p.getProducts()) {
                       org.json.JSONObject o = new org.json.JSONObject();
                       o.put("product", prod); o.put("state", p.getPurchaseState() == com.android.billingclient.api.Purchase.PurchaseState.PURCHASED ? 1 : 0);
-                      o.put("token", p.getPurchaseToken()); o.put("auto", p.isAutoRenewing()); a.put(o);
+                      o.put("token", p.getPurchaseToken()); o.put("auto", p.isAutoRenewing()); o.put("ack", p.isAcknowledged()); o.put("time", p.getPurchaseTime()); a.put(o);
                     }
                   }
                   js("window.onBillPurchases&&onBillPurchases(" + JSONObject.quote(a.toString()) + ")");
@@ -451,7 +451,12 @@ jobs:
               }
 
               @JavascriptInterface
-              public void billBuy(final String productId, final String basePlan) {
+              public void billBuy(final String productId, final String basePlan) { billLaunch(productId, basePlan, null, null); }
+
+              @JavascriptInterface
+              public void billBuy2(final String productId, final String basePlan, final String oldToken, final String mode) { billLaunch(productId, basePlan, oldToken, mode); }
+
+              private void billLaunch(final String productId, final String basePlan, final String oldToken, final String mode) {
                 billRun(new Runnable() { public void run() {
                   billDetails(new com.android.billingclient.api.ProductDetailsResponseListener() {
                     public void onProductDetailsResponse(com.android.billingclient.api.BillingResult r, final java.util.List<com.android.billingclient.api.ProductDetails> list) {
@@ -471,7 +476,12 @@ jobs:
                             if (tok == null) break;
                             java.util.List<com.android.billingclient.api.BillingFlowParams.ProductDetailsParams> pp = new java.util.ArrayList<>();
                             pp.add(com.android.billingclient.api.BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d).setOfferToken(tok).build());
-                            bc.launchBillingFlow(MainActivity.this, com.android.billingclient.api.BillingFlowParams.newBuilder().setProductDetailsParamsList(pp).build());
+                            com.android.billingclient.api.BillingFlowParams.Builder fb = com.android.billingclient.api.BillingFlowParams.newBuilder().setProductDetailsParamsList(pp);
+                            if (oldToken != null && oldToken.length() > 0) {
+                              int rm = "down".equals(mode) ? com.android.billingclient.api.BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.DEFERRED : com.android.billingclient.api.BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.WITH_TIME_PRORATION;
+                              fb.setSubscriptionUpdateParams(com.android.billingclient.api.BillingFlowParams.SubscriptionUpdateParams.newBuilder().setOldPurchaseToken(oldToken).setSubscriptionReplacementMode(rm).build());
+                            }
+                            bc.launchBillingFlow(MainActivity.this, fb.build());
                             return;
                           }
                           js("window.onBillErr&&onBillErr(4)");
