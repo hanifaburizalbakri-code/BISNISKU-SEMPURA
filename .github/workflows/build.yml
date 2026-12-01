@@ -60,8 +60,9 @@ jobs:
           cp index.html app_project/www/index.html
           cp icon-512.png app_project/assets/icon.png
           cp icon-512.png app_project/assets/icon-only.png
-          cp icon-512.png app_project/assets/icon-foreground.png
-          cp icon-512.png app_project/assets/icon-background.png
+          cp ikon/ic_b_clean_fg.png app_project/assets/icon-foreground.png
+          cp ikon/ic_b_clean_bg.png app_project/assets/icon-background.png
+          cp -r ikon app_project/ikon
           mkdir -p app_project/www/sounds && cp sounds/*.wav app_project/www/sounds/
           mkdir -p app_project/www/fonts && cp fonts/*.woff2 app_project/www/fonts/
           cd app_project
@@ -147,6 +148,32 @@ jobs:
                   });
                 }
               });
+            }
+
+            /* ---- ikon aplikasi ikut tema (activity-alias IkonPro / IkonClean / IkonFoto) ---- */
+            @Override
+            public void onStop() { super.onStop(); applyIcon(); }
+            private void applyIcon() {
+              try {
+                String want = getSharedPreferences("bisnisku", MODE_PRIVATE).getString("ikon", "Clean");
+                PackageManager pm = getPackageManager();
+                String[] all = {"Pro", "Clean", "Foto"};
+                boolean known = false;
+                for (String a : all) if (a.equals(want)) known = true;
+                if (!known) return;
+                android.content.ComponentName w = new android.content.ComponentName(this, getPackageName() + ".Ikon" + want);
+                if (!aliasOn(pm, w, want)) pm.setComponentEnabledSetting(w, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+                for (String a : all) {
+                  if (a.equals(want)) continue;
+                  android.content.ComponentName c = new android.content.ComponentName(this, getPackageName() + ".Ikon" + a);
+                  if (aliasOn(pm, c, a)) pm.setComponentEnabledSetting(c, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+                }
+              } catch (Exception e) { }
+            }
+            private boolean aliasOn(PackageManager pm, android.content.ComponentName c, String a) {
+              int st = pm.getComponentEnabledSetting(c);
+              if (st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) return "Clean".equals(a);
+              return st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
             }
 
             private static final String WWW_SHA = "__WWW_SHA__";
@@ -339,6 +366,11 @@ jobs:
             }
 
             class Native {
+              @JavascriptInterface
+              public void setIcon(String k) {
+                String v = "pro".equals(k) ? "Pro" : "foto".equals(k) ? "Foto" : "Clean";
+                getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("ikon", v).apply();
+              }
               @JavascriptInterface
               public boolean shareWa(final String b64, final String name, final String mime, final String phone, final String text) {
                 try {
@@ -729,6 +761,19 @@ jobs:
           assert '<application' in s
           s = s.replace('<application', add + '<application', 1)
           s = s.replace('android:allowBackup="true"', 'android:allowBackup="false"')
+          import re
+          lf = re.compile(r'<intent-filter>\s*<action android:name="android.intent.action.MAIN"\s*/>\s*<category android:name="android.intent.category.LAUNCHER"\s*/>\s*</intent-filter>')
+          assert len(lf.findall(s)) == 1, 'LAUNCHER intent-filter tidak ditemukan tepat satu'
+          s = lf.sub('', s)
+          al = ''
+          for k, on in (('Clean', 'true'), ('Pro', 'false'), ('Foto', 'false')):
+              ic = k.lower()
+              al += ('<activity-alias android:name=".Ikon%s" android:targetActivity=".MainActivity" android:exported="true" android:enabled="%s" '
+                     'android:icon="@mipmap/ic_b_%s" android:roundIcon="@mipmap/ic_b_%s_round" android:label="@string/app_name">'
+                     '<intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>'
+                     '</activity-alias>\n') % (k, on, ic, ic)
+          assert s.count('</application>') == 1
+          s = s.replace('</application>', al + '</application>')
           open(p, 'w').write(s)
           PY
           grep -q RECORD_AUDIO android/app/src/main/AndroidManifest.xml
@@ -744,7 +789,7 @@ jobs:
           p = 'capacitor.config.json'
           if os.path.exists(p):
               c = json.load(open(p))
-              c.setdefault('plugins', {})['LocalNotifications'] = {'smallIcon': 'ic_stat_bisnisku', 'iconColor': '#7C3AED'}
+              c.setdefault('plugins', {})['LocalNotifications'] = {'smallIcon': 'ic_stat_bisnisku', 'iconColor': '#E4572E'}
               json.dump(c, open(p, 'w'), indent=2)
               print('ikon notifikasi diset di', p)
           else:
@@ -803,6 +848,16 @@ jobs:
 
           npx capacitor-assets generate --android || true
           npx cap sync android
+          # ---- 3 ikon aplikasi (satu per tema) ----
+          mkdir -p android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/mipmap-anydpi-v26
+          cp ikon/ic_b_*.png android/app/src/main/res/mipmap-xxxhdpi/
+          for k in pro clean foto; do
+            for v in "" "_round"; do
+              printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@mipmap/ic_b_%s_bg"/><foreground android:drawable="@mipmap/ic_b_%s_fg"/></adaptive-icon>\n' $k $k > android/app/src/main/res/mipmap-anydpi-v26/ic_b_$k$v.xml
+            done
+          done
+          ls android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/mipmap-xxxhdpi
+          grep -c activity-alias android/app/src/main/AndroidManifest.xml
           cat >> android/app/proguard-rules.pro <<'PG'
           -keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
           -keep class com.getcapacitor.** { *; }
