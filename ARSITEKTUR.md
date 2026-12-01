@@ -68,6 +68,15 @@ localStorage WebView  (isi terenkripsi "enc1:..." di Android)
 - Pemulihan: cek checksum dan jumlah catatan, buat salinan pengaman semua usaha, tulis, cek ulang, batal dan kembalikan persis kalau gagal. Usaha yang hanya ada di HP tidak dihapus.
 - Format v1 (satu file `bisnisku-cadangan.json`) tetap bisa dipulihkan.
 
+## Akun Google & simpan otomatis
+
+- Wajib masuk Google di aplikasi Android (layar `#glog`). Akun dipilih lewat pemilih akun Android (`BisnisAndroid.gdLogin`), email disimpan terenkripsi di `bisnisku-gacc` dan di preferensi native (`akun`), token Drive diminta untuk akun itu (`setAccount`).
+- Simpan otomatis: setiap perubahan (`Store.on`) dijadwalkan disimpan ke Drive 1 menit kemudian; langsung disimpan saat aplikasi ditinggalkan atau internet kembali.
+- Drive menyimpan 3 versi terbaru + 1 versi per hari (8 hari terakhir).
+- Masuk di HP baru: data Drive dikembalikan otomatis. HP dan Drive sama-sama punya data: pengguna memilih, yang lain tetap jadi cadangan.
+- Ganti akun: data disimpan dulu ke akun lama (wajib berhasil), lalu data akun baru dipakai. Keluar: simpan dulu (wajib berhasil), lalu data dihapus dari HP.
+- Tidak ada server Bisnisku. Data hanya di HP dan di Google Drive milik pengguna.
+
 ## Rencana ke depan (belum dibangun)
 
 - **Akun Bisnisku / Google Sign-In**: identitas pengguna. Data tetap local-first.
@@ -93,7 +102,8 @@ localStorage WebView  (isi terenkripsi "enc1:..." di Android)
 | `tests/backup.cjs` | backup & pemulihan Drive (Drive tiruan) |
 | `tests/store.cjs` | lapisan Store |
 | `tests/billing.cjs` | langganan Google Play (tiruan) |
-| `tests/tema.cjs` | tema baru, mode gelap, tema lama tetap bisa dipilih |
+| `tests/tema.cjs` | tema, mode gelap, kunci tema per paket, widget dasbor |
+| `tests/akun.cjs` | masuk Google, simpan otomatis, HP baru, ganti akun, keluar |
 | job `emulator` di build.yml | APK dibuka di emulator Android 14 |
 
 Jalankan lokal: `node tests/<berkas>.cjs` (butuh Playwright).

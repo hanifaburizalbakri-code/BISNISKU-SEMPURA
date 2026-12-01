@@ -123,6 +123,7 @@ jobs:
             private static final int REQ_SAVE = 7702;
             private static final int REQ_NOTIF = 7703, NOTIF_ID = 4401;
             private static final int REQ_GD = 7704;
+            private static final int REQ_ACC = 7705;
             private byte[] pending;
             private String pendName, pendMime;
             private SpeechRecognizer rec;
@@ -281,6 +282,14 @@ jobs:
             @Override
             protected void onActivityResult(int req, int res, Intent data) {
               super.onActivityResult(req, res, data);
+              if (req == REQ_ACC) {
+                String nm = (res == RESULT_OK && data != null) ? data.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME) : null;
+                if (nm != null && nm.length() > 0) {
+                  getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("akun", nm).apply();
+                  js("window.onAcc&&onAcc(" + JSONObject.quote(nm) + ",null)");
+                } else js("window.onAcc&&onAcc(null,\"batal\")");
+                return;
+              }
               if (req == REQ_GD) {
                 try {
                   com.google.android.gms.auth.api.identity.AuthorizationResult ar = com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data);
@@ -366,6 +375,21 @@ jobs:
             }
 
             class Native {
+              @JavascriptInterface
+              public void gdLogin() {
+                runOnUiThread(new Runnable() { public void run() {
+                  try {
+                    Intent i = android.accounts.AccountManager.newChooseAccountIntent(null, null, new String[]{"com.google"}, null, null, null, null);
+                    startActivityForResult(i, REQ_ACC);
+                  } catch (Exception e) { js("window.onAcc&&onAcc(null," + JSONObject.quote(String.valueOf(e.getMessage())) + ")"); }
+                }});
+              }
+              @JavascriptInterface
+              public String gdAccount() { return getSharedPreferences("bisnisku", MODE_PRIVATE).getString("akun", ""); }
+              @JavascriptInterface
+              public void gdSetAccount(String a) { getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("akun", a == null ? "" : a).apply(); }
+              @JavascriptInterface
+              public void gdLogout() { getSharedPreferences("bisnisku", MODE_PRIVATE).edit().remove("akun").apply(); }
               @JavascriptInterface
               public void setIcon(String k) {
                 String v = "pro".equals(k) ? "Pro" : "foto".equals(k) ? "Foto" : "simple".equals(k) ? "Simple" : "Clean";
@@ -543,7 +567,10 @@ jobs:
                 runOnUiThread(new Runnable() { public void run() {
                   try {
                     java.util.List<com.google.android.gms.common.api.Scope> sc = java.util.Arrays.asList(new com.google.android.gms.common.api.Scope("https://www.googleapis.com/auth/drive.appdata"));
-                    com.google.android.gms.auth.api.identity.AuthorizationRequest rq = com.google.android.gms.auth.api.identity.AuthorizationRequest.builder().setRequestedScopes(sc).build();
+                    com.google.android.gms.auth.api.identity.AuthorizationRequest.Builder rb = com.google.android.gms.auth.api.identity.AuthorizationRequest.builder().setRequestedScopes(sc);
+                    String akun = getSharedPreferences("bisnisku", MODE_PRIVATE).getString("akun", "");
+                    if (akun.length() > 0) rb.setAccount(new android.accounts.Account(akun, "com.google"));
+                    com.google.android.gms.auth.api.identity.AuthorizationRequest rq = rb.build();
                     com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(MainActivity.this).authorize(rq)
                       .addOnSuccessListener(new com.google.android.gms.tasks.OnSuccessListener<com.google.android.gms.auth.api.identity.AuthorizationResult>() {
                         public void onSuccess(com.google.android.gms.auth.api.identity.AuthorizationResult r) {

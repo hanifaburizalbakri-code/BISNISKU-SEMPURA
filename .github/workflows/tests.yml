@@ -25,3 +25,4 @@ jobs:
           node tests/store.cjs
           node tests/billing.cjs
           node tests/tema.cjs
+          node tests/akun.cjs

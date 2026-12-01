@@ -1,7 +1,11 @@
 // Tes tema: Clean (bawaan), Simple, Profesional, Foto profil; mode gelap hitam; kunci tema per paket; atur widget dasbor; animasi masuk.
 const { chromium } = require('playwright');
 const path = require('path');
-const APP = 'file://' + path.resolve(__dirname, '..', 'index.html');
+// disajikan lewat https (bukan file://) supaya localStorage antar-muat-ulang konsisten seperti di HP
+const fs = require('fs');
+const ROOT = path.resolve(__dirname, '..');
+const APP = 'https://bisnisku.test/index.html';
+const serve = route => { const u = new URL(route.request().url()), f = path.join(ROOT, decodeURIComponent(u.pathname)); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: '' }); const ty = { '.html': 'text/html', '.woff2': 'font/woff2', '.png': 'image/png', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.wav': 'audio/wav' }[path.extname(f)] || 'application/octet-stream'; return route.fulfill({ status: 200, contentType: ty, body: fs.readFileSync(f) }) };
 const errors = [];
 let step = '';
 function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  ' + m); }
@@ -10,6 +14,7 @@ async function open(b, init, scheme) {
   const p = await b.newPage({ viewport: { width: 360, height: 780 }, colorScheme: scheme || 'light' });
   p.on('pageerror', e => errors.push(step + ': ' + e.message));
   p.on('dialog', d => d.accept());
+  await p.route('https://bisnisku.test/**', serve);
   await p.addInitScript(init);
   await p.goto(APP); await p.waitForTimeout(2800);
   return p;
