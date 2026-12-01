@@ -18,4 +18,6 @@ jobs:
           npm install --no-save playwright@1.48.2
           npx playwright install --with-deps chromium
       - name: Jalankan tes
-        run: node tests/smoke.cjs
+        run: |
+          node tests/smoke.cjs
+          node tests/storage.cjs
