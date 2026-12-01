@@ -382,6 +382,7 @@ jobs:
                           for (com.android.billingclient.api.ProductDetails.SubscriptionOfferDetails of : d.getSubscriptionOfferDetails()) {
                             java.util.List<com.android.billingclient.api.ProductDetails.PricingPhase> ph = of.getPricingPhases().getPricingPhaseList();
                             if (of.getOfferId() == null && ph.size() > 0) o.put(d.getProductId().replace("bisnisku_", "") + "_" + of.getBasePlanId(), ph.get(ph.size() - 1).getFormattedPrice());
+                            if (of.getOfferId() != null && ph.size() > 1 && ph.get(0).getPriceAmountMicros() == 0) { String bp = ph.get(0).getBillingPeriod(); int n = 7; try { java.util.regex.Matcher m = java.util.regex.Pattern.compile("P(\\d+)([DW])").matcher(bp); if (m.find()) n = Integer.parseInt(m.group(1)) * (m.group(2).equals("W") ? 7 : 1); } catch (Exception x) {} o.put(d.getProductId().replace("bisnisku_", "") + "_" + of.getBasePlanId() + "_trial", String.valueOf(n)); }
                           }
                         }
                         js("window.onBillPrices&&onBillPrices(" + JSONObject.quote(o.toString()) + ")");
@@ -401,8 +402,14 @@ jobs:
                           if (list != null) for (com.android.billingclient.api.ProductDetails d : list) {
                             if (!d.getProductId().equals(productId) || d.getSubscriptionOfferDetails() == null) continue;
                             String tok = null;
-                            for (com.android.billingclient.api.ProductDetails.SubscriptionOfferDetails of : d.getSubscriptionOfferDetails())
-                              if (of.getBasePlanId().equals(basePlan) && (tok == null || of.getOfferId() == null)) tok = of.getOfferToken();
+                              { String trialTok = null;
+                              for (com.android.billingclient.api.ProductDetails.SubscriptionOfferDetails of : d.getSubscriptionOfferDetails()) {
+                                if (!of.getBasePlanId().equals(basePlan)) continue;
+                                java.util.List<com.android.billingclient.api.ProductDetails.PricingPhase> ph = of.getPricingPhases().getPricingPhaseList();
+                                if (of.getOfferId() != null && ph.size() > 1 && ph.get(0).getPriceAmountMicros() == 0) trialTok = of.getOfferToken();
+                                else if (tok == null || of.getOfferId() == null) tok = of.getOfferToken();
+                              }
+                              if (trialTok != null) tok = trialTok; }
                             if (tok == null) break;
                             java.util.List<com.android.billingclient.api.BillingFlowParams.ProductDetailsParams> pp = new java.util.ArrayList<>();
                             pp.add(com.android.billingclient.api.BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d).setOfferToken(tok).build());
