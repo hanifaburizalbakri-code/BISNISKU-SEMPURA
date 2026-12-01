@@ -21,3 +21,4 @@ jobs:
         run: |
           node tests/smoke.cjs
           node tests/storage.cjs
+          node tests/backup.cjs
