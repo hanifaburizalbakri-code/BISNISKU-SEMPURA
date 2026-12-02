@@ -55,7 +55,7 @@ const day = i => { const d = new Date(Date.now() - i * 864e5); return d.getFullY
   ok(await p.evaluate(() => !document.getElementById('glog') && accEmail() === 'andi@gmail.com'), 'masuk berhasil, layar masuk hilang');
   ok(await p.evaluate(() => localStorage.getItem('bisnisku-gacc').startsWith('enc1:')), 'email akun disimpan terenkripsi');
   await p.waitForTimeout(1500);
-  ok((store['andi@gmail.com'] || []).length >= 1, 'data langsung tersimpan pertama kali ke Drive akun itu');
+  ok((store['andi@gmail.com'] || []).length === 0, 'HP baru tanpa catatan: tidak mengunggah cadangan kosong');
 
   step = 'otomatis';
   await p.evaluate(d => { db.days[d] = { omset: 750000, modal: 200000 }; save() }, day(0));
@@ -100,6 +100,20 @@ const day = i => { const d = new Date(Date.now() - i * 864e5); return d.getFullY
   ok(await p.evaluate(d => accEmail() === 'andi@gmail.com' && db.days[d].omset === 750000, day(0)), 'kembali ke akun lama: data akun lama yang tampil');
   ok(/omset\\\\?":333[,}]/.test(store['budi@gmail.com'].at(-1).content), 'data akun kedua tersimpan di Drive-nya sendiri');
 
+  step = 'pengaman';
+  // regresi: cadangan kosong terbaru tidak boleh dipakai saat masuk, dan simpan otomatis tidak boleh mengunggah data kosong
+  const A = store['andi@gmail.com'];
+  A.push({ id: 'kosong1', name: 'bisnisku-cadangan-x.json', appProperties: { bk: '1', v: '2' }, modifiedTime: new Date(Date.now() + 9e6).toISOString(), content: JSON.stringify({ app: 'bisnisku', v: 1, at: new Date().toISOString(), akun: [{ id: 'utama', name: 'Usaha utama' }], aktif: 'utama', data: { utama: JSON.stringify({ days: {}, sa: {}, man: {} }) } }) });
+  await p.evaluate(() => { localStorage.clear() }); await go();
+  ok(await p.evaluate(() => { localStorage.setItem('bisnisku-gd-auto', '1'); gdAuto(); return true }), 'backup harian lama dipanggil saat belum masuk');
+  await p.waitForTimeout(500);
+  ok(!A.some(f => f.id !== 'kosong1' && Date.parse(f.modifiedTime) > Date.now() + 9e6), 'data kosong di HP baru tidak diunggah sebelum masuk');
+  await p.evaluate(() => { window.__pick = 'andi@gmail.com'; window.__mk = 1 }); await p.click('#glbtn'); await reloaded();
+  ok(await p.evaluate(d => Object.keys(db.days).length > 0 && db.days[d] && db.days[d].omset === 750000, day(0)), 'cadangan terbaru kosong dilewati: data berisi yang dikembalikan');
+  await p.evaluate(() => { const L = Store.list(); L.forEach(x => { const o = Store.read(x.id); o.days = {}; o.prod = []; Store.write(x.id, o) }); db = Store.read(Store.active()) });
+  const nBefore = store['andi@gmail.com'].length;
+  await p.evaluate(() => gdBackup(true)); await p.waitForTimeout(300);
+  ok(store['andi@gmail.com'].length === nBefore, 'simpan otomatis menolak mengunggah data kosong');
   step = 'keluar';
   await p.evaluate(() => { window.__mk = 1; accLogout() }); await reloaded();
   ok(await p.evaluate(() => !accEmail() && !!document.getElementById('glog') && localCount() === 0), 'keluar: data dihapus dari HP setelah tersimpan, kembali ke layar masuk');
