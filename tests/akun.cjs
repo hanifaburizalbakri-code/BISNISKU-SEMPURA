@@ -73,6 +73,15 @@ const day = i => { const d = new Date(Date.now() - i * 864e5); return d.getFullY
   ok(await p.evaluate(() => !document.getElementById('gacc').hidden && document.getElementById('gaem').textContent === 'andi@gmail.com'), 'Pengaturan > Akun menampilkan email');
   await p.evaluate(() => { document.getElementById('gacc').hidden = true });
 
+  step = 'alur nyata';
+  // persis seperti pengguna: catat -> diam (tanpa pencet apa pun) -> uninstall -> instal -> masuk -> data langsung di dasbor
+  ok(await p.evaluate(() => document.documentElement.classList.contains('accon') && getComputedStyle(document.querySelector('.mrow[data-sp="gd"]')).display === 'none'), 'sudah masuk: menu backup manual tidak tampil');
+  await p.evaluate(d => { db.days[d] = { omset: 919191, modal: 1000 }; save() }, day(2));
+  await p.waitForTimeout(11500);
+  ok(/omset\\\\?":919191[,}]/.test(store['andi@gmail.com'].at(-1).content), 'tanpa pencet apa pun: tersimpan ke Drive dalam 10 detik');
+  await p.evaluate(() => { localStorage.clear() }); await go();
+  await p.evaluate(() => { window.__pick = 'andi@gmail.com'; window.__mk = 1 }); await p.click('#glbtn'); await reloaded();
+  ok(await p.evaluate(d => !document.getElementById('glog') && db.days[d] && db.days[d].omset === 919191 && /Rp\d/.test(document.querySelector('#dash .dhero').textContent), day(2)), 'instal ulang + masuk: data langsung ada di dasbor');
   step = 'hp baru';
   await p.evaluate(() => { localStorage.clear() }); await go();
   ok(await p.evaluate(() => !!document.getElementById('glog')), 'HP baru / instal ulang: diminta masuk');
