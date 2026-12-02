@@ -58,12 +58,12 @@ const fakeNative = () => {
   ok(o.n.utama.h === 20 && o.n.cb.h === 5, 'jumlah catatan per usaha tercatat (20 dan 5 hari)');
   ok(await p.evaluate(() => /Terakhir berhasil/.test((openSub('gd'), document.getElementById('gdi').innerText))), 'waktu backup terakhir tampil');
 
-  // 2) hanya 3 cadangan terakhir yang disimpan, yang lama dihapus setelah yang baru berhasil
+  // 2) hanya 5 cadangan terakhir (+1 per hari, +terbesar) yang disimpan, yang lama dihapus setelah yang baru berhasil
   step = 'rotasi';
   files.unshift({ id: 'lama', name: 'bisnisku-cadangan.json', modifiedTime: '2026-11-01T00:00:00Z', content: JSON.stringify({ app: 'bisnisku', v: 1, akun: [{ id: 'utama', name: 'Utama' }], aktif: 'utama', data: { utama: JSON.stringify(mk(3, 1)) } }) });
-  for (let i = 0; i < 3; i++) await p.evaluate(() => gdBackup(true));
-  ok(files.length === 3, 'tersisa 3 cadangan terbaru (dari 5)');
-  ok(!files.find(f => f.id === 'lama'), 'cadangan format lama ikut dirotasi setelah ada 3 yang baru');
+  for (let i = 0; i < 6; i++) await p.evaluate(() => gdBackup(true));
+  ok(files.length === 5, 'tersisa 5 cadangan terbaru (dari 8)');
+  ok(!files.find(f => f.id === 'lama'), 'cadangan format lama ikut dirotasi setelah ada 5 yang baru');
 
   // 3) upload gagal -> cadangan lama tidak disentuh, kegagalan dicatat
   step = 'gagal upload';
