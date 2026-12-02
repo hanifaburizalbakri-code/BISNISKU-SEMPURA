@@ -60,8 +60,8 @@ jobs:
           cp index.html app_project/www/index.html
           cp icon-512.png app_project/assets/icon.png
           cp icon-512.png app_project/assets/icon-only.png
-          cp ikon/ic_b_clean_fg.png app_project/assets/icon-foreground.png
-          cp ikon/ic_b_clean_bg.png app_project/assets/icon-background.png
+          cp ikon/ic_b_pro_fg.png app_project/assets/icon-foreground.png
+          cp ikon/ic_b_pro_bg.png app_project/assets/icon-background.png
           cp -r ikon app_project/ikon
           mkdir -p app_project/www/sounds && cp sounds/*.wav app_project/www/sounds/
           mkdir -p app_project/www/fonts && cp fonts/*.woff2 app_project/www/fonts/
@@ -156,7 +156,7 @@ jobs:
             public void onStop() { super.onStop(); applyIcon(); }
             private void applyIcon() {
               try {
-                String want = getSharedPreferences("bisnisku", MODE_PRIVATE).getString("ikon", "Clean");
+                String want = getSharedPreferences("bisnisku", MODE_PRIVATE).getString("ikon", "Pro");
                 PackageManager pm = getPackageManager();
                 String[] all = {"Pro", "Clean", "Simple", "Foto"};
                 boolean known = false;
@@ -173,7 +173,7 @@ jobs:
             }
             private boolean aliasOn(PackageManager pm, android.content.ComponentName c, String a) {
               int st = pm.getComponentEnabledSetting(c);
-              if (st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) return "Clean".equals(a);
+              if (st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) return "Pro".equals(a);
               return st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
             }
 
@@ -392,7 +392,7 @@ jobs:
               public void gdLogout() { getSharedPreferences("bisnisku", MODE_PRIVATE).edit().remove("akun").apply(); }
               @JavascriptInterface
               public void setIcon(String k) {
-                String v = "pro".equals(k) ? "Pro" : "foto".equals(k) ? "Foto" : "simple".equals(k) ? "Simple" : "Clean";
+                String v = "clean".equals(k) ? "Clean" : "foto".equals(k) ? "Foto" : "simple".equals(k) ? "Simple" : "Pro";
                 getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("ikon", v).apply();
               }
               @JavascriptInterface
@@ -793,7 +793,7 @@ jobs:
           assert len(lf.findall(s)) == 1, 'LAUNCHER intent-filter tidak ditemukan tepat satu'
           s = lf.sub('', s)
           al = ''
-          for k, on in (('Clean', 'true'), ('Pro', 'false'), ('Simple', 'false'), ('Foto', 'false')):
+          for k, on in (('Pro', 'true'), ('Clean', 'false'), ('Simple', 'false'), ('Foto', 'false')):
               ic = k.lower()
               al += ('<activity-alias android:name=".Ikon%s" android:targetActivity=".MainActivity" android:exported="true" android:enabled="%s" '
                      'android:icon="@mipmap/ic_b_%s" android:roundIcon="@mipmap/ic_b_%s_round" android:label="@string/app_name">'

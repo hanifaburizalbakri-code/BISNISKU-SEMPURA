@@ -24,11 +24,12 @@ async function open(b, init, scheme) {
 
   step = 'baru';
   let p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); sessionStorage.setItem('t', '1') } });
-  ok(await p.evaluate(() => document.documentElement.getAttribute('data-style') === 'tinta' && db.style === 'tinta'), 'pengguna baru: tema Krem & Tinta jadi bawaan');
+  ok(await p.evaluate(() => document.documentElement.getAttribute('data-style') === 'modern' && db.style === 'modern'), 'pengguna baru: tema Profesional jadi bawaan');
   ok(await p.evaluate(() => db.theme === 'auto'), 'pengguna baru: mode gelap ikut pengaturan HP');
   await p.waitForTimeout(1500);
   ok(await p.evaluate(() => !document.documentElement.classList.contains('pre') && getComputedStyle(document.querySelector('#dash .dhero')).opacity === '1'), 'dasbor tampil setelah animasi masuk (tidak tersembunyi terus)');
-  ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(243, 238, 228)'), 'latar krem');
+  await p.evaluate(() => { db.style = 'tinta'; save(); applyTheme(); renDash() }); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(243, 238, 228)'), 'tema Clean: latar krem');
   ok(await p.evaluate(() => /Catat penjualan/.test(document.querySelector('.dqa [data-q="add"]').textContent)), 'tombol utama "Catat penjualan"');
   ok(await p.evaluate(() => getComputedStyle(document.querySelector('.dqa [data-q="add"]')).backgroundColor === 'rgb(228, 87, 46)'), 'warna aksen oranye hanya di tombol utama');
   ok(await p.evaluate(() => [...document.querySelectorAll('#tsel button')].map(x => x.dataset.v).join() === 'modern,tinta,simple,foto'), '4 tema: Profesional, Clean, Simple, Foto profil');
@@ -37,7 +38,8 @@ async function open(b, init, scheme) {
 
   step = 'data';
   p = await open(b, d => { if (!sessionStorage.getItem('t')) { localStorage.clear(); const k = d, o = { days: {}, sa: {}, man: {}, prof: { name: 'Dapur Molen' }, style: 'warna', theme: 'light', sv: 2 }; for (let i = 0; i < 10; i++) { const x = new Date(Date.now() - i * 864e5), kk = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); o.days[kk] = { omset: 100000 + i * 1000, modal: 40000 } } localStorage.setItem('laporan-lapak-v2', JSON.stringify(o)); sessionStorage.setItem('t', '1') } });
-  ok(await p.evaluate(() => db.style === 'tinta' && localStorage.getItem('bisnisku-r1') === '1'), 'pengguna lama tema bawaan "Penuh warna": dipindah sekali ke tema baru');
+  ok(await p.evaluate(() => db.style === 'modern' && localStorage.getItem('bisnisku-r1') === '1'), 'pengguna lama tema bawaan "Penuh warna": dipindah sekali ke Profesional');
+  await p.evaluate(() => { db.style = 'tinta'; save(); applyTheme(); prof(); renDash() }); await p.waitForTimeout(300);
   ok(await p.evaluate(() => document.getElementById('nm').textContent === 'Dapur Molen' && !!document.querySelector('#nm .sf')), 'nama usaha tampil dengan huruf serif');
   ok(await p.evaluate(() => /^Selamat (pagi|siang|sore|malam),$/.test(document.getElementById('sub').textContent)), 'sapaan sesuai jam');
   ok(await p.evaluate(() => { const s = document.querySelector('#dhero .dspark'); return s && getComputedStyle(s).display === 'block' }), 'grafik garis laba tampil di kartu laba');
@@ -55,8 +57,9 @@ async function open(b, init, scheme) {
 
   step = 'gelap';
   p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); sessionStorage.setItem('t', '1') } }, 'dark');
-  ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && getComputedStyle(document.body).backgroundColor === 'rgb(10, 10, 9)'), 'HP mode gelap: latar hitam pekat');
-  ok(await p.evaluate(() => getComputedStyle(document.querySelector('.dqa [data-q="add"]')).backgroundColor === 'rgb(238, 106, 63)'), 'mode gelap Clean: oranye tetap oranye');
+  ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)'), 'HP mode gelap: latar hitam pekat (Profesional)');
+  await p.evaluate(() => { db.style = 'tinta'; save(); applyTheme(); renDash() }); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(10, 10, 9)' && getComputedStyle(document.querySelector('.dqa [data-q="add"]')).backgroundColor === 'rgb(238, 106, 63)'), 'mode gelap Clean: hitam, oranye tetap oranye');
   await p.reload(); await p.waitForTimeout(1500);
   ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark'), 'saat dibuka ulang langsung gelap (tanpa kedip terang)');
   await p.close();
@@ -92,7 +95,7 @@ async function open(b, init, scheme) {
 
   step = 'bahasa';
   p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); localStorage.setItem('bisnisku-lang', 'en'); sessionStorage.setItem('t', '1') } });
-  ok(await p.evaluate(() => /Recent records/.test(document.getElementById('drec').textContent) && /Record sales/.test(document.querySelector('.dqa').textContent)), 'teks baru ikut diterjemahkan (Inggris)');
+  ok(await p.evaluate(() => /Recent records/.test(document.getElementById('drec').textContent) && /Record/.test(document.querySelector('.dqa').textContent)), 'teks baru ikut diterjemahkan (Inggris)');
   await p.close();
 
   ok(errors.length === 0, 'tidak ada error: ' + errors.join(' | '));
