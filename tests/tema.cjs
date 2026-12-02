@@ -26,6 +26,8 @@ async function open(b, init, scheme) {
   let p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); sessionStorage.setItem('t', '1') } });
   ok(await p.evaluate(() => document.documentElement.getAttribute('data-style') === 'tinta' && db.style === 'tinta'), 'pengguna baru: tema Krem & Tinta jadi bawaan');
   ok(await p.evaluate(() => db.theme === 'auto'), 'pengguna baru: mode gelap ikut pengaturan HP');
+  await p.waitForTimeout(1500);
+  ok(await p.evaluate(() => !document.documentElement.classList.contains('pre') && getComputedStyle(document.querySelector('#dash .dhero')).opacity === '1'), 'dasbor tampil setelah animasi masuk (tidak tersembunyi terus)');
   ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(243, 238, 228)'), 'latar krem');
   ok(await p.evaluate(() => /Catat penjualan/.test(document.querySelector('.dqa [data-q="add"]').textContent)), 'tombol utama "Catat penjualan"');
   ok(await p.evaluate(() => getComputedStyle(document.querySelector('.dqa [data-q="add"]')).backgroundColor === 'rgb(228, 87, 46)'), 'warna aksen oranye hanya di tombol utama');
