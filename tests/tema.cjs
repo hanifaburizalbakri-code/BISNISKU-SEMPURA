@@ -45,7 +45,7 @@ async function open(b, init, scheme) {
   ok(await p.evaluate(() => { const s = document.querySelector('#dhero .dspark'); return s && getComputedStyle(s).display === 'block' }), 'grafik garis laba tampil di kartu laba');
   ok(await p.evaluate(() => { const r = document.getElementById('drec'); return getComputedStyle(r).display === 'block' && r.querySelectorAll('.drx').length === 4 }), 'catatan terakhir tampil (4 baris)');
   ok(await p.evaluate(() => /\+Rp100\.000/.test(document.getElementById('drec').textContent)), 'catatan terakhir berisi omset hari ini');
-  ok(await p.evaluate(() => !!document.querySelector('#dbub') && !!document.querySelector('.dqa [data-q="bk"]') && !!document.querySelector('.dqa [data-q="wa"]') && !!document.querySelector('.dqa [data-q="kas"]')), 'fitur lama tetap ada: gelembung, cadangan, WA, kasir');
+  ok(await p.evaluate(() => !!document.querySelector('#dbub') && !!document.querySelector('.dqa [data-q="bk"]') && !!document.querySelector('.dqa [data-q="cal"]') && !!document.querySelector('.dqa [data-q="nota"]') && !!document.querySelector('#drec')), 'kartu lama tetap ada + tombol Kalkulator & Nota');
 
   step = 'pilih lama';
   await p.evaluate(() => { db.style = 'warna'; save(); applyTheme() });

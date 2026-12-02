@@ -244,21 +244,30 @@ jobs:
                   if (t != null) sendText(t, false);
                 }
                 public void onResults(Bundle r) {
-                  String t = first(r);
-                  if (t != null) sendText(t, true);
+                  java.util.ArrayList<String> L = r == null ? null : r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                  if (L != null && L.size() > 0) {
+                    StringBuilder sb = new StringBuilder();
+                    for (int k = 0; k < L.size() && k < 3; k++) { if (k > 0) sb.append('\u0001'); sb.append(L.get(k)); }
+                    sendText(sb.toString(), true);
+                  }
                   sendEnd(null);
                 }
                 public void onError(int e) {
                   if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) sendEnd(null);
                   else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) sendEnd("Izin mikrofon belum diberikan.");
-                  else sendEnd("Mic error (kode " + e + "). Cek koneksi internet.");
+                  else if (e == SpeechRecognizer.ERROR_CLIENT || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) sendEnd("retry");
+                  else if (e == SpeechRecognizer.ERROR_NETWORK || e == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) sendEnd("Mic butuh internet. Cek koneksi lalu coba lagi.");
+                  else sendEnd("Mic bermasalah (kode " + e + "). Coba lagi sebentar.");
                 }
               });
               Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
               i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
               i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
               i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-              i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+              i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+              i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
+              i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L);
+              i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 4000L);
               rec.startListening(i);
             }
 
