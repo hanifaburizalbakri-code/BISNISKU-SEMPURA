@@ -59,7 +59,7 @@ const day = i => { const d = new Date(Date.now() - i * 864e5); return d.getFullY
 
   step = 'otomatis';
   await p.evaluate(d => { db.days[d] = { omset: 750000, modal: 200000 }; save() }, day(0));
-  ok(await p.evaluate(() => ACC.dirty && /Menunggu/.test(accStatus())), 'setelah mencatat: menunggu disimpan otomatis');
+  ok(await p.evaluate(() => ACC.dirty && /Menunggu|Menyimpan/.test(accStatus())), 'setelah mencatat: menunggu disimpan otomatis');
   const n1 = store['andi@gmail.com'].length;
   await p.evaluate(() => syncNow()); await p.waitForTimeout(400);
   ok(store['andi@gmail.com'].length === n1 + 1 && store['andi@gmail.com'].at(-1).content.includes('750000'), 'tersimpan otomatis ke Drive');
@@ -73,6 +73,27 @@ const day = i => { const d = new Date(Date.now() - i * 864e5); return d.getFullY
   ok(await p.evaluate(() => !document.getElementById('gacc').hidden && document.getElementById('gaem').textContent === 'andi@gmail.com'), 'Pengaturan > Akun menampilkan email');
   await p.evaluate(() => { document.getElementById('gacc').hidden = true });
 
+  step = 'mencatat terus';
+  // mencatat terus-menerus (tiap 1 dtk selama 20 dtk): tetap terkirim paling lambat ~12 dtk, tidak menunggu berhenti mencatat
+  const nA = store['andi@gmail.com'].length;
+  for (let i = 0; i < 20; i++) { await p.evaluate(([d, v]) => { db.days[d] = { omset: v, modal: 1 }; save() }, [day(3), 700000 + i]); await p.waitForTimeout(1000) }
+  ok(store['andi@gmail.com'].length > nA && /omset\\\\?":7000(0[0-9]|1[0-9])[,}]/.test(store['andi@gmail.com'].at(-1).content), 'mencatat terus: tetap tersimpan berkala (maks 12 dtk)');
+  await p.waitForTimeout(4000);
+  ok(/omset\\\\?":700019[,}]/.test(store['andi@gmail.com'].at(-1).content), 'catatan terakhir ikut tersimpan beberapa detik setelah berhenti');
+  ok(await p.evaluate(() => document.getElementById('syn').classList.contains('ok') && !document.getElementById('syn').hidden), 'penanda awan di atas: tersimpan (centang)');
+  // aplikasi ditutup paksa sebelum sempat menyimpan -> dibuka lagi -> lanjut menyimpan sendiri
+  await p.evaluate(d => { ACC.t && clearTimeout(ACC.t); db.days[d] = { omset: 123457, modal: 1 }; save(); clearTimeout(ACC.t) }, day(4));
+  await go();
+  await p.waitForTimeout(4000);
+  ok(/omset\\\\?":123457[,}]/.test(store['andi@gmail.com'].at(-1).content), 'aplikasi ditutup paksa sebelum tersimpan: saat dibuka lagi langsung dilanjutkan');
+  step = 'cadangan besar lama';
+  // kasus nyata: impor dari cadangan lama berukuran besar (foto belum dikecilkan) -> simpan otomatis tetap jalan
+  store['andi@gmail.com'].push({ id: 'besar', name: 'bisnisku-cadangan-lama.json', appProperties: { bk: '1', v: '2' }, modifiedTime: new Date(Date.now() + 5e8).toISOString(), content: JSON.stringify({ app: 'bisnisku', v: 2, akun: [{ id: 'utama', name: 'U' }], aktif: 'utama', data: { utama: JSON.stringify({ days: { '2026-01-01': { omset: 5 } }, foto: 'x'.repeat(400000) }) } }) });
+  const nB = store['andi@gmail.com'].length;
+  await p.evaluate(d => { db.days[d] = { omset: 424242, modal: 1 }; save() }, day(5)); await p.waitForTimeout(5000);
+  ok(nB > 0 && /omset\\\\?":424242[,}]/.test(store['andi@gmail.com'].at(-1).content), 'cadangan lama berukuran besar tidak menahan simpan otomatis');
+  ok(await p.evaluate(() => lsg('bisnisku-gd-shrink') !== '1'), 'tidak ada status "ditahan"');
+  store['andi@gmail.com'] = store['andi@gmail.com'].filter(f => f.id !== 'besar');
   step = 'alur nyata';
   // persis seperti pengguna: catat -> diam (tanpa pencet apa pun) -> uninstall -> instal -> masuk -> data langsung di dasbor
   ok(await p.evaluate(() => document.documentElement.classList.contains('accon') && getComputedStyle(document.querySelector('.mrow[data-sp="gd"]')).display === 'none'), 'sudah masuk: menu backup manual tidak tampil');
