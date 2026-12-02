@@ -1484,7 +1484,7 @@ html:not(.accon) .gd-acc{display:none}
 @media (prefers-reduced-motion:no-preference){.syn.up svg{animation:synp 1.2s ease-in-out infinite}}
 @keyframes synp{50%{opacity:.35}}
 </style>
-<style id="ui2">html .nav .mic[aria-current="true"]{color:var(--onacc,var(--onp,#fff))!important}
+<style id="ui2">html[data-nav] .nav button.mic[aria-current="true"],html .nav button.mic[aria-current="true"]{color:var(--onacc,var(--onp,#fff))!important}html[data-nav] .nav button.mic[aria-current="true"] svg{background:none!important;translate:none!important;box-shadow:none!important;color:inherit!important}html[data-nav="foto"] .nav button.mic{color:#fff!important}
 .logo,.sprof .av{display:grid!important;place-items:center!important;justify-content:center!important}
 .nav .mic{width:52px!important;height:52px!important;margin:-30px auto 16px!important}.nav .mic svg{width:24px!important;height:24px!important}
 #dash,.nav,#kas2 .kt,#kas2 .klr{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -1613,7 +1613,7 @@ html[data-style="tinta"] .dhm{background:var(--soft);right:0;top:8px}html[data-s
 .vam{font-size:.95rem;white-space:nowrap}.vx{border:0;background:transparent;color:var(--mut);font-size:1.2rem;width:30px;height:30px;padding:0}
 .vask{background:var(--grad);color:var(--hc);border-radius:18px;padding:13px 14px;margin:10px 0 4px}.vask b{display:block;font-size:.98rem}.vask small{opacity:.78;font-size:.78rem}
 .vask div{display:flex;gap:8px;margin-top:10px}.vask button{flex:1;margin:0}.vask .btn2{background:rgba(255,255,255,.14)!important;color:inherit!important;border:0!important}
-html[data-style="modern"] .vask .zbt,html[data-style="warna"] .vask .zbt{background:#fff!important;color:var(--p1)!important}
+html[data-style="modern"] .vask .zbt,html[data-style="warna"] .vask .zbt{background:#fff!important;color:var(--p1)!important}html[data-style="modern"][data-theme="dark"] .vask .zbt{color:#0A0A0A!important}html[data-style="warna"][data-theme="dark"] .vask .zbt{color:#7C3AED!important}
 html[data-theme="dark"] .vask{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 .vtx{display:flex;gap:8px;margin:8px 0 0}.vtx input{flex:1}
 #sh .pr{justify-content:flex-end}
