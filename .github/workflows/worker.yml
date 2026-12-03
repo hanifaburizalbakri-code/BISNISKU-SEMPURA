@@ -1,0 +1,49 @@
+name: Server langganan (Cloudflare)
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/worker.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: worker-deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      URL: https://bisnisku-billing.bisnisku-support.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pasang dependensi
+        run: npm ci
+      - name: Tes server (Google tiruan)
+        run: npm test
+      - name: Deploy ke Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: npx wrangler deploy
+      - name: Pasang kunci akun layanan sebagai secret Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          PLAY_SA_JSON: ${{ secrets.PLAY_SA_JSON }}
+        run: |
+          node -e "const s=JSON.parse(process.env.PLAY_SA_JSON);if(!s.client_email||!s.private_key)throw new Error('PLAY_SA_JSON tidak lengkap');console.log('akun layanan:',s.client_email)"
+          printf '%s' "$PLAY_SA_JSON" | npx wrangler secret put PLAY_SA_JSON
+      - name: Cek server hidup & akses Google
+        env:
+          PLAY_SA_JSON: ${{ secrets.PLAY_SA_JSON }}
+        run: |
+          node scripts/pubkey.mjs
+          sleep 8
+          echo "--- health"; curl -sS "$URL/health"; echo
+          echo "--- pubkey"; curl -sS "$URL/v1/pubkey"; echo
+          echo "--- verify token palsu (harus token_tidak_dikenal = akses Google OK)"
+          curl -sS -X POST -H 'content-type: application/json' -d '{"token":"tes-token-palsu-1234567890","product":"bisnisku_pro","acct":"0000000000000000000000000000000000000000000000000000000000000000"}' "$URL/v1/verify"; echo

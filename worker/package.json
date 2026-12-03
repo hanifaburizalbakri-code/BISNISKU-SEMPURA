@@ -1,0 +1,16 @@
+{
+  "name": "bisnisku-billing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/verify.test.mjs",
+    "pubkey": "node scripts/pubkey.mjs"
+  },
+  "dependencies": {
+    "@noble/curves": "1.9.7",
+    "@noble/hashes": "1.8.0"
+  },
+  "devDependencies": {
+    "wrangler": "3.114.17"
+  }
+}

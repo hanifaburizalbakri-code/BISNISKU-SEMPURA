@@ -1,0 +1,9 @@
+# Server pemeriksa langganan Google Play untuk Bisnisku (Cloudflare Workers, paket gratis).
+name = "bisnisku-billing"
+main = "src/index.js"
+compatibility_date = "2024-12-01"
+workers_dev = true
+# Secret (diisi otomatis oleh GitHub Action, tidak pernah ditulis di sini):
+#   PLAY_SA_JSON  -> kunci akun layanan Google (bisnisku-billing@bisnisku-516313)
+[vars]
+PACKAGE_NAME = "com.bisnisku.sempura"
