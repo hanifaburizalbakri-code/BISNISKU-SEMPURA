@@ -141,6 +141,29 @@ jobs:
               }
               final WebView wv = getBridge().getWebView();
               wv.addJavascriptInterface(new Native(), "BisnisAndroid");
+              final Thread.UncaughtExceptionHandler prevH = Thread.getDefaultUncaughtExceptionHandler();
+              Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+                public void uncaughtException(Thread t, Throwable e) {
+                  try {
+                    java.io.StringWriter sw = new java.io.StringWriter(); e.printStackTrace(new java.io.PrintWriter(sw));
+                    String st = sw.toString(); if (st.length() > 3500) st = st.substring(0, 3500);
+                    getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("crash", new java.util.Date().toString() + " | " + t.getName() + "\n" + st).commit();
+                  } catch (Throwable x) { }
+                  if (prevH != null) prevH.uncaughtException(t, e);
+                }
+              });
+              try {
+                getBridge().setWebViewClient(new com.getcapacitor.BridgeWebViewClient(getBridge()) {
+                  @Override
+                  @android.annotation.TargetApi(26)
+                  public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail d) {
+                    try { getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("crash", new java.util.Date().toString() + "\nTampilan aplikasi berhenti (renderer " + (d != null && d.didCrash() ? "crash" : "ditutup sistem karena memori") + ")").commit(); } catch (Throwable x) { }
+                    try { android.view.ViewGroup pv = (android.view.ViewGroup) view.getParent(); if (pv != null) pv.removeView(view); view.destroy(); } catch (Throwable x) { }
+                    Intent i = getIntent(); finish(); startActivity(i);
+                    return true;
+                  }
+                });
+              } catch (Throwable x) { }
               wv.post(new Runnable() { public void run() { wv.reload(); } });
               getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
                 @Override public void handleOnBackPressed() {
@@ -153,7 +176,7 @@ jobs:
 
             /* ---- ikon aplikasi ikut tema (activity-alias IkonPro / IkonClean / IkonFoto) ---- */
             @Override
-            public void onStop() { super.onStop(); applyIcon(); }
+            public void onStop() { super.onStop(); try { applyIcon(); } catch (Throwable x) { } }
             private void applyIcon() {
               try {
                 String want = getSharedPreferences("bisnisku", MODE_PRIVATE).getString("ikon", "Pro");
@@ -379,11 +402,19 @@ jobs:
 
             @Override
             public void onDestroy() {
-              if (rec != null) { rec.destroy(); rec = null; }
+              try { if (rec != null) { rec.destroy(); } } catch (Throwable x) { }
+              rec = null;
               super.onDestroy();
             }
 
             class Native {
+              @JavascriptInterface
+              public String getCrash() {
+                try {
+                  android.content.SharedPreferences sp = getSharedPreferences("bisnisku", MODE_PRIVATE);
+                  String c = sp.getString("crash", ""); if (c.length() > 0) sp.edit().remove("crash").apply(); return c;
+                } catch (Throwable x) { return ""; }
+              }
               @JavascriptInterface
               public void gdLogin() {
                 runOnUiThread(new Runnable() { public void run() {
