@@ -439,7 +439,7 @@ jobs:
                             if (c instanceof androidx.credentials.CustomCredential && com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
                               com.google.android.libraries.identity.googleid.GoogleIdTokenCredential g = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(((androidx.credentials.CustomCredential) c).getData());
                               String em = g.getId(), nm = g.getDisplayName(); Uri ph = g.getProfilePictureUri();
-                              getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("akun", em).putString("akunNama", nm == null ? "" : nm).putString("akunFoto", ph == null ? "" : ph.toString()).apply();
+                              getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("akun", em).putString("akunNama", nm == null ? "" : nm).putString("akunFoto", ph == null ? "" : ph.toString()).putString("akunFotoDari", em).apply();
                               js("window.onAcc&&onAcc(" + JSONObject.quote(em) + ",null)");
                               return;
                             }
@@ -462,7 +462,13 @@ jobs:
               @JavascriptInterface
               public String gdAccount() { return getSharedPreferences("bisnisku", MODE_PRIVATE).getString("akun", ""); }
               @JavascriptInterface
-              public void gdSetAccount(String a) { getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("akun", a == null ? "" : a).apply(); }
+              public void gdSetAccount(String a) {
+                android.content.SharedPreferences sp = getSharedPreferences("bisnisku", MODE_PRIVATE);
+                String v = a == null ? "" : a;
+                android.content.SharedPreferences.Editor ed = sp.edit().putString("akun", v);
+                if (!v.equals(sp.getString("akunFotoDari", ""))) ed.remove("akunNama").remove("akunFoto");
+                ed.apply();
+              }
               @JavascriptInterface
               public void gdLogout() {
                 getSharedPreferences("bisnisku", MODE_PRIVATE).edit().remove("akun").remove("akunNama").remove("akunFoto").apply();
