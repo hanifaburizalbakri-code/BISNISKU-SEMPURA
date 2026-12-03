@@ -6,6 +6,11 @@ const fs = require('fs');
 const ROOT = path.resolve(__dirname, '..');
 const APP = 'https://bisnisku.test/index.html';
 const serve = route => { const u = new URL(route.request().url()), f = path.join(ROOT, decodeURIComponent(u.pathname)); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: '' }); const ty = { '.html': 'text/html', '.woff2': 'font/woff2', '.png': 'image/png', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.wav': 'audio/wav' }[path.extname(f)] || 'application/octet-stream'; return route.fulfill({ status: 200, contentType: ty, body: fs.readFileSync(f) }) };
+// status langganan bertanda tangan (seperti dari server Bisnisku), kunci tes
+const crypto = require('crypto');
+const KP = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }), KJ = KP.publicKey.export({ format: 'jwk' });
+const TPUB = '04' + Buffer.from(KJ.x, 'base64url').toString('hex') + Buffer.from(KJ.y, 'base64url').toString('hex');
+const signedEnt = (pk, acct) => { const ent = JSON.stringify({ v: 1, a: acct, p: pk, e: Date.now() + 20 * 864e5, t: Date.now(), s: 'ACTIVE', r: true }); return JSON.stringify({ p: pk, t: Date.now(), e: Date.now() + 20 * 864e5, tok: 'x', auto: true, ent, sig: crypto.sign('sha256', Buffer.from(ent), { key: KP.privateKey, dsaEncoding: 'ieee-p1363' }).toString('hex') }) };
 const errors = [];
 let step = '';
 function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  ' + m); }
@@ -72,11 +77,12 @@ async function open(b, init, scheme) {
   ok(await p.evaluate(() => getComputedStyle(document.querySelector('.dqa [data-q="add"] svg')).backgroundColor === 'rgb(255, 106, 77)'), 'tema Simple: coral hanya di tombol Catat');
 
   step = 'kunci paket';
-  await p.evaluate(() => { PAY_ENFORCE = true; TEST_UNTIL = ''; lsWrite('bisnisku-ent', JSON.stringify({ p: 'pro', t: Date.now(), tok: 'x', auto: true })); planSync() });
+  const TACC = await p.evaluate(pub => { ENT_PUB = pub; lsWrite('bisnisku-gacc', 'tes@gmail.com'); return acctId() }, TPUB);
+  await p.evaluate(v => { PAY_ENFORCE = true; TEST_UNTIL = ''; lsWrite('bisnisku-ent', v); planSync() }, signedEnt('pro', TACC));
   ok(await p.evaluate(() => plan() === 'pro' && effStyle() === 'modern' && document.documentElement.getAttribute('data-style') === 'modern'), 'paket Pro: hanya tema Profesional');
   ok(await p.evaluate(() => db.style === 'simple'), 'pilihan tema tetap disimpan (balik lagi kalau naik ke Max)');
   ok(await p.evaluate(() => [...document.querySelectorAll('#tsel button.lk')].map(x => x.dataset.v).join() === 'tinta,simple,foto'), 'tema lain ditandai "Max"');
-  await p.evaluate(() => { lsWrite('bisnisku-ent', JSON.stringify({ p: 'max', t: Date.now(), tok: 'x', auto: true })); planSync() });
+  await p.evaluate(v => { lsWrite('bisnisku-ent', v); planSync() }, signedEnt('max', TACC));
   ok(await p.evaluate(() => effStyle() === 'simple' && document.documentElement.getAttribute('data-style') === 'simple'), 'paket Max: tema pilihan kembali');
   await p.evaluate(() => { localStorage.removeItem('bisnisku-ent'); planSync() });
   ok(await p.evaluate(() => (plan() === 'trial') === (effStyle() === 'simple')), 'masa coba 7 hari: semua tema bisa');

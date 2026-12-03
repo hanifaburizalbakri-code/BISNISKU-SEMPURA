@@ -593,6 +593,11 @@ jobs:
                 }});
               }
 
+              private String billAcctId = "";
+
+              @JavascriptInterface
+              public void billAcct(String a) { billAcctId = (a != null && a.matches("[0-9a-f]{64}")) ? a : ""; }
+
               @JavascriptInterface
               public void billBuy(final String productId, final String basePlan) { billLaunch(productId, basePlan, null, null); }
 
@@ -621,6 +626,7 @@ jobs:
                             java.util.List<com.android.billingclient.api.BillingFlowParams.ProductDetailsParams> pp = new java.util.ArrayList<>();
                             pp.add(com.android.billingclient.api.BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d).setOfferToken(tok).build());
                             com.android.billingclient.api.BillingFlowParams.Builder fb = com.android.billingclient.api.BillingFlowParams.newBuilder().setProductDetailsParamsList(pp);
+                            if (billAcctId.length() > 0) fb.setObfuscatedAccountId(billAcctId);
                             if (oldToken != null && oldToken.length() > 0) {
                               int rm = "down".equals(mode) ? com.android.billingclient.api.BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.DEFERRED : com.android.billingclient.api.BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.WITH_TIME_PRORATION;
                               fb.setSubscriptionUpdateParams(com.android.billingclient.api.BillingFlowParams.SubscriptionUpdateParams.newBuilder().setOldPurchaseToken(oldToken).setSubscriptionReplacementMode(rm).build());
