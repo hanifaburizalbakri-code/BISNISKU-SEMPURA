@@ -201,6 +201,15 @@ jobs:
             }
 
             private static final String WWW_SHA = "__WWW_SHA__";
+            private static final String WEB_CLIENT_ID = "647227162060-ectviu389glb4r7jdc6qg6hkoretcc0o.apps.googleusercontent.com";
+            void pilihAkunLama() {
+              runOnUiThread(new Runnable() { public void run() {
+                try {
+                  Intent i = android.accounts.AccountManager.newChooseAccountIntent(null, null, new String[]{"com.google"}, null, null, null, null);
+                  startActivityForResult(i, REQ_ACC);
+                } catch (Exception e) { js("window.onAcc&&onAcc(null," + JSONObject.quote(String.valueOf(e.getMessage())) + ")"); }
+              }});
+            }
             private static final String CERTS = "__CERTS__";
             private static String hex(byte[] d) { StringBuilder sb = new StringBuilder(); for (byte x : d) sb.append(String.format("%02x", x)); return sb.toString(); }
             @SuppressWarnings("deprecation")
@@ -419,17 +428,46 @@ jobs:
               public void gdLogin() {
                 runOnUiThread(new Runnable() { public void run() {
                   try {
-                    Intent i = android.accounts.AccountManager.newChooseAccountIntent(null, null, new String[]{"com.google"}, null, null, null, null);
-                    startActivityForResult(i, REQ_ACC);
-                  } catch (Exception e) { js("window.onAcc&&onAcc(null," + JSONObject.quote(String.valueOf(e.getMessage())) + ")"); }
+                    com.google.android.libraries.identity.googleid.GetGoogleIdOption opt = new com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+                      .setFilterByAuthorizedAccounts(false).setServerClientId(WEB_CLIENT_ID).setAutoSelectEnabled(false).build();
+                    androidx.credentials.GetCredentialRequest rq = new androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(opt).build();
+                    androidx.credentials.CredentialManager.create(MainActivity.this).getCredentialAsync(MainActivity.this, rq, new android.os.CancellationSignal(), ContextCompat.getMainExecutor(MainActivity.this),
+                      new androidx.credentials.CredentialManagerCallback<androidx.credentials.GetCredentialResponse, androidx.credentials.exceptions.GetCredentialException>() {
+                        @Override public void onResult(androidx.credentials.GetCredentialResponse r) {
+                          try {
+                            androidx.credentials.Credential c = r.getCredential();
+                            if (c instanceof androidx.credentials.CustomCredential && com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                              com.google.android.libraries.identity.googleid.GoogleIdTokenCredential g = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(((androidx.credentials.CustomCredential) c).getData());
+                              String em = g.getId(), nm = g.getDisplayName(); Uri ph = g.getProfilePictureUri();
+                              getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("akun", em).putString("akunNama", nm == null ? "" : nm).putString("akunFoto", ph == null ? "" : ph.toString()).apply();
+                              js("window.onAcc&&onAcc(" + JSONObject.quote(em) + ",null)");
+                              return;
+                            }
+                          } catch (Throwable t) { }
+                          pilihAkunLama();
+                        }
+                        @Override public void onError(androidx.credentials.exceptions.GetCredentialException e) {
+                          if (e instanceof androidx.credentials.exceptions.GetCredentialCancellationException) js("window.onAcc&&onAcc(null,\"batal\")");
+                          else pilihAkunLama();
+                        }
+                      });
+                  } catch (Throwable t) { pilihAkunLama(); }
                 }});
+              }
+              @JavascriptInterface
+              public String gdProfile() {
+                android.content.SharedPreferences sp = getSharedPreferences("bisnisku", MODE_PRIVATE);
+                try { JSONObject o = new JSONObject(); o.put("n", sp.getString("akunNama", "")); o.put("p", sp.getString("akunFoto", "")); return o.toString(); } catch (Exception e) { return "{}"; }
               }
               @JavascriptInterface
               public String gdAccount() { return getSharedPreferences("bisnisku", MODE_PRIVATE).getString("akun", ""); }
               @JavascriptInterface
               public void gdSetAccount(String a) { getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("akun", a == null ? "" : a).apply(); }
               @JavascriptInterface
-              public void gdLogout() { getSharedPreferences("bisnisku", MODE_PRIVATE).edit().remove("akun").apply(); }
+              public void gdLogout() {
+                getSharedPreferences("bisnisku", MODE_PRIVATE).edit().remove("akun").remove("akunNama").remove("akunFoto").apply();
+                try { androidx.credentials.CredentialManager.create(MainActivity.this).clearCredentialStateAsync(new androidx.credentials.ClearCredentialStateRequest(), new android.os.CancellationSignal(), ContextCompat.getMainExecutor(MainActivity.this), new androidx.credentials.CredentialManagerCallback<Void, androidx.credentials.exceptions.ClearCredentialException>() { public void onResult(Void v) { } public void onError(androidx.credentials.exceptions.ClearCredentialException e) { } }); } catch (Throwable t) { }
+              }
               @JavascriptInterface
               public void setIcon(String k) {
                 String v = "clean".equals(k) ? "Clean" : "foto".equals(k) ? "Foto" : "simple".equals(k) ? "Simple" : "Pro";
@@ -868,7 +906,7 @@ jobs:
           python3 - <<'PY'
           p = 'android/app/build.gradle'
           s = open(p).read()
-          dep = "    implementation 'com.google.android.gms:play-services-auth:21.2.0'\n    implementation 'com.android.billingclient:billing:8.0.0'\n"
+          dep = "    implementation 'com.google.android.gms:play-services-auth:21.2.0'\n    implementation 'com.android.billingclient:billing:8.0.0'\n    implementation 'androidx.credentials:credentials:1.3.0'\n    implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'\n    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'\n"
           if 'play-services-auth' not in s:
               i = s.index('dependencies {') + len('dependencies {\n')
               s = s[:i] + dep + s[i:]
