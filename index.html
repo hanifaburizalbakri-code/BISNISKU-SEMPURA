@@ -1484,7 +1484,9 @@ html:not(.accon) .gd-acc{display:none}
 @media (prefers-reduced-motion:no-preference){.syn.up svg{animation:synp 1.2s ease-in-out infinite}}
 @keyframes synp{50%{opacity:.35}}
 </style>
-<style id="ui2">/* Belanja v2 */
+<style id="ui2">.kb3{display:flex;gap:6px}.kb3:empty{display:none}.kb3 .krs{flex:1}
+.kb1 .krs{margin-left:0}.kb1{flex-wrap:wrap}.khl{max-height:52vh;overflow:auto}
+/* Belanja v2 */
 .bw{position:relative;display:flex;align-items:center;gap:4px;background:var(--surf);border:1px solid var(--bd);border-radius:16px;margin:0 0 8px;padding-right:2px}
 .bw.on{border-color:var(--ink)}
 .blr2{flex:1;min-width:0;display:flex;align-items:center;gap:11px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;padding:10px 4px 10px 10px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -3339,7 +3341,7 @@ function renK(){ensureX();if(db.kasAuto===undefined)db.kasAuto=!Object.keys(db.d
  if(KF)h+=kForm();
  else h+='<button class="kadd" data-kf="new">+ Tambah produk</button>';
  if(P.length){h+='<button class="kan" data-kh="1">Analisis produk · terlaris, HPP, titik impas <span>›</span></button>';
-  h+='<div class="kbar2"><div class="kb1"><div><small>Hari ini · '+qt+' porsi'+(db.kasAuto?' · langsung tercatat':'')+'</small><b>'+rpf(tot)+'</b></div>'+(qt?'<button class="krs" id="krs" aria-label="Ulang dari nol">↺ Nol</button>':'')+'</div><div class="kb2">'+(db.kasAuto?'':'<button class="kok" id="kset2">Masukkan ke omset</button>')+'<button class="kkem" id="kkem">Kembalian</button></div></div>';
+  h+='<div class="kbar2"><div class="kb1"><div><small>Hari ini · '+qt+' porsi'+(db.kasAuto?' · langsung tercatat':'')+'</small><b>'+rpf(tot)+'</b></div></div><div class="kb3">'+(((db.klog||{})[k]||[]).length?'<button class="krs" id="kun" aria-label="Batalkan ketukan terakhir">↶ Batal</button><button class="krs" id="kri" aria-label="Riwayat ketukan">Riwayat</button>':'')+(qt?'<button class="krs" id="krs" aria-label="Ulang dari nol">↺ Nol</button>':'')+'</div><div class="kb2">'+(db.kasAuto?'':'<button class="kok" id="kset2">Masukkan ke omset</button>')+'<button class="kkem" id="kkem">Kembalian</button></div></div>';
   h+='<label class="zchk kauto"><input type="checkbox" id="kauto2"'+(db.kasAuto?' checked':'')+'> Setiap ketukan langsung jadi omset hari ini</label>'}
  el.innerHTML=h;money(['xpp','xpc']);
  if(KF&&KF.id){var x=db.prod.filter(function(z){return z.id===KF.id})[0];if(x){$('xpn').value=x.name;setv('xpp',x.price,1);setv('xpc',x.cost,1);if(x.img&&PIMG===undefined)$('xpth').style.backgroundImage='url('+x.img+')'}}
@@ -3348,7 +3350,7 @@ function renK(){ensureX();if(db.kasAuto===undefined)db.kasAuto=!Object.keys(db.d
 function kForm(){var ed=KF&&KF.id;return '<div class="ai-c kform" id="kform"><b>'+(ed?'Ubah produk':'Produk baru')+'</b>'+fld('xpn','Nama produk','mis. Nasi uduk')+'<div class="rgrid" style="grid-template-columns:1fr 1fr"><div>'+fld('xpp','Harga jual','Rp0',1)+'</div><div>'+fld('xpc','Modal/porsi (opsional)','Rp0',1)+'</div></div><div class="pph"><span class="pth" id="xpth"></span><span class="btn2 fb">'+(ed?'Ganti foto':'Foto produk')+'<input type="file" id="xpf" accept="image/*"></span><button class="lnk" id="xpfr">Hapus foto</button></div><p class="kpv" id="kpv"></p><div class="zpr">'+((db.prod||[]).length?'<button class="lnk" id="kfc">Batal</button>':'')+'<button class="zbt" id="kfs">Simpan produk</button></div></div>'}
 function kPrev(){var e=$('kpv');if(!e)return;var p=n($('xpp').value),c=n($('xpc').value);e.className='kpv';if(p&&c){var m=p-c;e.textContent=(m>=0?'Untung ':'Rugi ')+rpf(Math.abs(m))+'/porsi ('+Math.round(m/p*100)+'%)';e.classList.add(m>=0?'pos':'neg')}else e.textContent=''}
 function kFilt(){var q=(($('ksq')||{}).value||'').trim().toLowerCase(),vis=0;[].forEach.call(document.querySelectorAll('#kas2 [data-nm]'),function(r){var ok=!q||r.dataset.nm.indexOf(q)>=0;r.hidden=!ok;if(ok)vis++});var e=$('kemp');if(e)e.hidden=!(q&&!vis)}
-function kTap(id,d){var x=db.prod.filter(function(z){return z.id===id})[0];if(!x)return;var k=todayK();db.sales[k]=db.sales[k]||{};var q0=db.sales[k][id]||0;if(d<0&&!q0)return;if(q0+d<0)d=-q0;db.sales[k][id]=q0+d;kasStock(x,d);if(db.kasAuto)kasSync(k);save();var y=window.scrollY;renK();window.scrollTo(0,y);var qe=$('kq-'+id);if(qe){qe.classList.remove('pop');void qe.offsetWidth;qe.classList.add('pop')}hap(d>0?12:20)}
+function kTap(id,d,nolog){var x=db.prod.filter(function(z){return z.id===id})[0];if(!x)return;var k=todayK();db.sales[k]=db.sales[k]||{};var q0=db.sales[k][id]||0;if(d<0&&!q0)return;if(q0+d<0)d=-q0;db.sales[k][id]=q0+d;if(!nolog&&d){db.klog=db.klog||{};var KL=db.klog[k]=db.klog[k]||[];KL.push({t:Date.now(),id:id,d:d});if(KL.length>400)KL.splice(0,KL.length-400);Object.keys(db.klog).forEach(function(z){if(z<dk2(new Date(Date.now()-7*864e5)))delete db.klog[z]})}kasStock(x,d);if(db.kasAuto)kasSync(k);save();var y=window.scrollY;renK();window.scrollTo(0,y);var qe=$('kq-'+id);if(qe){qe.classList.remove('pop');void qe.offsetWidth;qe.classList.add('pop')}hap(d>0?12:20)}
 function kSave(){var nm=$('xpn').value.trim(),pr=n($('xpp').value),co=n($('xpc').value);if(!nm||pr<=0){toast('Isi nama dan harga jual dulu');return}
  var id=KF&&KF.id;if(id){db.prod.forEach(function(x){if(x.id===id){x.name=nm;x.price=pr;x.cost=co;if(PIMG!==undefined)x.img=PIMG||''}})}else{id=uid();db.prod.push({id:id,name:nm,price:pr,cost:co,img:PIMG||''})}
  KF=null;PIMG=undefined;save();renK();toast('Produk tersimpan');var t=document.querySelector('#kas2 [data-k="'+id+'"]');if(t){var r=t.closest('.klr')||t;r.classList.add('knew');r.scrollIntoView({behavior:'smooth',block:'center'})}}
@@ -3366,6 +3368,7 @@ $('kas2').addEventListener('click',function(ev){if(KLPF){KLPF=false;ev.preventDe
  if(t.dataset.kh){proHub('all');return}
  if(t.id==='kfs'){kSave();return}if(t.id==='kfc'){KF=null;PIMG=undefined;renK();return}
  if(t.id==='xpfr'){PIMG='';var th=$('xpth');if(th)th.style.backgroundImage='';return}
+ if(t.id==='kun'){kUndo();return}if(t.id==='kri'){kHist();return}
  if(t.id==='krs'){if(!confirm('Ulang semua jumlah terjual hari ini jadi 0?'+(db.kasAuto?' Omset dari kasir ikut jadi 0.':'')))return;var k0=todayK(),c0=db.sales[k0]||{};db.prod.forEach(function(x){var q=c0[x.id]||0;if(q)kasStock(x,-q)});db.sales[k0]={};if(db.kasAuto)kasSync(k0);save();renK();toast('Kasir hari ini diulang dari 0');return}
  if(t.id==='kcal2'){calOpen();calMode('c');return}if(t.id==='kkem'){calOpen();calMode('k');return}
  if(t.id==='kset2'){var tot=kasSync(todayK());save();renK();toast('Omset hari ini diisi '+rpf(tot))}});
@@ -3637,6 +3640,10 @@ function bAdd(){var U=UNITS.slice(0,6),sel=U[0];function draw(){gsOpen('<h3>Tamb
  setTimeout(unstick,3300);document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(unstick,400)});window.addEventListener('pageshow',function(){setTimeout(unstick,400)});
  setTimeout(function(){var c='';try{c=window.BisnisAndroid&&BisnisAndroid.getCrash?BisnisAndroid.getCrash():''}catch(e){}if(!c)return;try{localStorage.setItem('bisnisku-crash',c)}catch(e){}
   gsOpen('<h3>Aplikasi tadi tertutup mendadak</h3><p class="muted2">Maaf ya. Datamu aman. Kalau mau dibantu cari penyebabnya, salin laporan ini lalu kirim ke pengembang.</p><textarea class="zfi" id="crt" readonly style="width:100%;height:120px;font-size:.72rem">'+esc(c)+'</textarea><div class="pr"><button class="lnk" data-gx="1">Tutup</button><button class="zbt" data-a="cp">Salin laporan</button></div>',function(ev,t){if(t&&t.dataset.a==='cp'){var x=$('crt');x.select();try{navigator.clipboard.writeText(x.value)}catch(e){try{document.execCommand('copy')}catch(e2){}}toast('Laporan disalin')}})},4200)})();
+
+function kUndo(){var k=todayK(),L=((db.klog||{})[k])||[];var e=L.pop();if(!e)return;var x=db.prod.filter(function(z){return z.id===e.id})[0];kTap(e.id,-e.d,true);save();renK();toast('Dibatalkan: '+(x?x.name:'produk')+' '+(e.d>0?'+':'')+e.d)}
+function kHist(){var k=todayK(),L=(((db.klog||{})[k])||[]).slice().reverse(),P={};db.prod.forEach(function(x){P[x.id]=x});
+ gsOpen('<h3>Riwayat ketukan hari ini</h3><p class="muted2" style="margin:-4px 0 10px">'+L.length+' ketukan. Salah pencet? Batalkan yang terakhir.</p><div class="khl">'+L.slice(0,120).map(function(e,i){var d=new Date(e.t),x=P[e.id];return '<div class="brw"><div><b>'+(x?esc(x.name):'Produk dihapus')+'</b><small>'+String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0')+'.'+String(d.getSeconds()).padStart(2,'0')+'</small></div><span class="brp '+(e.d>0?'pos':'neg')+'">'+(e.d>0?'+':'')+e.d+'</span></div>'}).join('')+'</div><div class="pr"><button class="lnk" data-gx="1">Tutup</button>'+(L.length?'<button class="zbt" data-a="un">Batalkan terakhir</button>':'')+'</div>',function(ev,t){if(t&&t.dataset.a==='un'){kUndo();kHist()}})}
 __step('prof');prof();__step('tema');applyTheme();__step('tabel');build();__step('simpan');save();__step('cadangan');bkInfo();__step('fitur');xInit();__step('dasbor');tab(0);if(LOADERR)setTimeout(lerrShow,800);else{try{encLegacy()}catch(e){}}if(MIGERR)toast('Pembaruan format data dibatalkan, data lama tetap dipakai');setTimeout(botHint,1600);onbCheck();planUI();renGate();setTimeout(function(){billRefresh(false)},2500);__step('ok');setTimeout(function(){snapSave();gdAuto()},4000);
 
 /* tanggal & jam tampil format Indonesia, isi yang bisa digeser diberi tanda */
