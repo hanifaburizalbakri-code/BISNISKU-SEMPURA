@@ -94,14 +94,22 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
   await p.evaluate(v => { sessionStorage.setItem('__lose', v); sessionStorage.setItem('__nods', '1'); localStorage.setItem('bisnisku-ver', '04-12 l') }, stale);
   await p.reload(); await p.waitForFunction(() => typeof db === 'object' && !!db, null, { timeout: 30000 });
   ok(await omset() === 777000, '(tiruan) versi lama kehilangan perubahan terakhir saat update');
-  await p.waitForFunction(() => { const d = document.getElementById('dlg'); return d && !d.hidden && d.dataset.ty === 'dn' }, null, { timeout: 20000 });
-  ok(/lebih baru di Google Drive/.test(await p.evaluate(() => document.getElementById('dlg').innerText)), 'setelah update: aplikasi menawarkan data yang lebih baru dari Google Drive');
   ok(store['andi@gmail.com'].length === nFiles, 'data lama di HP tidak diunggah menimpa Drive sebelum dicek');
-  await p.click('#dlg [data-v="1"]');
-  await p.waitForTimeout(1500); await p.waitForFunction(() => typeof db === 'object' && !!db && document.readyState === 'complete', null, { timeout: 30000 }); await p.waitForTimeout(3600);
-  ok(await omset() === 999000, 'Pakai data terbaru: perubahan yang hilang kembali');
-  await p.waitForTimeout(4500);
-  ok(await p.evaluate(() => !document.getElementById('dlg') || document.getElementById('dlg').hidden), 'tidak ditanya lagi setelah data sama');
+  await p.waitForFunction(() => typeof db === 'object' && !!db && (db.days[todayK()] || {}).omset === 999000, null, { timeout: 30000 }); await p.waitForTimeout(3600);
+  ok(await omset() === 999000, 'dibuka lagi: data lebih baru di Google Drive langsung dipakai tanpa ditanya');
+  ok(await p.evaluate(() => JSON.parse(BisnisAndroid.dsHistList()).some(x => /Sebelum memakai data Google Drive/.test(BisnisAndroid.dsHistGet(String(x.t))))), 'data HP yang lama tetap disimpan di riwayat');
+  ok(/^Tersimpan di Google Drive · /.test(await p.evaluate(() => document.getElementById('sub').textContent)), 'di bawah nama usaha terlihat "Tersimpan di Google Drive · jam"');
+
+  step = 'offline';
+  const n2 = store['andi@gmail.com'].length;
+  await p.evaluate(() => { localStorage.setItem('bisnisku-gd-last', String(Date.now())) });
+  await p.route('https://www.googleapis.com/**', r => r.abort()); await setOmset(123000);
+  ok(/Belum|Menyimpan/.test(await p.evaluate(() => { syncSoon(10); return new Promise(r => setTimeout(() => r(document.getElementById('sub').textContent), 600)) })), 'tanpa internet: status bilang belum terkirim');
+  await reload(); await p.waitForTimeout(1500);
+  ok(await omset() === 123000, 'perubahan di HP yang belum terkirim tidak ditimpa data Drive yang lebih lama');
+  await p.unroute('https://www.googleapis.com/**'); await p.route('https://www.googleapis.com/**', drive);
+  await p.evaluate(() => syncNow(true)); await reload(); await p.waitForTimeout(1500);
+  ok(await omset() === 123000 && store['andi@gmail.com'].length > n2, 'internet kembali: perubahan terkirim dan tetap dipakai');
 
   step = 'keluar';
   await p.evaluate(() => { window.__mk = 1; accLogout2() }); await p.waitForTimeout(3000);
