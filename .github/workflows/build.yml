@@ -131,6 +131,7 @@ jobs:
             private static final int REQ_NOTIF = 7703, NOTIF_ID = 4401;
             private static final int REQ_GD = 7704;
             private static final int REQ_ACC = 7705;
+            private static final int REQ_GACC = 7706;
             private byte[] pending;
             private String pendName, pendMime;
             private SpeechRecognizer rec;
@@ -209,7 +210,38 @@ jobs:
 
             private static final String WWW_SHA = "__WWW_SHA__";
             private static final String WEB_CLIENT_ID = "647227162060-ectviu389glb4r7jdc6qg6hkoretcc0o.apps.googleusercontent.com";
+            // pemilih akun Google resmi (ada foto & nama); kalau gagal baru pemilih akun sistem
             void pilihAkunLama() {
+              runOnUiThread(new Runnable() { public void run() {
+                try {
+                  java.util.List<com.google.android.gms.common.api.Scope> sc = java.util.Arrays.asList(new com.google.android.gms.common.api.Scope("email"), new com.google.android.gms.common.api.Scope("profile"), new com.google.android.gms.common.api.Scope("https://www.googleapis.com/auth/drive.appdata"));
+                  com.google.android.gms.auth.api.identity.AuthorizationRequest rq = com.google.android.gms.auth.api.identity.AuthorizationRequest.builder().setRequestedScopes(sc).build();
+                  com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(MainActivity.this).authorize(rq)
+                    .addOnSuccessListener(new com.google.android.gms.tasks.OnSuccessListener<com.google.android.gms.auth.api.identity.AuthorizationResult>() {
+                      public void onSuccess(com.google.android.gms.auth.api.identity.AuthorizationResult r) {
+                        if (r.hasResolution()) {
+                          try { startIntentSenderForResult(r.getPendingIntent().getIntentSender(), REQ_GACC, null, 0, 0, 0); }
+                          catch (Throwable e) { pilihAkunSistem(); }
+                        } else akunDari(r);
+                      }
+                    })
+                    .addOnFailureListener(new com.google.android.gms.tasks.OnFailureListener() {
+                      public void onFailure(Exception e) { js("window.onAccInfo&&onAccInfo(" + JSONObject.quote("gacc " + e.getMessage()) + ")"); pilihAkunSistem(); }
+                    });
+                } catch (Throwable t) { pilihAkunSistem(); }
+              }});
+            }
+            void akunDari(com.google.android.gms.auth.api.identity.AuthorizationResult r) {
+              String em = null, nm = null, ph = null;
+              try {
+                com.google.android.gms.auth.api.signin.GoogleSignInAccount g = r.toGoogleSignInAccount();
+                if (g != null) { em = g.getEmail(); nm = g.getDisplayName(); ph = g.getPhotoUrl() == null ? null : g.getPhotoUrl().toString(); }
+              } catch (Throwable t) { }
+              if (em == null || em.length() == 0) { pilihAkunSistem(); return; }
+              getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("akun", em).putString("akunNama", nm == null ? "" : nm).putString("akunFoto", ph == null ? "" : ph).putString("akunFotoDari", em).apply();
+              js("window.onAcc&&onAcc(" + JSONObject.quote(em) + ",null)");
+            }
+            void pilihAkunSistem() {
               runOnUiThread(new Runnable() { public void run() {
                 try {
                   Intent i = android.accounts.AccountManager.newChooseAccountIntent(null, null, new String[]{"com.google"}, null, null, null, null);
@@ -336,6 +368,12 @@ jobs:
                   getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("akun", nm).apply();
                   js("window.onAcc&&onAcc(" + JSONObject.quote(nm) + ",null)");
                 } else js("window.onAcc&&onAcc(null,\"batal\")");
+                return;
+              }
+              if (req == REQ_GACC) {
+                if (res != RESULT_OK) { js("window.onAcc&&onAcc(null,\"batal\")"); return; }
+                try { akunDari(com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data)); }
+                catch (Throwable e) { pilihAkunSistem(); }
                 return;
               }
               if (req == REQ_GD) {

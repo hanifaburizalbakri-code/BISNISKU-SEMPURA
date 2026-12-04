@@ -60,9 +60,16 @@ const fakeNative = () => {
   const PRO = { product: 'bisnisku_pro', state: 1, token: 'T-PRO', auto: true }, MAX = { product: 'bisnisku_max', state: 1, token: 'T-MAX', auto: true };
   SRV.tok = { 'T-PRO': { mode: 'ok' }, 'T-MAX': { mode: 'ok' } };
 
-  step = 'tanpa langganan';
+  step = 'gratis 7 hari tanpa Play';
   await refresh([]);
   let s = await st();
+  ok(s.plan === 'trial' && s.pro && /7 hari lagi/.test(s.info), 'user baru: langsung gratis 7 hari tanpa isi metode bayar');
+  await p.evaluate(() => { const t = Date.now() - 3 * 864e5; db.trialA = t; save(); localStorage.removeItem('bisnisku-trialA') });
+  s = await st();
+  ok(s.plan === 'trial' && /4 hari lagi/.test(s.info), 'masa coba ikut data (pulih dari Drive tetap lanjut, tidak mulai ulang)');
+  await p.evaluate(() => { const t = Date.now() - 8 * 864e5; localStorage.setItem('bisnisku-trialA', String(t)); db.trialA = Date.now(); save() });
+  step = 'tanpa langganan';
+  s = await st();
   ok(s.plan === 'free' && !s.pro, 'tanpa langganan: mode baca saja');
 
   step = 'pro aktif';
