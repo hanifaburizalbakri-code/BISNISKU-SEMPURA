@@ -63,10 +63,10 @@ const fakeNative = () => {
   step = 'gratis 7 hari tanpa Play';
   await refresh([]);
   let s = await st();
-  ok(s.plan === 'trial' && s.pro && /7 hari lagi/.test(s.info), 'user baru: langsung gratis 7 hari tanpa isi metode bayar');
+  ok(s.plan === 'trial' && s.pro && /sisa 7 hari/.test(s.info), 'user baru: langsung gratis 7 hari tanpa isi metode bayar');
   await p.evaluate(() => { const t = Date.now() - 3 * 864e5; db.trialA = t; save(); localStorage.removeItem('bisnisku-trialA') });
   s = await st();
-  ok(s.plan === 'trial' && /4 hari lagi/.test(s.info), 'masa coba ikut data (pulih dari Drive tetap lanjut, tidak mulai ulang)');
+  ok(s.plan === 'trial' && /sisa 4 hari/.test(s.info), 'masa coba ikut data (pulih dari Drive tetap lanjut, tidak mulai ulang)');
   await p.evaluate(() => { const t = Date.now() - 8 * 864e5; localStorage.setItem('bisnisku-trialA', String(t)); db.trialA = Date.now(); save() });
   step = 'tanpa langganan';
   s = await st();
