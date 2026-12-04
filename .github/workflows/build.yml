@@ -76,11 +76,12 @@ jobs:
           npm init -y
           npm install @capacitor/core@8.6.3 @capacitor/cli@8.6.3 @capacitor/android@8.6.3 @capacitor/assets@4.0.0 @capacitor/local-notifications@8.3.1
           # ---- Pembaca file untuk fitur "Upload data sebelumnya" (jalan offline) ----
-          npm install --no-save xlsx@0.18.5 pdfjs-dist@3.11.174 mammoth@1.6.0 tesseract.js@5.1.0 tesseract.js-core@5.1.0 @tesseract.js-data/ind@1.0.0
+          npm install --no-save xlsx@0.18.5 pdfjs-dist@3.11.174 mammoth@1.6.0 tesseract.js@5.1.0 tesseract.js-core@5.1.0 @tesseract.js-data/ind@1.0.0 jsqr@1.4.0 qrcode-generator@1.4.4
           mkdir -p www/lib/core www/lib/lang
           cp node_modules/xlsx/dist/xlsx.full.min.js www/lib/
           cp node_modules/pdfjs-dist/build/pdf.min.js node_modules/pdfjs-dist/build/pdf.worker.min.js www/lib/
           cp node_modules/mammoth/mammoth.browser.min.js www/lib/
+          cp node_modules/jsqr/dist/jsQR.js node_modules/qrcode-generator/qrcode.js www/lib/
           cp node_modules/tesseract.js/dist/tesseract.min.js node_modules/tesseract.js/dist/worker.min.js www/lib/
           cp node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js www/lib/core/
           # Android membuang/mengganti nama aset .gz, jadi data bahasa disimpan tanpa kompres
@@ -132,6 +133,8 @@ jobs:
             private static final int REQ_GD = 7704;
             private static final int REQ_ACC = 7705;
             private static final int REQ_GACC = 7706;
+            private static final int REQ_BT = 7707;
+            private String[] prnPend = null; private boolean prnListPend = false;
             private byte[] pending;
             private String pendName, pendMime;
             private SpeechRecognizer rec;
@@ -240,6 +243,66 @@ jobs:
               if (em == null || em.length() == 0) { pilihAkunSistem(); return; }
               getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("akun", em).putString("akunNama", nm == null ? "" : nm).putString("akunFoto", ph == null ? "" : ph).putString("akunFotoDari", em).apply();
               js("window.onAcc&&onAcc(" + JSONObject.quote(em) + ",null)");
+            }
+            // ===== printer struk thermal (ESC/POS) lewat Bluetooth atau WiFi =====
+            private boolean btIzin() { return Build.VERSION.SDK_INT < 31 || ContextCompat.checkSelfPermission(this, "android.permission.BLUETOOTH_CONNECT") == PackageManager.PERMISSION_GRANTED; }
+            @SuppressWarnings({"deprecation", "MissingPermission"})
+            void prnListNow() {
+              try {
+                android.bluetooth.BluetoothAdapter ad = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+                if (ad == null) { js("window.onPrnList&&onPrnList('\"nobt\"')"); return; }
+                if (!ad.isEnabled()) { js("window.onPrnList&&onPrnList('\"bt-off\"')"); return; }
+                org.json.JSONArray arr = new org.json.JSONArray(), oth = new org.json.JSONArray();
+                for (android.bluetooth.BluetoothDevice d : ad.getBondedDevices()) {
+                  org.json.JSONObject o = new org.json.JSONObject(); o.put("n", d.getName() == null ? "" : d.getName()); o.put("a", d.getAddress());
+                  int mj = d.getBluetoothClass() == null ? 0 : d.getBluetoothClass().getMajorDeviceClass();
+                  if (mj == android.bluetooth.BluetoothClass.Device.Major.IMAGING || mj == android.bluetooth.BluetoothClass.Device.Major.UNCATEGORIZED) arr.put(o); else oth.put(o);
+                }
+                for (int i = 0; i < oth.length(); i++) arr.put(oth.get(i));
+                js("window.onPrnList&&onPrnList(" + JSONObject.quote(arr.toString()) + ")");
+              } catch (Throwable t) { js("window.onPrnList&&onPrnList('[]')"); }
+            }
+            @SuppressWarnings({"deprecation", "MissingPermission"})
+            void prnSendNow(final String type, final String addr, final int port, final String b64) {
+              new Thread(new Runnable() { public void run() {
+                java.io.Closeable sock = null;
+                try {
+                  byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                  OutputStream o;
+                  if ("bt".equals(type)) {
+                    android.bluetooth.BluetoothAdapter ad = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+                    if (ad == null) throw new Exception("nobt");
+                    if (!ad.isEnabled()) throw new Exception("bt-off");
+                    try { ad.cancelDiscovery(); } catch (Throwable t) { }
+                    android.bluetooth.BluetoothDevice d = ad.getRemoteDevice(addr);
+                    java.util.UUID SPP = java.util.UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
+                    android.bluetooth.BluetoothSocket bs = null;
+                    try { bs = d.createRfcommSocketToServiceRecord(SPP); bs.connect(); }
+                    catch (Exception e1) {
+                      try { if (bs != null) bs.close(); } catch (Exception x) { }
+                      try { bs = d.createInsecureRfcommSocketToServiceRecord(SPP); bs.connect(); }
+                      catch (Exception e2) {
+                        try { if (bs != null) bs.close(); } catch (Exception x) { }
+                        bs = (android.bluetooth.BluetoothSocket) d.getClass().getMethod("createRfcommSocket", int.class).invoke(d, 1);
+                        bs.connect();
+                      }
+                    }
+                    sock = bs; o = bs.getOutputStream();
+                  } else {
+                    java.net.Socket sk = new java.net.Socket();
+                    sk.connect(new java.net.InetSocketAddress(addr, port > 0 ? port : 9100), 6000);
+                    sk.setSoTimeout(6000);
+                    sock = sk; o = sk.getOutputStream();
+                  }
+                  for (int i = 0; i < data.length; i += 256) { o.write(data, i, Math.min(256, data.length - i)); o.flush(); try { Thread.sleep(20); } catch (InterruptedException ie) { } }
+                  try { Thread.sleep(400); } catch (InterruptedException ie) { }
+                  js("window.onPrint&&onPrint(true,'')");
+                } catch (Throwable t) {
+                  String m = String.valueOf(t.getMessage());
+                  if (!"bt".equals(type)) m = "net " + m;
+                  js("window.onPrint&&onPrint(false," + JSONObject.quote(m) + ")");
+                } finally { try { if (sock != null) sock.close(); } catch (Exception e) { } }
+              } }).start();
             }
             void pilihAkunSistem() {
               runOnUiThread(new Runnable() { public void run() {
@@ -353,6 +416,12 @@ jobs:
             @Override
             public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
               super.onRequestPermissionsResult(code, perms, res);
+              if (code == REQ_BT) {
+                boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+                if (prnListPend) { prnListPend = false; if (ok) prnListNow(); else js("window.onPrnList&&onPrnList('\"izin\"')"); }
+                if (prnPend != null) { String[] a = prnPend; prnPend = null; if (ok) prnSendNow(a[0], a[1], Integer.parseInt(a[2]), a[3]); else js("window.onPrint&&onPrint(false,'izin')"); }
+                return;
+              }
               if (code == REQ_MIC) {
                 if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) startListen();
                 else sendEnd("Izin mikrofon ditolak. Aktifkan di Pengaturan HP > Aplikasi > Bisnisku > Izin.");
@@ -515,6 +584,38 @@ jobs:
               }
               @JavascriptInterface
               public void gdPickOld() { pilihAkunLama(); }
+              @JavascriptInterface
+              public boolean alarmSet(String k, boolean on, int h, int m, String title, String text) {
+                try {
+                  getSharedPreferences("bisnisku_alarm", MODE_PRIVATE).edit().putBoolean(k + "_on", on).putInt(k + "_h", h).putInt(k + "_m", m).putString(k + "_ti", title).putString(k + "_tx", text).apply();
+                  alarmPlan(MainActivity.this, k); return true;
+                } catch (Throwable t) { return false; }
+              }
+              @JavascriptInterface
+              public void alarmMark(String k, String day) {
+                getSharedPreferences("bisnisku_alarm", MODE_PRIVATE).edit().putString(k + "_done", day).apply();
+                if (hariIni().equals(day)) try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel("wa".equals(k) ? 4502 : 4501); } catch (Throwable t) { }
+              }
+              @JavascriptInterface
+              public boolean alarmExactOk() {
+                if (Build.VERSION.SDK_INT < 31) return true;
+                try { return ((android.app.AlarmManager) getSystemService(ALARM_SERVICE)).canScheduleExactAlarms(); } catch (Throwable t) { return true; }
+              }
+              @JavascriptInterface
+              public void alarmExactAsk() {
+                if (Build.VERSION.SDK_INT < 31) return;
+                try { startActivity(new Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM", Uri.parse("package:" + getPackageName()))); } catch (Throwable t) { }
+              }
+              @JavascriptInterface
+              public void prnList() {
+                if (!btIzin()) { prnListPend = true; ActivityCompat.requestPermissions(MainActivity.this, new String[]{"android.permission.BLUETOOTH_CONNECT"}, REQ_BT); return; }
+                prnListNow();
+              }
+              @JavascriptInterface
+              public void prnSend(String type, String addr, int port, String b64) {
+                if ("bt".equals(type) && !btIzin()) { prnPend = new String[]{type, addr, String.valueOf(port), b64}; ActivityCompat.requestPermissions(MainActivity.this, new String[]{"android.permission.BLUETOOTH_CONNECT"}, REQ_BT); return; }
+                prnSendNow(type, addr, port, b64);
+              }
               @JavascriptInterface
               public String gdProfile() {
                 android.content.SharedPreferences sp = getSharedPreferences("bisnisku", MODE_PRIVATE);
@@ -922,6 +1023,71 @@ jobs:
                 }
               }
             }
+
+            // ===== alarm pengingat: bunyi terus (FLAG_INSISTENT) sampai dimatikan; tidak bunyi kalau hari ini sudah beres =====
+            static String hariIni() { java.util.Calendar c = java.util.Calendar.getInstance(); return String.format(java.util.Locale.US, "%04d-%02d-%02d", c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH)); }
+            static PendingIntent alarmPi(android.content.Context c, String k) {
+              Intent i = new Intent(c, AlarmRx.class).setAction("com.bisnisku.ALARM_" + k).putExtra("k", k);
+              return PendingIntent.getBroadcast(c, "wa".equals(k) ? 8802 : 8801, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            }
+            static void alarmPlan(android.content.Context c, String k) {
+              try {
+                android.content.SharedPreferences p = c.getSharedPreferences("bisnisku_alarm", MODE_PRIVATE);
+                android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(android.content.Context.ALARM_SERVICE);
+                PendingIntent pi = alarmPi(c, k);
+                am.cancel(pi);
+                if (!p.getBoolean(k + "_on", false)) return;
+                java.util.Calendar t = java.util.Calendar.getInstance();
+                t.set(java.util.Calendar.HOUR_OF_DAY, p.getInt(k + "_h", 18)); t.set(java.util.Calendar.MINUTE, p.getInt(k + "_m", 0)); t.set(java.util.Calendar.SECOND, 0); t.set(java.util.Calendar.MILLISECOND, 0);
+                if (t.getTimeInMillis() <= System.currentTimeMillis() + 1000) t.add(java.util.Calendar.DAY_OF_MONTH, 1);
+                long at = t.getTimeInMillis();
+                if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+                else if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+                else am.setExact(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+              } catch (Throwable e) { }
+            }
+            public static class AlarmRx extends android.content.BroadcastReceiver {
+              @Override public void onReceive(android.content.Context c, Intent in) {
+                String a = in.getAction() == null ? "" : in.getAction();
+                NotificationManager nm = (NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+                if (a.startsWith("com.bisnisku.ALARM_OFF")) { String k0 = in.getStringExtra("k"); nm.cancel("wa".equals(k0) ? 4502 : 4501); return; }
+                if (Intent.ACTION_BOOT_COMPLETED.equals(a) || "android.intent.action.MY_PACKAGE_REPLACED".equals(a)) { alarmPlan(c, "rem"); alarmPlan(c, "wa"); return; }
+                String k = in.getStringExtra("k"); if (k == null) return;
+                android.content.SharedPreferences p = c.getSharedPreferences("bisnisku_alarm", MODE_PRIVATE);
+                alarmPlan(c, k);
+                if (!p.getBoolean(k + "_on", false) || hariIni().equals(p.getString(k + "_done", ""))) return;
+                android.net.Uri snd = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM);
+                if (snd == null) snd = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION);
+                String ch = "bisnisku_alarm_v1";
+                if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ch) == null) {
+                  android.app.NotificationChannel nc = new android.app.NotificationChannel(ch, "Alarm pengingat", NotificationManager.IMPORTANCE_HIGH);
+                  nc.setDescription("Bunyi terus sampai dimatikan kalau belum mencatat atau belum kirim laporan");
+                  nc.setSound(snd, new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                  nc.enableVibration(true); nc.setVibrationPattern(new long[]{0, 600, 400, 600});
+                  nc.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+                  nm.createNotificationChannel(nc);
+                }
+                Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+                if (open == null) open = new Intent(c, MainActivity.class);
+                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("alarm", k);
+                PendingIntent po = PendingIntent.getActivity(c, "wa".equals(k) ? 8812 : 8811, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                Intent off = new Intent(c, AlarmRx.class).setAction("com.bisnisku.ALARM_OFF_" + k).putExtra("k", k);
+                PendingIntent pf = PendingIntent.getBroadcast(c, "wa".equals(k) ? 8822 : 8821, off, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                NotificationCompat.Builder b = new NotificationCompat.Builder(c, ch)
+                  .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                  .setContentTitle(p.getString(k + "_ti", "Bisnisku"))
+                  .setContentText(p.getString(k + "_tx", "Ketuk untuk membuka Bisnisku"))
+                  .setStyle(new NotificationCompat.BigTextStyle().bigText(p.getString(k + "_tx", "")))
+                  .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM)
+                  .setContentIntent(po).setAutoCancel(true).setDeleteIntent(pf)
+                  .addAction(0, "Matikan alarm", pf).addAction(0, "wa".equals(k) ? "Kirim laporan" : "Catat sekarang", po)
+                  .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setTimeoutAfter(15 * 60 * 1000L)
+                  .setSound(snd, android.media.AudioManager.STREAM_ALARM).setVibrate(new long[]{0, 600, 400, 600});
+                android.app.Notification n = b.build();
+                n.flags |= android.app.Notification.FLAG_INSISTENT;
+                try { nm.notify("wa".equals(k) ? 4502 : 4501, n); } catch (SecurityException se) { }
+              }
+            }
           }
           JAVA
 
@@ -933,6 +1099,13 @@ jobs:
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.USE_BIOMETRIC" />
               <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+              <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
               <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
               <queries><intent><action android:name="android.speech.RecognitionService" /></intent><package android:name="com.whatsapp" /><package android:name="com.whatsapp.w4b" /></queries>
               '''
@@ -951,6 +1124,9 @@ jobs:
                      '<intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>'
                      '</activity-alias>\n') % (k, on, ic, ic)
           assert s.count('</application>') == 1
+          al += ('<receiver android:name=".MainActivity$AlarmRx" android:exported="false">'
+                 '<intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>'
+                 '</receiver>\n')
           s = s.replace('</application>', al + '</application>')
           open(p, 'w').write(s)
           PY

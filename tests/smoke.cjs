@@ -26,7 +26,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   step = 'kasir'; await p.click('#kas2 .kt >> nth=0'); await p.click('#kas2 .kt >> nth=0'); await p.click('#kas2 .kt >> nth=0'); await p.click('#kas2 .kmb');
   ok(await p.evaluate(() => db.sales[todayK()][db.prod[0].id]) === 2, 'kasir menghitung');
   await p.click('#kun'); ok(await p.evaluate(() => db.sales[todayK()][db.prod[0].id]) === 3, 'batal ketukan terakhir (kurang dibatalkan)'); await p.click('#kas2 .kmb');
-  await p.click('#kri'); ok(await p.evaluate(() => document.querySelectorAll('#gs .khl .brw').length >= 4), 'riwayat ketukan tampil'); await p.evaluate(() => gsClose());
+  await p.click('#kmore'); await p.click('#gsb [data-a="hist"]'); ok(await p.evaluate(() => document.querySelectorAll('#gs .khl .brw').length >= 4), 'riwayat ketukan tampil'); await p.evaluate(() => gsClose());
   await p.evaluate(() => { db.kv = 'l'; renK() }); await p.click('#kas2 [data-km]'); ok(await p.evaluate(() => db.sales[todayK()][db.prod[0].id]) === 1, 'tampilan daftar: tombol kurang');
   await p.click('#kas2 [data-k]'); await p.fill('#ksq', 'zzz'); ok(await p.evaluate(() => !document.getElementById('kemp').hidden), 'cari produk menyaring');
   await p.fill('#ksq', ''); await p.click('#kas2 [data-ko]'); await p.click('#gs [data-a="hpp"]'); await p.waitForTimeout(300);

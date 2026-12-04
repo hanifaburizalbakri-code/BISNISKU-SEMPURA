@@ -15,7 +15,7 @@ jobs:
           node-version: 20
       - name: Pasang Playwright
         run: |
-          npm install --no-save playwright@1.48.2
+          npm install --no-save playwright@1.48.2 jsqr@1.4.0 qrcode-generator@1.4.4
           npx playwright install --with-deps chromium
       - name: Jalankan tes
         run: |
@@ -26,3 +26,6 @@ jobs:
           node tests/billing.cjs
           node tests/tema.cjs
           node tests/akun.cjs
+          node tests/kasir.cjs
+          node tests/aman.cjs
+          node tests/alarm.cjs
