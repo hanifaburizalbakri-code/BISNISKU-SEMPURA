@@ -39,7 +39,7 @@ async function open(b, init, scheme) {
   ok(await p.evaluate(() => db.style === 'modern'), 'tema Simple sudah dihapus: pengguna lama dipindah ke Profesional');
   ok(await p.evaluate(() => [...document.querySelectorAll('#tsel button')].map(x => x.dataset.v).join() === 'modern,foto'), '2 tema: Profesional dan Dari foto profil');
   ok(await p.evaluate(() => !/data-style="(tinta|simple)"/.test([...document.querySelectorAll('style')].map(s => s.textContent).join(''))), 'gaya tema lama tidak ikut dimuat (aplikasi lebih ringan)');
-  ok(await p.evaluate(() => document.fonts.check('600 16px Inter') && document.fonts.check('italic 500 16px Lora')), 'huruf Inter & Lora tersedia (lokal, tanpa internet)');
+  ok(await p.evaluate(async () => { await Promise.all([document.fonts.load('600 16px Inter'), document.fonts.load('italic 500 16px Lora')]); return document.fonts.check('600 16px Inter') && document.fonts.check('italic 500 16px Lora') }), 'huruf Inter & Lora tersedia (lokal, tanpa internet)');
   await p.close();
 
   step = 'data';
