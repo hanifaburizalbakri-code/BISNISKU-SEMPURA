@@ -1,5 +1,6 @@
 // Tes keamanan: PIN 4/6 angka (disimpan teracak PBKDF2), jeda setelah salah berkali-kali, gerbang PIN untuk aksi sensitif,
-// batas ganti: nama usaha 1×/minggu, foto 3×/minggu, nomor WA laporan 3×/minggu (pemasangan pertama tidak dihitung).
+// batas ganti: nama usaha 1×/minggu, foto 3×/minggu, nomor WA laporan 2×/minggu + PIN pemilik (pemasangan pertama tidak dihitung),
+// mode pemilik & karyawan (PIN pemilik terpisah, kode pemulihan, laba bisa disembunyikan, pengingat tidak bisa dimatikan karyawan).
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -13,13 +14,13 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(e.message));
-  p.on('dialog', d => d.accept());
+  p.on('dialog', d => d.accept()); await require('./_dlg.cjs').autoYes(p);
   await p.route('https://bisnisku.test/**', serve);
   await p.addInitScript(() => localStorage.setItem('bisnisku-r1', '1'));
   await p.goto(APP); await p.waitForTimeout(2500);
   await p.evaluate(() => { try { bkSkip = true } catch (e) { } db.onb = 1; save() });
   const press = async digits => { for (const d of digits) await p.click(`#lock [data-d="${d}"]`); await p.waitForTimeout(400) };
-  const gs = () => p.evaluate(() => document.getElementById('gs').hidden ? '' : document.getElementById('gsb').innerText);
+  const gs = () => p.evaluate(() => { const d = document.getElementById('dlg'); return d && !d.hidden ? d.innerText : '' });
 
   console.log('— PIN 6 angka');
   await p.evaluate(() => { tab(4); openSub('pin') }); await p.click('#pinset'); await p.waitForTimeout(200);
@@ -56,22 +57,68 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   ok(await p.evaluate(() => db.prof.name === 'Molen Josjis 2' && rlLeft('nama') === 0), 'ganti nama pertama minggu ini berhasil');
   await p.click('#pnb'); await p.waitForTimeout(200);
   ok(/belum bisa diganti/.test(await gs()) && /1 kali dalam seminggu/.test(await gs()), 'ganti nama kedua dalam seminggu ditolak dengan penjelasan + kapan boleh lagi');
-  await p.evaluate(() => gsClose());
+  await p.evaluate(() => dlgEnd(0));
   ok(await p.evaluate(() => { localStorage.removeItem('bisnisku-rl'); return rlLeft('nama') === 0 }), 'hapus catatan di HP tidak membuka batas (ikut data usaha)');
   ok(await p.evaluate(() => { const a = db.rl.nama; db.rl = {}; localStorage.setItem('bisnisku-rl', JSON.stringify({ nama: a })); return rlLeft('nama') === 0 }), 'pulihkan data lama tidak membuka batas (ikut catatan HP)');
   ok(await p.evaluate(() => { db.rl.nama = [Date.now() - 8 * 864e5]; localStorage.removeItem('bisnisku-rl'); return rlLeft('nama') === 1 }), 'setelah 7 hari boleh ganti lagi');
   // foto
   ok(await p.evaluate(() => { db.rl = {}; localStorage.removeItem('bisnisku-rl'); rlUse('foto'); rlUse('foto'); rlUse('foto'); return rlLeft('foto') === 0 && !rlOk('foto') }), 'foto: maksimal 3 kali seminggu');
-  await p.evaluate(() => gsClose());
-  // nomor WA
+  await p.evaluate(() => dlgEnd(0));
+  // nomor WA: pertama kali bebas, ganti perlu PIN pemilik, maksimal 2 kali seminggu
   await p.evaluate(() => { db.rl = {}; localStorage.removeItem('bisnisku-rl'); lss('bisnisku-wa', null); while (closeSub()); openSub('wa') });
-  const setWa = async v => { await p.evaluate(() => { const i = document.getElementById('wan'); if (i.readOnly) document.getElementById('wansv').click() }); await p.fill('#wan', v); await p.click('#wansv'); await p.waitForTimeout(150) };
-  await setWa('081234567890');
-  ok(await p.evaluate(() => waNum() === '081234567890' && rlLeft('wa') === 3), 'isi nomor pertama kali tidak dihitung');
-  await setWa('081111111111'); await setWa('082222222222'); await setWa('083333333333');
-  ok(await p.evaluate(() => waNum() === '083333333333' && rlLeft('wa') === 0), 'ganti nomor 3 kali minggu ini');
-  await p.evaluate(() => document.getElementById('wansv').click()); await p.waitForTimeout(150);
-  ok(/belum bisa diganti/.test(await gs()) && await p.evaluate(() => document.getElementById('wan').readOnly), 'ganti ke-4 ditolak, nomor tetap terkunci');
+  await p.fill('#wan', '081234567890'); await p.click('#wansv'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => waNum() === '081234567890' && rlLeft('wa') === 2 && document.getElementById('wan').readOnly && !!document.getElementById('wanch')), 'isi nomor pertama kali tidak dihitung, lalu terkunci dengan tombol Ganti nomor');
+  await p.click('#wanch'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => LK.m === 'oset1' && !document.getElementById('lock').hidden), 'ganti nomor tanpa PIN pemilik: diajak membuat PIN pemilik dulu');
+  await press('2468');
+  ok(/beda dengan PIN buka aplikasi/.test(await p.evaluate(() => document.getElementById('lkm').textContent)), 'PIN pemilik tidak boleh sama dengan PIN buka aplikasi');
+  await press('1357'); await press('1357'); await p.waitForTimeout(1500);
+  const rc = await p.evaluate(() => { const d = document.getElementById('dlg'); return d && !d.hidden && d.dataset.ty === 'rc' ? document.getElementById('rcc').textContent : '' });
+  ok(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(rc), 'PIN pemilik dibuat: kode pemulihan ditampilkan sekali');
+  ok(await p.evaluate(() => ownOn() && !/1357/.test(JSON.stringify(ownGet())) && !ownIs()), 'PIN pemilik tersimpan teracak, aplikasi di mode karyawan');
+  await p.click('#dlg [data-v="1"]'); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => !document.getElementById('wan').readOnly && !!document.getElementById('wansv')), 'setelah PIN pemilik dibuat: nomor bisa diedit, ada tombol Simpan nomor');
+  await p.fill('#wan', '081111111111'); await p.click('#wansv'); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => waNum() === '081111111111' && rlLeft('wa') === 1 && document.getElementById('wan').readOnly), 'Simpan nomor: tersimpan, sisa 1 kali minggu ini, terkunci lagi');
+  await p.click('#wanch'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => LK.m === 'ogate'), 'ganti nomor berikutnya: minta PIN pemilik');
+  await press('0000'); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => LK.m === 'ogate' && !document.getElementById('lock').hidden && document.getElementById('wan').readOnly), 'PIN pemilik salah: tetap terkunci');
+  await press('1357'); await p.waitForTimeout(1200);
+  await p.fill('#wan', '082222222222'); await p.click('#wansv'); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => waNum() === '082222222222' && rlLeft('wa') === 0), 'ganti nomor ke-2 minggu ini berhasil');
+  await p.click('#wanch'); await p.waitForTimeout(200);
+  ok(/belum bisa diganti/.test(await gs()) && /2 kali dalam seminggu/.test(await gs()) && await p.evaluate(() => document.getElementById('lock').hidden), 'ganti ke-3 ditolak dengan penjelasan (tanpa minta PIN)');
+  await p.evaluate(() => dlgEnd(0));
+
+  console.log('— mode pemilik & karyawan');
+  await p.evaluate(() => { while (closeSub()); ensureX(); db.rem.on = true; save(); openSub('rem') });
+  await p.click('#remon'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => LK.m === 'ogate' && document.getElementById('remon').checked && db.rem.on), 'mode karyawan: mematikan pengingat minta PIN pemilik');
+  await press('1357'); await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => !document.getElementById('remon').checked && !db.rem.on), 'PIN pemilik benar: pengingat dimatikan');
+  await p.evaluate(() => { while (closeSub()); openSub('own') });
+  ok(await p.evaluate(() => /Mode karyawan/.test(document.getElementById('ownc').innerText)), 'halaman Pemilik & karyawan: menampilkan mode karyawan');
+  await p.click('#owhd'); await p.waitForTimeout(200); await press('1357'); await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => ownGet().hide === true && labaHid()), 'sembunyikan laba dari karyawan (perlu PIN pemilik)');
+  await p.evaluate(() => { while (closeSub()); db.days[todayK()] = { omset: 500000, modal: 200000 }; save(); tab(0) }); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => !/Laba bersih ·/.test(document.getElementById('dash').innerText) && !!document.querySelector('#dash .dlk')), 'mode karyawan: laba bersih tidak tampil di dasbor');
+  await p.evaluate(() => ownEnter()); await press('1357'); await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => ownIs() && !labaHid() && !document.getElementById('ownb').hidden && /Laba bersih/.test(document.getElementById('dash').innerText)), 'masuk mode pemilik: laba tampil, tanda Pemilik muncul di atas');
+  await p.click('#ownb'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !ownIs() && labaHid() && document.getElementById('ownb').hidden), 'ketuk tanda Pemilik: kembali ke mode karyawan (manual)');
+  await p.evaluate(() => { tab(4); openSub('own') }); await p.click('#owfg'); await p.waitForTimeout(300);
+  await p.fill('#rcin', 'AAAA-BBBB'); await p.click('#dlg [data-v="1"]'); await p.waitForTimeout(1500);
+  ok(/Kode pemulihan salah/.test(await gs()), 'lupa PIN: kode pemulihan salah ditolak');
+  await p.evaluate(() => dlgEnd(0)); await p.click('#owfg'); await p.waitForTimeout(300);
+  await p.fill('#rcin', rc.toLowerCase().replace('-', ' ')); await p.click('#dlg [data-v="1"]'); await p.waitForTimeout(1500);
+  ok(await p.evaluate(() => LK.m === 'oset1'), 'lupa PIN: kode pemulihan benar → buat PIN pemilik baru');
+  await press('8642'); await press('8642'); await p.waitForTimeout(1500); await p.evaluate(() => dlgEnd(1)); await p.waitForTimeout(300);
+  ok(await p.evaluate(async () => ownOn() && await hVerify(ownGet().h, '8642')), 'PIN pemilik baru aktif');
+  ok(await p.evaluate(() => { localStorage.removeItem('bisnisku-own'); return ownOn() }), 'hapus catatan di HP tidak menghapus PIN pemilik (ikut data usaha)');
+  await p.evaluate(() => { ownSync(); while (closeSub()); openSub('pin') }); await p.click('#pinset'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => LK.m === 'ogate'), 'ganti PIN buka aplikasi: minta PIN pemilik');
+  await p.evaluate(() => { OWN.g = null; lockHide() });
 
   ok(errors.length === 0, 'tidak ada error: ' + errors.join(' | '));
   console.log('SEMUA TES KEAMANAN LULUS');

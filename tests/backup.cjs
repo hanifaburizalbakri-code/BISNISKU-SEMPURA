@@ -39,7 +39,7 @@ const fakeNative = () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errors.push(step + ': ' + e.message));
-  p.on('dialog', d => d.accept());
+  p.on('dialog', d => d.accept()); await require('./_dlg.cjs').autoYes(p);
   await p.route('https://www.googleapis.com/**', drive);
   await p.route('https://bisnisku.test/**', serve);
   await p.addInitScript(fakeNative);

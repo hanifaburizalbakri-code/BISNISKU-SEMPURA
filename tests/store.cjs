@@ -17,7 +17,7 @@ const fakeNative = () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errors.push(step + ': ' + e.message));
-  p.on('dialog', d => d.accept());
+  p.on('dialog', d => d.accept()); await require('./_dlg.cjs').autoYes(p);
   await p.route('https://bisnisku.test/**', serve);
   await p.addInitScript(fakeNative);
   await p.addInitScript(d => { if (!sessionStorage.getItem('t')) { localStorage.setItem('laporan-lapak-v2', d); localStorage.setItem('laporan-lapak-v2::cb', JSON.stringify({ days: { '2026-10-02': { omset: 5 } }, sa: {}, man: {}, sv: 2 })); localStorage.setItem('bisnisku-akun', JSON.stringify([{ id: 'utama', name: 'Utama' }, { id: 'cb', name: 'Cabang' }])); sessionStorage.setItem('t', '1') } }, JSON.stringify({ days: { '2026-10-01': { omset: 100 } }, sa: {}, man: {} }));

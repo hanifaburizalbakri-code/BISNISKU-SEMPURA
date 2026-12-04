@@ -27,7 +27,7 @@ const fakeNative = () => {
 async function page(b, init) {
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errors.push(step + ': ' + e.message));
-  p.on('dialog', d => d.accept());
+  p.on('dialog', d => d.accept()); await require('./_dlg.cjs').autoYes(p);
   await p.addInitScript(fakeNative);
   await p.addInitScript(init.fn, init.arg);
   await p.goto(URL); await p.waitForTimeout(2600);

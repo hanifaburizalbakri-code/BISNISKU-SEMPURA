@@ -32,7 +32,7 @@ const fakeNative = () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errors.push(step + ': ' + e.message));
-  p.on('dialog', d => d.accept());
+  p.on('dialog', d => d.accept()); await require('./_dlg.cjs').autoYes(p);
   await p.route(ENT_URL, async route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST' } });
     const q = JSON.parse(route.request().postData() || '{}'); SRV.calls.push(q);
@@ -176,7 +176,7 @@ const fakeNative = () => {
   ok(buys[1].join() === 'bisnisku_pro,tahunan,T-PRO,same', 'ganti bulanan ke tahunan: memakai token lama');
   ok((await p.evaluate(() => __play.acct)) === acct, 'pembelian diikat ke akun (obfuscatedAccountId)');
   await refresh([MAX]);
-  await p.evaluate(() => { __play.buys = []; billBuy('pro', 'bulanan') });
+  await p.evaluate(() => { __play.buys = []; billBuy('pro', 'bulanan') }); await p.waitForTimeout(400);
   buys = await p.evaluate(() => __play.buys);
   ok(buys[0].join() === 'bisnisku_pro,bulanan,T-MAX,down', 'turun Max ke Pro: berlaku di akhir periode (DEFERRED)');
   await refresh([]);

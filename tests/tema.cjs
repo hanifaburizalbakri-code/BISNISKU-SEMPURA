@@ -18,7 +18,7 @@ const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(
 async function open(b, init, scheme) {
   const p = await b.newPage({ viewport: { width: 360, height: 780 }, colorScheme: scheme || 'light' });
   p.on('pageerror', e => errors.push(step + ': ' + e.message));
-  p.on('dialog', d => d.accept());
+  p.on('dialog', d => d.accept()); await require('./_dlg.cjs').autoYes(p);
   await p.route('https://bisnisku.test/**', serve);
   await p.addInitScript(init);
   await p.goto(APP); await p.waitForTimeout(2800);

@@ -23,14 +23,25 @@ const SKIP = /^(Es Kopi Susu Aren|Cafe Latte|Matcha Latte|Croissant Butter|Molen
   ['k-tunai',"tab(5);kTap(db.prod[0].id,1);kTunai()"],['k-struk',"tab(5);kTap(db.prod[0].id,1);kDone('tunai',50000)"],['k-more',"tab(5);kTap(db.prod[0].id,1);kDone('qris');gsClose();kMore()"],['k-prn',"PRNL=[{n:'RPP02N',a:'00:11'}];prnSetup(null,1)"],['k-prn-net',"db.prn={t:'net',w:58};PRNL=[];prnSetup(null,1)"],
   ['busy',"busyOn('Membaca QRIS','Sebentar ya, sedang mencari kode QR di foto kamu')"],['say',"say('QRIS belum terbaca','Kode QR tidak ditemukan. Coba foto lebih dekat, di tempat terang, dan pastikan QRIS-nya tidak terpotong.','warn',function(){},'Coba lagi')"],
   ['bqty',"tab(3);bQty(db.bahan[0].id)"],['bdetail',"tab(3);bDetail(db.bahan[0].id)"],['acc',"openAcc()"],['nota',"notaOpen()"],['hist',"tab(5);kTap(db.prod[0].id,1);kHist()"],
-  ['lock-set',"lockShow('set1')"],['lock-unlock',"lockShow('unlock')"],['rl',"db.rl={nama:[Date.now()]};rlOk('nama')"],['kasir-list',"db.kv='l';tab(5)"],['analisis',"tab(5);proHub('all')"],
+  ['lock-set',"lockShow('set1')"],
+  ['sub-own',"ownPut({off:1});tab(4);openSub('own')"],['sub-own-on',"ownPut({h:'p2$00$00',len:4,hide:false});lss('bisnisku-ownm',null);tab(4);openSub('own')"],['sub-own-m',"lss('bisnisku-ownm','1');applyOwn();tab(4);openSub('own')"],
+  ['dash-nolaba',"lss('bisnisku-ownm',null);var o=ownGet();o.hide=true;ownPut(o);db.days[todayK()]={omset:500000,modal:100000};tab(0);renDash()"],
+  ['lock-ogate',"ownGate('Ganti nomor WhatsApp laporan',function(){})"],['own-forgot',"var o=ownGet();o.rc='p2$00$00';ownPut(o);ownForgot()"],
+  ['own-new',"ownPut({off:1});ownGate('Ganti nomor WhatsApp laporan',function(){},true)"],['lock-oset',"ownSetup()"],
+  ['rc',"dlg({t:'Simpan kode pemulihan',k:'lock',ty:'rc',m:'Kalau lupa PIN pemilik, kode ini satu-satunya cara membuatnya ulang. Tulis atau foto kode ini dan simpan di tempat yang tidak dilihat karyawan.',x:'<div class=rcc>ABCD-EFGH</div><button class=lnk data-cp=1>Salin kode</button>',y:'Sudah saya simpan',n:false});0"],
+  ['ask',"ask('Hapus catatan belanja ini?','Modal belanja hari itu ikut dikurangi.','Hapus','del');0"],['ask2',"kNol()"],['ask3',"ask('Simpan nomor baru?','Laporan akan dikirim ke 081234567890. Nomor hanya bisa diganti 2 kali seminggu. Sisa minggu ini: 1.','Simpan nomor','warn');0"],
+  ['wa-set',"lsWrite('bisnisku-wa','081234567890');tab(4);openSub('wa')"],['wa-ed',"tab(4);openSub('wa');document.getElementById('wan')._edit=true;waNumUI()"],
+  ['rem-ed',"tab(4);openSub('rem');document.getElementById('remtc').click()"],['rem-rl',"db.rem.tset=1;db.rl={jam:[Date.now()]};rlOk('jam')"],
+  ['stx',"stxSetup()"],['stx-ed',"stxSetup();document.querySelector('#gsb [data-a=ed]').click()"],
+  ['bot',"botOpen()"],['bot-faq',"botOpen();['cara pasang qris','cara pakai kasir','cara ganti nomor wa','gimana mode karyawan','cara atur pengingat','cara pakai printer','cara backup','cara ganti tema','cara tambah cabang','cara ganti akun','cara belanja stok','cara pakai kalkulator','cara atur target','cara catat utang','cara lihat paket','cara catat','cara pasang pin'].forEach(function(q){chatAsk(q)})"],
+['lock-unlock',"lockShow('unlock')"],['rl',"db.rl={nama:[Date.now()]};rlOk('nama')"],['kasir-list',"db.kv='l';tab(5)"],['analisis',"tab(5);proHub('all')"],
   ];
   for (const [tag, js] of S) {
     if (/bqty|bdetail|utang|stok-stok|bulanan/.test(tag)) continue;
-    try { await p.evaluate(js); await p.waitForTimeout(350) } catch (e) { errs.push(tag + ': ' + e.message); continue }
+    try { await p.evaluate(js); await p.waitForTimeout(/^bot/.test(tag) ? 1300 : 350) } catch (e) { errs.push(tag + ': ' + e.message); continue }
     const r = await p.evaluate(ID => { const re = new RegExp(ID.slice(1, ID.lastIndexOf('/')), 'i'), o = []; const vis = e => { while (e && e !== document.body) { if (e.hidden || getComputedStyle(e).display === 'none') return false; e = e.parentElement } return true }; const W = document.createTreeWalker(document.body, 4); let n; while (n = W.nextNode()) { const pe = n.parentElement; if (!pe || pe.closest('script,style,textarea,[data-nt]') || !vis(pe)) continue; const t = n.nodeValue.trim(); if (t && re.test(t)) o.push(t) } return o }, ID.toString());
     r.filter(t => !SKIP.test(t)).forEach(t => { bad[t] = tag });
-    await p.evaluate(() => { try { gsClose() } catch (e) { } try { while (closeSub()); } catch (e) { } try { busyOff() } catch (e) { } try { document.getElementById('calc').hidden = true } catch (e) { } try { pwClose() } catch (e) { } try { closeSheet() } catch (e) { } try { document.getElementById('acc').hidden = true } catch (e) { } try { if (!document.getElementById('lock').hidden) { SECG = null; lockHide() } } catch (e) { } });
+    await p.evaluate(() => { try { gsClose() } catch (e) { } try { while (closeSub()); } catch (e) { } try { busyOff() } catch (e) { } try { dlgEnd(0) } catch (e) { } try { OWN.g = null; lockHide() } catch (e) { } try { botClose() } catch (e) { } try { document.getElementById('calc').hidden = true } catch (e) { } try { pwClose() } catch (e) { } try { closeSheet() } catch (e) { } try { document.getElementById('acc').hidden = true } catch (e) { } try { if (!document.getElementById('lock').hidden) { SECG = null; lockHide() } } catch (e) { } });
   }
   const L = Object.keys(bad);
   if (L.length || errs.length) { console.error('GAGAL: teks belum diterjemahkan:\n' + L.map(t => '  [' + bad[t] + '] ' + t).join('\n') + (errs.length ? '\nError: ' + errs.join(' | ') : '')); process.exit(1) }

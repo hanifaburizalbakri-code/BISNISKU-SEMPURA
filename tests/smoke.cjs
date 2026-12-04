@@ -11,7 +11,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errors.push(step + ': ' + e.message));
-  p.on('dialog', d => d.accept());
+  p.on('dialog', d => d.accept()); await require('./_dlg.cjs').autoYes(p);
   await p.addInitScript(d => { if (!sessionStorage.getItem('t')) { localStorage.setItem('laporan-lapak-v2', d); sessionStorage.setItem('t', '1') } }, JSON.stringify(data));
   await p.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
   await p.waitForTimeout(2500);
@@ -35,7 +35,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   ok(await p.evaluate(() => db.bahan.length === 1 && db.bahan[0].price === 12000 && db.bahan[0].unit === 'kg' && db.buy.length === 0), 'tambah bahan: cuma harga per satuan, tanpa jumlah beli');
   await p.click('#pbel [data-bt]'); await p.click('#pbel [data-bt]'); await p.click('#pbel [data-bt]'); await p.click('#pbel [data-bm]');
   ok(await p.evaluate(() => /Rp24\.000/.test(document.getElementById('bcart').innerText)), 'keranjang: ketuk 3x kurang 1 = 2 kg');
-  await p.click('#pbel [data-bgo]'); ok(await p.evaluate(() => db.buy.length === 1 && db.buy[0].qty === 2 && db.buy[0].total === 24000 && !document.getElementById('bcart')), 'belanja sekarang tercatat ke modal');
+  await p.click('#bcw [data-bgo]'); ok(await p.evaluate(() => db.buy.length === 1 && db.buy[0].qty === 2 && db.buy[0].total === 24000 && !document.getElementById('bcart')), 'belanja sekarang tercatat ke modal');
   await p.click('#pbel [data-bo]'); await p.fill('#bnp', '13000'); await p.click('#gs [data-a="sp"]');
   ok(await p.evaluate(() => db.bahan[0].price === 13000 && db.bahan[0].ph.length >= 1), 'simpan harga baru');
   await p.evaluate(() => { db.bahan[0].ph = [{ d: '2025-01-05', p: 10000 }, { d: todayK(), p: 13000 }]; save(); gsClose(); renBel2() });
@@ -55,7 +55,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   step = 'pengaturan'; await p.evaluate(() => { tab(4); ['prof', 'tema', 'cur', 'lang', 'bot', 'wa', 'rem', 'pin', 'gd', 'bk', 'up', 'sup', 'priv', 'ab'].forEach(n => { openSub(n); closeSub() }) }); ok(true, 'semua sub-menu pengaturan');
   step = 'kalkulator'; await p.evaluate(() => { tab(5) }); await p.click('#kcal2'); await p.click('[data-m="c"]'); for (const k of ['1','2','×','3','=']) await p.click(`[data-ck="${k}"]`);
   ok(await p.evaluate(() => document.getElementById('cale').textContent) === '36', 'kalkulator menghitung');
-  await p.click('#calto [data-ct="ops"]'); await p.click('#calto [data-cgo]'); ok(await p.evaluate(() => db.days[todayK()].ops === 36 && document.getElementById('calc').hidden), 'hasil kalkulator masuk ke operasional'); await p.evaluate(() => calOpen());
+  await p.click('#calto [data-ct="ops"]'); await p.click('#calto [data-cgo]'); ok(await p.evaluate(() => db.days[todayK()].ops === 36 && !document.getElementById('calc').hidden && /masuk ke/.test(document.getElementById('calto').innerText) && document.getElementById('cale').textContent === '0'), 'hasil kalkulator masuk ke operasional, kalkulator tetap terbuka untuk hitungan berikutnya'); await p.evaluate(() => { document.getElementById('calc').hidden = true; calOpen() });
   await p.click('[data-m="k"]'); await p.fill('#calp', '10000'); await p.evaluate(() => calKem());
   ok(await p.evaluate(() => /Kembalian/.test(document.getElementById('calkr').innerText)), 'hitung kembalian'); await p.click('#calx');
   step = 'aset'; await p.evaluate(() => { tab(2) }); await p.fill('#asn', 'Etalase'); await p.fill('#asv', '750000'); await p.click('#assv');

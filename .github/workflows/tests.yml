@@ -29,4 +29,5 @@ jobs:
           node tests/kasir.cjs
           node tests/aman.cjs
           node tests/alarm.cjs
+          node tests/fitur.cjs
           node tests/bahasa.cjs

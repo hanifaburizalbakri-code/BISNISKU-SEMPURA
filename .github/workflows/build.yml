@@ -134,6 +134,8 @@ jobs:
             private static final int REQ_ACC = 7705;
             private static final int REQ_GACC = 7706;
             private static final int REQ_BT = 7707;
+            private static final int REQ_SND = 7708;
+            private android.media.MediaPlayer sndMp;
             private String[] prnPend = null; private boolean prnListPend = false;
             private byte[] pending;
             private String pendName, pendMime;
@@ -439,6 +441,41 @@ jobs:
                 } else js("window.onAcc&&onAcc(null,\"batal\")");
                 return;
               }
+              if (req == REQ_SND) {
+                final Uri su = (res == RESULT_OK && data != null) ? data.getData() : null;
+                if (su == null) { js("window.onSndPick&&onSndPick(" + JSONObject.quote("{\"ok\":false,\"err\":\"batal\"}") + ")"); return; }
+                new Thread(new Runnable() { public void run() {
+                  JSONObject r = new JSONObject();
+                  try {
+                    String nm = "Musik", ext = ".mp3";
+                    android.database.Cursor cu = getContentResolver().query(su, new String[]{android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE}, null, null, null);
+                    long size = -1;
+                    if (cu != null) { try { if (cu.moveToFirst()) { String d = cu.getString(0); if (d != null) nm = d; if (!cu.isNull(1)) size = cu.getLong(1); } } finally { cu.close(); } }
+                    int dot = nm.lastIndexOf('.'); if (dot > 0) { String e = nm.substring(dot).toLowerCase(); if (e.matches("\\.[a-z0-9]{2,5}")) ext = e; nm = nm.substring(0, dot); }
+                    if (size > 25L * 1024 * 1024) throw new Exception("Filenya terlalu besar (lebih dari 25 MB). Pilih lagu yang lebih kecil.");
+                    java.io.File dir = new java.io.File(getFilesDir(), "nada"); dir.mkdirs();
+                    String id = "c_" + Long.toString(System.currentTimeMillis(), 36);
+                    java.io.File out = new java.io.File(dir, id + ext);
+                    java.io.InputStream in = getContentResolver().openInputStream(su);
+                    if (in == null) throw new Exception("File musik tidak bisa dibuka.");
+                    FileOutputStream fo = new FileOutputStream(out); long tot = 0;
+                    try { byte[] buf = new byte[65536]; int n; while ((n = in.read(buf)) > 0) { tot += n; if (tot > 25L * 1024 * 1024) throw new Exception("Filenya terlalu besar (lebih dari 25 MB). Pilih lagu yang lebih kecil."); fo.write(buf, 0, n); } } finally { fo.close(); in.close(); }
+                    if (tot < 512) { out.delete(); throw new Exception("File musik kosong atau rusak."); }
+                    android.media.MediaMetadataRetriever mr = new android.media.MediaMetadataRetriever();
+                    try { mr.setDataSource(out.getAbsolutePath()); String t = mr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE); if (t != null && t.trim().length() > 0) nm = t.trim(); } catch (Throwable me) { } finally { try { mr.release(); } catch (Throwable e) { } }
+                    int dur = 0; android.media.MediaPlayer cek = new android.media.MediaPlayer();
+                    try { cek.setDataSource(out.getAbsolutePath()); cek.prepare(); dur = cek.getDuration(); } catch (Throwable pe) { dur = 0; } finally { try { cek.release(); } catch (Throwable e) { } }
+                    if (dur <= 0) { out.delete(); throw new Exception("File ini bukan musik yang bisa diputar HP. Coba pilih lagu lain (MP3 atau M4A)."); }
+                    java.io.File[] old = dir.listFiles(); if (old != null) for (java.io.File o : old) if (!o.getName().startsWith(id)) o.delete();
+                    if (nm.length() > 40) nm = nm.substring(0, 40);
+                    r.put("ok", true).put("id", id).put("name", nm);
+                  } catch (Throwable t) {
+                    try { r.put("ok", false).put("err", t.getMessage() != null && t.getMessage().length() > 8 ? t.getMessage() : "Musik belum bisa dipakai. Coba pilih file lain."); } catch (Throwable e) { }
+                  }
+                  js("window.onSndPick&&onSndPick(" + JSONObject.quote(r.toString()) + ")");
+                }}).start();
+                return;
+              }
               if (req == REQ_GACC) {
                 if (res != RESULT_OK) { js("window.onAcc&&onAcc(null,\"batal\")"); return; }
                 try { akunDari(com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data)); }
@@ -599,6 +636,27 @@ jobs:
               }
               @JavascriptInterface
               public void alarmTest(String k) { alarmShow(MainActivity.this, k, true); }
+              @JavascriptInterface
+              public void sndPick() {
+                runOnUiThread(new Runnable() { public void run() {
+                  try {
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE);
+                    startActivityForResult(Intent.createChooser(i, "Pilih nada pengingat"), REQ_SND);
+                  } catch (Throwable t) { js("window.onSndPick&&onSndPick(" + JSONObject.quote("{\"ok\":false,\"err\":\"Tidak ada aplikasi musik atau file di HP ini.\"}") + ")"); }
+                }});
+              }
+              @JavascriptInterface
+              public void sndPlay(final String id) {
+                runOnUiThread(new Runnable() { public void run() {
+                  try {
+                    if (sndMp != null) { try { sndMp.stop(); sndMp.release(); } catch (Throwable e) { } sndMp = null; }
+                    java.io.File f = nadaFile(MainActivity.this, id); if (f == null) return;
+                    final android.media.MediaPlayer mp = new android.media.MediaPlayer(); sndMp = mp;
+                    mp.setDataSource(f.getAbsolutePath()); mp.prepare(); mp.start();
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { public void run() { try { if (sndMp == mp) { mp.stop(); mp.release(); sndMp = null; } } catch (Throwable e) { } } }, 7000);
+                  } catch (Throwable t) { }
+                }});
+              }
               @JavascriptInterface
               public void alarmAvatar(String b64) {
                 try {
@@ -1095,6 +1153,12 @@ jobs:
               cv.drawBitmap(b, (s - b.getWidth()) / 2f, (s - b.getHeight()) / 2f, pt);
               return o;
             }
+            static java.io.File nadaFile(android.content.Context c, String id) {
+              if (id == null || !id.startsWith("c_")) return null;
+              java.io.File[] L = new java.io.File(c.getFilesDir(), "nada").listFiles();
+              if (L != null) for (java.io.File f : L) if (f.getName().startsWith(id + ".") && f.length() > 0) return f;
+              return null;
+            }
             static void alarmShow(android.content.Context c, String k, boolean test) {
               android.content.SharedPreferences p = c.getSharedPreferences("bisnisku_alarm", MODE_PRIVATE);
               NotificationManager nm = (NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
@@ -1105,7 +1169,17 @@ jobs:
               else if ("sistem".equals(snd)) su = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION);
               else su = android.net.Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + snd);
               String ch = loop ? "bisnisku_alarm_v1" : "bisnisku_ingat_" + snd;
+              java.io.File nf = nadaFile(c, snd);
+              if (nf != null) {
+                try {
+                  su = androidx.core.content.FileProvider.getUriForFile(c, c.getPackageName() + ".fileprovider", nf);
+                  c.grantUriPermission("com.android.systemui", su, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                  c.grantUriPermission("android", su, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                  ch = (loop ? "bisnisku_alarm_" : "bisnisku_ingat_") + snd;
+                } catch (Throwable e) { }
+              } else if (snd.startsWith("c_") && !loop) { su = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION); ch = "bisnisku_ingat_sistem"; }
               if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ch) == null) {
+                try { java.util.List<android.app.NotificationChannel> lc = nm.getNotificationChannels(); for (android.app.NotificationChannel o : lc) { String oi = o.getId(); if (oi.contains("_c_") && !oi.equals(ch)) nm.deleteNotificationChannel(oi); } } catch (Throwable e) { }
                 android.app.NotificationChannel nc = new android.app.NotificationChannel(ch, loop ? "Alarm pengingat (bunyi terus)" : "Pengingat Bisnisku", NotificationManager.IMPORTANCE_HIGH);
                 nc.setDescription(loop ? "Bunyi terus sampai dimatikan kalau belum mencatat atau belum kirim laporan" : "Pengingat mencatat dan laporan");
                 nc.setSound(su, new android.media.AudioAttributes.Builder().setUsage(loop ? android.media.AudioAttributes.USAGE_ALARM : android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
@@ -1231,6 +1305,12 @@ jobs:
           sed -i 's/android.R.drawable.stat_sys_download_done : android.R.drawable.stat_sys_download/R.drawable.ic_stat_bisnisku : R.drawable.ic_stat_bisnisku/' "$JAVA_FILE"
           # ---- suara notifikasi + Google Drive ----
           mkdir -p android/app/src/main/res/raw && cp www/sounds/*.wav android/app/src/main/res/raw/
+          # nada pilihan pengguna (musik HP) dibagikan ke sistem notifikasi lewat FileProvider
+          mkdir -p android/app/src/main/res/xml
+          FP=android/app/src/main/res/xml/file_paths.xml
+          if [ -f "$FP" ] && ! grep -q 'name="nada"' "$FP"; then sed -i 's#</paths>#    <files-path name="nada" path="nada/" />\n</paths>#' "$FP"; fi
+          if [ ! -f "$FP" ]; then printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<paths xmlns:android="http://schemas.android.com/apk/res/android">' '    <external-path name="my_images" path="." />' '    <cache-path name="my_cache_images" path="." />' '    <files-path name="nada" path="nada/" />' '</paths>' > "$FP"; fi
+          cat "$FP"
           python3 - <<'PY'
           p = 'android/app/build.gradle'
           s = open(p).read()
