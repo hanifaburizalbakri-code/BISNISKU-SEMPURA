@@ -454,13 +454,16 @@ jobs:
                           pilihAkunLama();
                         }
                         @Override public void onError(androidx.credentials.exceptions.GetCredentialException e) {
-                          if (e instanceof androidx.credentials.exceptions.GetCredentialCancellationException) js("window.onAcc&&onAcc(null,\"batal\")");
-                          else pilihAkunLama();
+                          if (e instanceof androidx.credentials.exceptions.GetCredentialCancellationException) { js("window.onAcc&&onAcc(null,\"batal\")"); return; }
+                          js("window.onAccInfo&&onAccInfo(" + JSONObject.quote(String.valueOf(e.getType()).replace("android.credentials.GetCredentialException.TYPE_", "") + " " + String.valueOf(e.getMessage())) + ")");
+                          pilihAkunLama();
                         }
                       });
-                  } catch (Throwable t) { pilihAkunLama(); }
+                  } catch (Throwable t) { js("window.onAccInfo&&onAccInfo(" + JSONObject.quote("ex " + t.getClass().getSimpleName() + " " + t.getMessage()) + ")"); pilihAkunLama(); }
                 }});
               }
+              @JavascriptInterface
+              public void gdPickOld() { pilihAkunLama(); }
               @JavascriptInterface
               public String gdProfile() {
                 android.content.SharedPreferences sp = getSharedPreferences("bisnisku", MODE_PRIVATE);
@@ -988,6 +991,9 @@ jobs:
           -keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
           -keep class com.capacitorjs.plugins.** { *; }
           -keep class com.android.billingclient.** { *; }
+          -if class androidx.credentials.CredentialManager
+          -keep class androidx.credentials.playservices.** { *; }
+          -keep class com.google.android.libraries.identity.googleid.** { *; }
           -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
           -dontwarn **
           PG
