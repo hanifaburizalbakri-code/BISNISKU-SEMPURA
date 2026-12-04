@@ -34,20 +34,19 @@ async function open(b, init, scheme) {
   await p.waitForTimeout(1500);
   ok(await p.evaluate(() => !document.documentElement.classList.contains('pre') && getComputedStyle(document.querySelector('#dash .dhero')).opacity === '1'), 'dasbor tampil setelah animasi masuk (tidak tersembunyi terus)');
   await p.evaluate(() => { db.style = 'tinta'; save(); applyTheme(); renDash() }); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(243, 238, 228)'), 'tema Clean: latar krem');
-  ok(await p.evaluate(() => /Catat penjualan/.test(document.querySelector('.dqa [data-q="add"]').textContent)), 'tombol utama "Catat penjualan"');
-  ok(await p.evaluate(() => getComputedStyle(document.querySelector('.dqa [data-q="add"]')).backgroundColor === 'rgb(228, 87, 46)'), 'warna aksen oranye hanya di tombol utama');
-  ok(await p.evaluate(() => [...document.querySelectorAll('#tsel button')].map(x => x.dataset.v).join() === 'modern,tinta,simple,foto'), '4 tema: Profesional, Clean, Simple, Foto profil');
+  ok(await p.evaluate(() => db.style === 'modern' && document.documentElement.getAttribute('data-style') === 'modern'), 'tema Clean sudah dihapus: pengguna lama dipindah ke Profesional');
+  await p.evaluate(() => { db.style = 'simple'; save(); applyTheme() });
+  ok(await p.evaluate(() => db.style === 'modern'), 'tema Simple sudah dihapus: pengguna lama dipindah ke Profesional');
+  ok(await p.evaluate(() => [...document.querySelectorAll('#tsel button')].map(x => x.dataset.v).join() === 'modern,foto'), '2 tema: Profesional dan Dari foto profil');
+  ok(await p.evaluate(() => !/data-style="(tinta|simple)"/.test([...document.querySelectorAll('style')].map(s => s.textContent).join(''))), 'gaya tema lama tidak ikut dimuat (aplikasi lebih ringan)');
   ok(await p.evaluate(() => document.fonts.check('600 16px Inter') && document.fonts.check('italic 500 16px Lora')), 'huruf Inter & Lora tersedia (lokal, tanpa internet)');
   await p.close();
 
   step = 'data';
   p = await open(b, d => { if (!sessionStorage.getItem('t')) { localStorage.clear(); const k = d, o = { days: {}, sa: {}, man: {}, prof: { name: 'Dapur Molen' }, style: 'warna', theme: 'light', sv: 2 }; for (let i = 0; i < 10; i++) { const x = new Date(Date.now() - i * 864e5), kk = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); o.days[kk] = { omset: 100000 + i * 1000, modal: 40000 } } localStorage.setItem('laporan-lapak-v2', JSON.stringify(o)); sessionStorage.setItem('t', '1') } });
   ok(await p.evaluate(() => db.style === 'modern' && localStorage.getItem('bisnisku-r1') === '1'), 'pengguna lama tema bawaan "Penuh warna": dipindah sekali ke Profesional');
-  await p.evaluate(() => { db.style = 'tinta'; save(); applyTheme(); prof(); renDash() }); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => document.getElementById('nm').textContent === 'Dapur Molen' && !!document.querySelector('#nm .sf')), 'nama usaha tampil dengan huruf serif');
-  ok(await p.evaluate(() => /^Selamat (pagi|siang|sore|malam),$/.test(document.getElementById('sub').textContent)), 'sapaan sesuai jam');
-  ok(await p.evaluate(() => { const s = document.querySelector('#dhero .dspark'); return s && getComputedStyle(s).display === 'block' }), 'grafik garis laba tampil di kartu laba');
+  await p.evaluate(() => { db.style = 'modern'; save(); applyTheme(); prof(); renDash() }); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.getElementById('nm').textContent === 'Dapur Molen'), 'nama usaha tampil di kepala');
   ok(await p.evaluate(() => { const r = document.getElementById('drec'); return getComputedStyle(r).display === 'block' && r.querySelectorAll('.drx').length === 4 }), 'catatan terakhir tampil (4 baris)');
   ok(await p.evaluate(() => /\+Rp100\.000/.test(document.getElementById('drec').textContent)), 'catatan terakhir berisi omset hari ini');
   ok(await p.evaluate(() => !!document.querySelector('#dbub') && !!document.querySelector('.dqa [data-q="bk"]') && !!document.querySelector('.dqa [data-q="cal"]') && !!document.querySelector('.dqa [data-q="nota"]') && !!document.querySelector('#drec')), 'kartu lama tetap ada + tombol Kalkulator & Nota');
@@ -63,8 +62,6 @@ async function open(b, init, scheme) {
   step = 'gelap';
   p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); sessionStorage.setItem('t', '1') } }, 'dark');
   ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)'), 'HP mode gelap: latar hitam pekat (Profesional)');
-  await p.evaluate(() => { db.style = 'tinta'; save(); applyTheme(); renDash() }); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(10, 10, 9)' && getComputedStyle(document.querySelector('.dqa [data-q="add"]')).backgroundColor === 'rgb(238, 106, 63)'), 'mode gelap Clean: hitam, oranye tetap oranye');
   await p.reload(); await p.waitForTimeout(1500);
   ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark'), 'saat dibuka ulang langsung gelap (tanpa kedip terang)');
   await p.close();
@@ -72,20 +69,18 @@ async function open(b, init, scheme) {
   step = 'gelap lain';
   p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); localStorage.setItem('laporan-lapak-v2', JSON.stringify({ days: {}, sa: {}, man: {}, style: 'modern', theme: 'dark', sv: 2 })); localStorage.setItem('bisnisku-r1', '1'); sessionStorage.setItem('t', '1') } });
   ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)' && getComputedStyle(document.documentElement).getPropertyValue('--p1').trim().toUpperCase() === '#FFFFFF'), 'Profesional gelap: latar hitam, aksen putih');
-  await p.evaluate(() => { db.style = 'simple'; db.theme = 'light'; save(); applyTheme() });
-  ok(await p.evaluate(() => document.documentElement.getAttribute('data-style') === 'simple' && getComputedStyle(document.getElementById('dhero')).backgroundColor === 'rgb(19, 35, 74)'), 'tema Simple: kartu laba navy');
-  ok(await p.evaluate(() => getComputedStyle(document.querySelector('.dqa [data-q="add"] svg')).backgroundColor === 'rgb(255, 106, 77)'), 'tema Simple: coral hanya di tombol Catat');
+  await p.evaluate(() => { db.style = 'foto'; db.theme = 'light'; save(); applyTheme() });
 
   step = 'kunci paket';
   const TACC = await p.evaluate(pub => { ENT_PUB = pub; lsWrite('bisnisku-gacc', 'tes@gmail.com'); return acctId() }, TPUB);
   await p.evaluate(v => { PAY_ENFORCE = true; TEST_UNTIL = ''; lsWrite('bisnisku-ent', v); planSync() }, signedEnt('pro', TACC));
   ok(await p.evaluate(() => plan() === 'pro' && effStyle() === 'modern' && document.documentElement.getAttribute('data-style') === 'modern'), 'paket Pro: hanya tema Profesional');
-  ok(await p.evaluate(() => db.style === 'simple'), 'pilihan tema tetap disimpan (balik lagi kalau naik ke Max)');
-  ok(await p.evaluate(() => [...document.querySelectorAll('#tsel button.lk')].map(x => x.dataset.v).join() === 'tinta,simple,foto'), 'tema lain ditandai "Max"');
+  ok(await p.evaluate(() => db.style === 'foto'), 'pilihan tema tetap disimpan (balik lagi kalau naik ke Max)');
+  ok(await p.evaluate(() => [...document.querySelectorAll('#tsel button.lk')].map(x => x.dataset.v).join() === 'foto'), 'tema Dari foto profil ditandai "Max"');
   await p.evaluate(v => { lsWrite('bisnisku-ent', v); planSync() }, signedEnt('max', TACC));
-  ok(await p.evaluate(() => effStyle() === 'simple' && document.documentElement.getAttribute('data-style') === 'simple'), 'paket Max: tema pilihan kembali');
+  ok(await p.evaluate(() => effStyle() === 'foto' && document.documentElement.getAttribute('data-style') === 'warna'), 'paket Max: tema pilihan kembali');
   await p.evaluate(() => { localStorage.removeItem('bisnisku-ent'); planSync() });
-  ok(await p.evaluate(() => (plan() === 'trial') === (effStyle() === 'simple')), 'masa coba 7 hari: semua tema bisa');
+  ok(await p.evaluate(() => (plan() === 'trial') === (effStyle() === 'foto')), 'masa coba 7 hari: semua tema bisa');
   await p.close();
 
   step = 'widget';

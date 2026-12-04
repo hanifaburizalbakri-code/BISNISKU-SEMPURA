@@ -585,16 +585,44 @@ jobs:
               @JavascriptInterface
               public void gdPickOld() { pilihAkunLama(); }
               @JavascriptInterface
-              public boolean alarmSet(String k, boolean on, int h, int m, String title, String text) {
+              public boolean alarmSet(String json) {
                 try {
-                  getSharedPreferences("bisnisku_alarm", MODE_PRIVATE).edit().putBoolean(k + "_on", on).putInt(k + "_h", h).putInt(k + "_m", m).putString(k + "_ti", title).putString(k + "_tx", text).apply();
+                  JSONObject o = new JSONObject(json); String k = o.getString("k");
+                  getSharedPreferences("bisnisku_alarm", MODE_PRIVATE).edit()
+                    .putBoolean(k + "_on", o.optBoolean("on")).putInt(k + "_h", o.optInt("h", 18)).putInt(k + "_m", o.optInt("m", 0))
+                    .putBoolean(k + "_mon", o.optBoolean("mon")).putString(k + "_mode", o.optString("mode", "once"))
+                    .putString(k + "_ti", o.optString("ti", "Bisnisku")).putString(k + "_tx", o.optString("tx", ""))
+                    .putString("snd", o.optString("snd", "bk_lembut")).putString("usaha", o.optString("usaha", ""))
+                    .putInt("col", (int) Long.parseLong(o.optString("col", "FF2563EB"), 16)).apply();
                   alarmPlan(MainActivity.this, k); return true;
                 } catch (Throwable t) { return false; }
               }
               @JavascriptInterface
+              public void alarmTest(String k) { alarmShow(MainActivity.this, k, true); }
+              @JavascriptInterface
+              public void alarmAvatar(String b64) {
+                try {
+                  java.io.File f = new java.io.File(getFilesDir(), "notif_av.png");
+                  if (b64 == null || b64.length() == 0) { f.delete(); return; }
+                  byte[] d = Base64.decode(b64, Base64.DEFAULT);
+                  FileOutputStream o = new FileOutputStream(f); try { o.write(d); } finally { o.close(); }
+                } catch (Throwable t) { }
+              }
+              @JavascriptInterface
+              public void alarmBattery() {
+                try {
+                  Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                  i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i);
+                } catch (Throwable t) { }
+              }
+              @JavascriptInterface
+              public boolean alarmBatteryOk() {
+                try { android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE); return Build.VERSION.SDK_INT < 23 || pm.isIgnoringBatteryOptimizations(getPackageName()); } catch (Throwable t) { return true; }
+              }
+              @JavascriptInterface
               public void alarmMark(String k, String day) {
                 getSharedPreferences("bisnisku_alarm", MODE_PRIVATE).edit().putString(k + "_done", day).apply();
-                if (hariIni().equals(day)) try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel("wa".equals(k) ? 4502 : 4501); } catch (Throwable t) { }
+                if (hariIni().equals(day)) try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(nid(k)); ((android.app.AlarmManager) getSystemService(ALARM_SERVICE)).cancel(alarmPi(MainActivity.this, k, "REP", 0)); } catch (Throwable t) { }
               }
               @JavascriptInterface
               public boolean alarmExactOk() {
@@ -1024,68 +1052,119 @@ jobs:
               }
             }
 
-            // ===== alarm pengingat: bunyi terus (FLAG_INSISTENT) sampai dimatikan; tidak bunyi kalau hari ini sudah beres =====
+            // ===== pengingat Bisnisku: dijadwalkan sendiri (tepat waktu kalau diizinkan), tampil di layar kunci,
+            // gaya ikut tema & foto usaha. Cara: sekali / ulang tiap 10 menit / bunyi terus (alarm) sampai dimatikan.
+            // Tidak muncul kalau hari ini sudah dicatat / laporan sudah dikirim.
             static String hariIni() { java.util.Calendar c = java.util.Calendar.getInstance(); return String.format(java.util.Locale.US, "%04d-%02d-%02d", c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH)); }
-            static PendingIntent alarmPi(android.content.Context c, String k) {
-              Intent i = new Intent(c, AlarmRx.class).setAction("com.bisnisku.ALARM_" + k).putExtra("k", k);
-              return PendingIntent.getBroadcast(c, "wa".equals(k) ? 8802 : 8801, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            static int nid(String k) { return "wa".equals(k) ? 4502 : 4501; }
+            static PendingIntent alarmPi(android.content.Context c, String k, String act, int n) {
+              Intent i = new Intent(c, AlarmRx.class).setAction("com.bisnisku." + act + "_" + k).putExtra("k", k).putExtra("n", n);
+              int rc = ("wa".equals(k) ? 8802 : 8801) + ("REP".equals(act) ? 100 : 0);
+              return PendingIntent.getBroadcast(c, rc, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            }
+            static void alarmAt(android.content.Context c, long at, PendingIntent pi) {
+              android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(android.content.Context.ALARM_SERVICE);
+              try {
+                if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+                else if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+                else am.setExact(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+              } catch (Throwable e) { try { am.set(android.app.AlarmManager.RTC_WAKEUP, at, pi); } catch (Throwable x) { } }
             }
             static void alarmPlan(android.content.Context c, String k) {
               try {
                 android.content.SharedPreferences p = c.getSharedPreferences("bisnisku_alarm", MODE_PRIVATE);
                 android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(android.content.Context.ALARM_SERVICE);
-                PendingIntent pi = alarmPi(c, k);
+                PendingIntent pi = alarmPi(c, k, "ALARM", 0);
                 am.cancel(pi);
-                if (!p.getBoolean(k + "_on", false)) return;
+                if (!p.getBoolean(k + "_on", false)) { am.cancel(alarmPi(c, k, "REP", 0)); return; }
                 java.util.Calendar t = java.util.Calendar.getInstance();
                 t.set(java.util.Calendar.HOUR_OF_DAY, p.getInt(k + "_h", 18)); t.set(java.util.Calendar.MINUTE, p.getInt(k + "_m", 0)); t.set(java.util.Calendar.SECOND, 0); t.set(java.util.Calendar.MILLISECOND, 0);
-                if (t.getTimeInMillis() <= System.currentTimeMillis() + 1000) t.add(java.util.Calendar.DAY_OF_MONTH, 1);
-                long at = t.getTimeInMillis();
-                if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi);
-                else if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi);
-                else am.setExact(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+                boolean mon = p.getBoolean(k + "_mon", false);
+                if (mon) { t.set(java.util.Calendar.DAY_OF_MONTH, 1); if (t.getTimeInMillis() <= System.currentTimeMillis() + 1000) t.add(java.util.Calendar.MONTH, 1); }
+                else if (t.getTimeInMillis() <= System.currentTimeMillis() + 1000) t.add(java.util.Calendar.DAY_OF_MONTH, 1);
+                alarmAt(c, t.getTimeInMillis(), pi);
               } catch (Throwable e) { }
+            }
+            static android.graphics.Bitmap bulat(android.graphics.Bitmap b) {
+              int s = Math.min(b.getWidth(), b.getHeight());
+              android.graphics.Bitmap o = android.graphics.Bitmap.createBitmap(s, s, android.graphics.Bitmap.Config.ARGB_8888);
+              android.graphics.Canvas cv = new android.graphics.Canvas(o);
+              android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+              cv.drawCircle(s / 2f, s / 2f, s / 2f, pt);
+              pt.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN));
+              cv.drawBitmap(b, (s - b.getWidth()) / 2f, (s - b.getHeight()) / 2f, pt);
+              return o;
+            }
+            static void alarmShow(android.content.Context c, String k, boolean test) {
+              android.content.SharedPreferences p = c.getSharedPreferences("bisnisku_alarm", MODE_PRIVATE);
+              NotificationManager nm = (NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+              String mode = p.getString(k + "_mode", "once"), snd = p.getString("snd", "bk_lembut");
+              boolean loop = "loop".equals(mode);
+              android.net.Uri su;
+              if (loop) { su = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM); if (su == null) su = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION); }
+              else if ("sistem".equals(snd)) su = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION);
+              else su = android.net.Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + snd);
+              String ch = loop ? "bisnisku_alarm_v1" : "bisnisku_ingat_" + snd;
+              if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ch) == null) {
+                android.app.NotificationChannel nc = new android.app.NotificationChannel(ch, loop ? "Alarm pengingat (bunyi terus)" : "Pengingat Bisnisku", NotificationManager.IMPORTANCE_HIGH);
+                nc.setDescription(loop ? "Bunyi terus sampai dimatikan kalau belum mencatat atau belum kirim laporan" : "Pengingat mencatat dan laporan");
+                nc.setSound(su, new android.media.AudioAttributes.Builder().setUsage(loop ? android.media.AudioAttributes.USAGE_ALARM : android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                nc.enableVibration(true); nc.setVibrationPattern(new long[]{0, 500, 300, 500});
+                nc.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+                nc.setShowBadge(true);
+                nm.createNotificationChannel(nc);
+              }
+              Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+              if (open == null) open = new Intent(c, MainActivity.class);
+              open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("alarm", k);
+              PendingIntent po = PendingIntent.getActivity(c, "wa".equals(k) ? 8812 : 8811, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+              Intent off = new Intent(c, AlarmRx.class).setAction("com.bisnisku.ALARM_OFF_" + k).putExtra("k", k);
+              PendingIntent pf = PendingIntent.getBroadcast(c, "wa".equals(k) ? 8822 : 8821, off, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+              String ti = p.getString(k + "_ti", "Bisnisku"), tx = p.getString(k + "_tx", "Ketuk untuk membuka Bisnisku");
+              if (test) { ti = "Contoh pengingat"; tx = loop ? "Seperti ini bunyinya: terus sampai kamu ketuk Matikan." : "Seperti ini pengingat dari Bisnisku muncul, termasuk di layar kunci."; }
+              int col = p.getInt("col", 0xFF2563EB);
+              NotificationCompat.Builder b = new NotificationCompat.Builder(c, ch)
+                .setSmallIcon(R.drawable.ic_stat_bisnisku).setColor(col)
+                .setContentTitle(ti).setContentText(tx).setSubText(p.getString("usaha", ""))
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(tx))
+                .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(loop ? NotificationCompat.CATEGORY_ALARM : NotificationCompat.CATEGORY_REMINDER)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setContentIntent(po).setAutoCancel(true)
+                .setSound(su, loop ? android.media.AudioManager.STREAM_ALARM : android.media.AudioManager.STREAM_NOTIFICATION).setVibrate(new long[]{0, 500, 300, 500})
+                .addAction(0, "wa".equals(k) ? "Kirim laporan" : "Catat sekarang", po);
+              if (loop || "10m".equals(mode)) b.addAction(0, loop ? "Matikan alarm" : "Nanti saja", pf);
+              if (loop) b.setDeleteIntent(pf).setTimeoutAfter(15 * 60 * 1000L);
+              try {
+                java.io.File av = new java.io.File(c.getFilesDir(), "notif_av.png");
+                android.graphics.Bitmap bm = av.exists() ? android.graphics.BitmapFactory.decodeFile(av.getAbsolutePath()) : null;
+                if (bm == null) { android.graphics.drawable.Drawable d = c.getPackageManager().getApplicationIcon(c.getPackageName()); bm = android.graphics.Bitmap.createBitmap(192, 192, android.graphics.Bitmap.Config.ARGB_8888); android.graphics.Canvas cv = new android.graphics.Canvas(bm); d.setBounds(0, 0, 192, 192); d.draw(cv); }
+                b.setLargeIcon(bulat(bm));
+              } catch (Throwable e) { }
+              android.app.Notification n = b.build();
+              if (loop) n.flags |= android.app.Notification.FLAG_INSISTENT;
+              try { nm.notify(nid(k), n); } catch (SecurityException se) { }
             }
             public static class AlarmRx extends android.content.BroadcastReceiver {
               @Override public void onReceive(android.content.Context c, Intent in) {
                 String a = in.getAction() == null ? "" : in.getAction();
                 NotificationManager nm = (NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
-                if (a.startsWith("com.bisnisku.ALARM_OFF")) { String k0 = in.getStringExtra("k"); nm.cancel("wa".equals(k0) ? 4502 : 4501); return; }
-                if (Intent.ACTION_BOOT_COMPLETED.equals(a) || "android.intent.action.MY_PACKAGE_REPLACED".equals(a)) { alarmPlan(c, "rem"); alarmPlan(c, "wa"); return; }
-                String k = in.getStringExtra("k"); if (k == null) return;
                 android.content.SharedPreferences p = c.getSharedPreferences("bisnisku_alarm", MODE_PRIVATE);
-                alarmPlan(c, k);
-                if (!p.getBoolean(k + "_on", false) || hariIni().equals(p.getString(k + "_done", ""))) return;
-                android.net.Uri snd = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM);
-                if (snd == null) snd = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION);
-                String ch = "bisnisku_alarm_v1";
-                if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ch) == null) {
-                  android.app.NotificationChannel nc = new android.app.NotificationChannel(ch, "Alarm pengingat", NotificationManager.IMPORTANCE_HIGH);
-                  nc.setDescription("Bunyi terus sampai dimatikan kalau belum mencatat atau belum kirim laporan");
-                  nc.setSound(snd, new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-                  nc.enableVibration(true); nc.setVibrationPattern(new long[]{0, 600, 400, 600});
-                  nc.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
-                  nm.createNotificationChannel(nc);
+                if (Intent.ACTION_BOOT_COMPLETED.equals(a) || "android.intent.action.MY_PACKAGE_REPLACED".equals(a) || "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED".equals(a)) { alarmPlan(c, "rem"); alarmPlan(c, "wa"); return; }
+                String k = in.getStringExtra("k"); if (k == null) return;
+                if (a.startsWith("com.bisnisku.ALARM_OFF")) {
+                  nm.cancel(nid(k));
+                  // "Nanti saja" pada mode 10 menit: tetap diingatkan lagi 10 menit kemudian
+                  return;
                 }
-                Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-                if (open == null) open = new Intent(c, MainActivity.class);
-                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("alarm", k);
-                PendingIntent po = PendingIntent.getActivity(c, "wa".equals(k) ? 8812 : 8811, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                Intent off = new Intent(c, AlarmRx.class).setAction("com.bisnisku.ALARM_OFF_" + k).putExtra("k", k);
-                PendingIntent pf = PendingIntent.getBroadcast(c, "wa".equals(k) ? 8822 : 8821, off, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                NotificationCompat.Builder b = new NotificationCompat.Builder(c, ch)
-                  .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                  .setContentTitle(p.getString(k + "_ti", "Bisnisku"))
-                  .setContentText(p.getString(k + "_tx", "Ketuk untuk membuka Bisnisku"))
-                  .setStyle(new NotificationCompat.BigTextStyle().bigText(p.getString(k + "_tx", "")))
-                  .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM)
-                  .setContentIntent(po).setAutoCancel(true).setDeleteIntent(pf)
-                  .addAction(0, "Matikan alarm", pf).addAction(0, "wa".equals(k) ? "Kirim laporan" : "Catat sekarang", po)
-                  .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setTimeoutAfter(15 * 60 * 1000L)
-                  .setSound(snd, android.media.AudioManager.STREAM_ALARM).setVibrate(new long[]{0, 600, 400, 600});
-                android.app.Notification n = b.build();
-                n.flags |= android.app.Notification.FLAG_INSISTENT;
-                try { nm.notify("wa".equals(k) ? 4502 : 4501, n); } catch (SecurityException se) { }
+                boolean rep = a.startsWith("com.bisnisku.REP");
+                if (!rep) alarmPlan(c, k);
+                if (!p.getBoolean(k + "_on", false) || hariIni().equals(p.getString(k + "_done", ""))) return;
+                alarmShow(c, k, false);
+                if ("10m".equals(p.getString(k + "_mode", "once"))) {
+                  int n = in.getIntExtra("n", 0);
+                  java.util.Calendar end = java.util.Calendar.getInstance(); end.set(java.util.Calendar.HOUR_OF_DAY, 23); end.set(java.util.Calendar.MINUTE, 59);
+                  long nx = System.currentTimeMillis() + 10 * 60 * 1000L;
+                  if (n < 17 && nx < end.getTimeInMillis()) alarmAt(c, nx, alarmPi(c, k, "REP", n + 1));
+                }
               }
             }
           }
@@ -1125,7 +1204,7 @@ jobs:
                      '</activity-alias>\n') % (k, on, ic, ic)
           assert s.count('</application>') == 1
           al += ('<receiver android:name=".MainActivity$AlarmRx" android:exported="false">'
-                 '<intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>'
+                 '<intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /><action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" /></intent-filter>'
                  '</receiver>\n')
           s = s.replace('</application>', al + '</application>')
           open(p, 'w').write(s)
