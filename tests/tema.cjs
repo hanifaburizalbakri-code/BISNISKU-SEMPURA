@@ -54,7 +54,7 @@ async function open(b, init, scheme) {
 
   step = 'pilih lama';
   await p.evaluate(() => { db.style = 'warna'; save(); applyTheme() });
-  ok(await p.evaluate(() => /^Hai, Dapur Molen!$/.test(document.getElementById('nm').textContent)), 'pilih tema lama: tampilan kepala kembali seperti dulu');
+  ok(await p.evaluate(() => /^Dapur Molen$/.test(document.getElementById('nm').textContent)), 'pilih tema lama: tampilan kepala kembali seperti dulu');
   await p.reload(); await p.waitForTimeout(2800);
   ok(await p.evaluate(() => db.style === 'warna' && document.documentElement.getAttribute('data-style') === 'warna'), 'tema lama yang dipilih sendiri tidak diganti lagi');
   ok(await p.evaluate(() => getComputedStyle(document.getElementById('drec')).display === 'block'), 'catatan terakhir sekarang ada di semua tema');
