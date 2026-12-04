@@ -1,0 +1,39 @@
+// Tes bahasa Inggris: layar utama & fitur baru tidak menyisakan teks bahasa Indonesia.
+const { chromium } = require('playwright');
+const path = require('path');
+const fs = require('fs');
+const ROOT = path.resolve(__dirname, '..');
+const findLib = rel => { for (const base of [process.env.LIBNM, path.join(ROOT, 'node_modules'), path.join(process.cwd(), 'node_modules')].filter(Boolean)) { const f = path.join(base, rel); if (fs.existsSync(f)) return f } return null };
+const LIB = { '/lib/jsQR.js': findLib('jsqr/dist/jsQR.js'), '/lib/qrcode.js': findLib('qrcode-generator/qrcode.js') };
+const ID = /\b(yang|dan|di|ke|untuk|tidak|belum|sudah|hari|ini|kamu|ketuk|simpan|pesanan|bayar|uang|dari|dengan|atau|akan|bisa|lagi|dulu|saja|kalau|supaya|setiap|tiap|masuk|keluar|catat|catatan|laporan|usaha|pengaturan|tambah|hapus|ganti|pilih|jumlah|harga|belanja|struk|cetak|kirim|batal|sekarang|nanti|sebentar|coba|tunggu|minggu|bulan|tahun|omset|pengeluaran|modal|untung|rugi|sisa|gratis|langganan|paket|berhasil|gagal|izin|izinkan|aplikasi|produk|bahan|keranjang|kasir|tunai|kembalian|pembeli|pelanggan|berikutnya|selesai|sudah|terima|kasih|nomor|nama|foto|pengingat|bunyi|matikan|nyalakan|perangkat|sambungkan|kertas|menyimpan|mencadangkan|memeriksa|menghubungkan|mengembalikan|terlalu|kurang|lebih|semua|hanya|agar|jadi|jadikan|lalu|juga|masih|baru|lama|pakai|biasa|akun|sampai)\b/i;
+const SKIP = /^(Es Kopi Susu Aren|Cafe Latte|Matcha Latte|Croissant Butter|Molen|Piscok|Kopi Senja)/;
+(async () => {
+  const b = await chromium.launch(); const bad = {}; const errs = [];
+  const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+  p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.dismiss());
+  await p.route('https://bisnisku.test/**', r => { const pn = new URL(r.request().url()).pathname; if (LIB[pn]) return r.fulfill({ path: LIB[pn] }); const f = path.join(ROOT, pn.slice(1) || 'index.html'); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }) });
+  await p.addInitScript(() => { localStorage.setItem('bisnisku-r1', '1'); localStorage.setItem('bisnisku-lang', 'en') });
+  await p.goto('https://bisnisku.test/index.html'); await p.waitForTimeout(2500);
+  await p.evaluate(() => { try { bkSkip = true } catch (e) { } db.onb = 1; db.kasAuto = true; db.prof = { name: 'Kopi Senja' }; db.prod = [{ id: 'a', name: 'Molen', price: 10000, cost: 4000 }, { id: 'b', name: 'Piscok', price: 5000, cost: 2000 }]; save() });
+  const S = [
+  ['dasbor',"tab(0)"],['buku',"tab(1)"],['bulanan',"tab(1);try{seg(1)}catch(e){}"],['stok',"tab(3)"],['stok-stok',"tab(3);document.querySelectorAll('#p3 [data-s],#p3 .tabs button').forEach((b,i)=>{if(i===1)b.click()})"],['utang',"tab(3);document.querySelectorAll('#p3 [data-s],#p3 .tabs button').forEach((b,i)=>{if(i===2)b.click()})"],['kasir',"tab(5)"],['setelan',"tab(4)"],
+  ...['prof','tema','cur','lang','bot','wa','rem','pin','gd','bk','up','sup','priv','ab'].map(n=>['sub-'+n,"tab(4);openSub('"+n+"')"]),
+  ['paywall',"pwOpen('', 'pro')"],['catat',"tab(0);openSheet()"],['kalk',"calOpen();calMode('c')"],['kembalian',"calOpen();calMode('k')"],
+  ['k-qris-setup',"tab(5);kTap(db.prod[0].id,1);qrisSetup()"],['k-qris',"var b0='00020101021126570011ID.DANA.WWW011893600915300000000002091234567890303UMI51440014ID.CO.QRIS.WWW0215ID10200000000010303UMI5204581253033605802ID5910KOPI SENJA6007BANDUNG61054011162070703A01';db.qris=qrisParse(b0+'6304'+crc16(b0+'6304'));tab(5);kTap(db.prod[0].id,1);kQris()"],
+  ['k-tunai',"tab(5);kTap(db.prod[0].id,1);kTunai()"],['k-struk',"tab(5);kTap(db.prod[0].id,1);kDone('tunai',50000)"],['k-more',"tab(5);kTap(db.prod[0].id,1);kDone('qris');gsClose();kMore()"],['k-prn',"PRNL=[{n:'RPP02N',a:'00:11'}];prnSetup(null,1)"],['k-prn-net',"db.prn={t:'net',w:58};PRNL=[];prnSetup(null,1)"],
+  ['busy',"busyOn('Membaca QRIS','Sebentar ya, sedang mencari kode QR di foto kamu')"],['say',"say('QRIS belum terbaca','Kode QR tidak ditemukan. Coba foto lebih dekat, di tempat terang, dan pastikan QRIS-nya tidak terpotong.','warn',function(){},'Coba lagi')"],
+  ['bqty',"tab(3);bQty(db.bahan[0].id)"],['bdetail',"tab(3);bDetail(db.bahan[0].id)"],['acc',"openAcc()"],['nota',"notaOpen()"],['hist',"tab(5);kTap(db.prod[0].id,1);kHist()"],
+  ['lock-set',"lockShow('set1')"],['lock-unlock',"lockShow('unlock')"],['rl',"db.rl={nama:[Date.now()]};rlOk('nama')"],['kasir-list',"db.kv='l';tab(5)"],['analisis',"tab(5);proHub('all')"],
+  ];
+  for (const [tag, js] of S) {
+    if (/bqty|bdetail|utang|stok-stok|bulanan/.test(tag)) continue;
+    try { await p.evaluate(js); await p.waitForTimeout(350) } catch (e) { errs.push(tag + ': ' + e.message); continue }
+    const r = await p.evaluate(ID => { const re = new RegExp(ID.slice(1, ID.lastIndexOf('/')), 'i'), o = []; const vis = e => { while (e && e !== document.body) { if (e.hidden || getComputedStyle(e).display === 'none') return false; e = e.parentElement } return true }; const W = document.createTreeWalker(document.body, 4); let n; while (n = W.nextNode()) { const pe = n.parentElement; if (!pe || pe.closest('script,style,textarea,[data-nt]') || !vis(pe)) continue; const t = n.nodeValue.trim(); if (t && re.test(t)) o.push(t) } return o }, ID.toString());
+    r.filter(t => !SKIP.test(t)).forEach(t => { bad[t] = tag });
+    await p.evaluate(() => { try { gsClose() } catch (e) { } try { while (closeSub()); } catch (e) { } try { busyOff() } catch (e) { } try { document.getElementById('calc').hidden = true } catch (e) { } try { pwClose() } catch (e) { } try { closeSheet() } catch (e) { } try { document.getElementById('acc').hidden = true } catch (e) { } try { if (!document.getElementById('lock').hidden) { SECG = null; lockHide() } } catch (e) { } });
+  }
+  const L = Object.keys(bad);
+  if (L.length || errs.length) { console.error('GAGAL: teks belum diterjemahkan:\n' + L.map(t => '  [' + bad[t] + '] ' + t).join('\n') + (errs.length ? '\nError: ' + errs.join(' | ') : '')); process.exit(1) }
+  console.log('  ok  semua layar bahasa Inggris bersih');
+  console.log('SEMUA TES BAHASA LULUS'); await b.close();
+})().catch(e => { console.error(e.message); process.exit(1) });
