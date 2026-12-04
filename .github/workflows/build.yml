@@ -431,14 +431,26 @@ jobs:
                   String c = sp.getString("crash", ""); if (c.length() > 0) sp.edit().remove("crash").apply(); return c;
                 } catch (Throwable x) { return ""; }
               }
+              private android.os.CancellationSignal cmSig;
+              /* HP Xiaomi/Redmi/POCO (HyperOS/MIUI) sering memblokir lembar login Google -> langsung pakai pemilih akun Android */
+              private boolean cmSkip() {
+                String m = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(java.util.Locale.ROOT);
+                return m.contains("xiaomi") || m.contains("redmi") || m.contains("poco");
+              }
+              @JavascriptInterface
+              public boolean gdCmSkip() { return cmSkip(); }
+              @JavascriptInterface
+              public void gdCancel() { runOnUiThread(new Runnable() { public void run() { try { if (cmSig != null) cmSig.cancel(); } catch (Throwable t) { } cmSig = null; } }); }
               @JavascriptInterface
               public void gdLogin() {
+                if (cmSkip()) { pilihAkunLama(); return; }
                 runOnUiThread(new Runnable() { public void run() {
                   try {
+                    cmSig = new android.os.CancellationSignal();
                     com.google.android.libraries.identity.googleid.GetGoogleIdOption opt = new com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
                       .setFilterByAuthorizedAccounts(false).setServerClientId(WEB_CLIENT_ID).setAutoSelectEnabled(false).build();
                     androidx.credentials.GetCredentialRequest rq = new androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(opt).build();
-                    androidx.credentials.CredentialManager.create(MainActivity.this).getCredentialAsync(MainActivity.this, rq, new android.os.CancellationSignal(), ContextCompat.getMainExecutor(MainActivity.this),
+                    androidx.credentials.CredentialManager.create(MainActivity.this).getCredentialAsync(MainActivity.this, rq, cmSig, ContextCompat.getMainExecutor(MainActivity.this),
                       new androidx.credentials.CredentialManagerCallback<androidx.credentials.GetCredentialResponse, androidx.credentials.exceptions.GetCredentialException>() {
                         @Override public void onResult(androidx.credentials.GetCredentialResponse r) {
                           try {
@@ -454,6 +466,7 @@ jobs:
                           pilihAkunLama();
                         }
                         @Override public void onError(androidx.credentials.exceptions.GetCredentialException e) {
+                          if (cmSig == null || cmSig.isCanceled()) return;
                           if (e instanceof androidx.credentials.exceptions.GetCredentialCancellationException) { js("window.onAcc&&onAcc(null,\"batal\")"); return; }
                           js("window.onAccInfo&&onAccInfo(" + JSONObject.quote(String.valueOf(e.getType()).replace("android.credentials.GetCredentialException.TYPE_", "") + " " + String.valueOf(e.getMessage())) + ")");
                           pilihAkunLama();
