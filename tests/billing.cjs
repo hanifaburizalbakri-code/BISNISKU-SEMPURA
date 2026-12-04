@@ -74,7 +74,7 @@ const fakeNative = () => {
 
   step = 'paket sama';
   let pw = await p.evaluate(() => { PW_CYC = 'm'; pwOpen('', 'pro'); const b = document.getElementById('pwbuy'); __play.buys = []; b.click(); const r = { dis: b.disabled, txt: b.textContent, mg: !!document.getElementById('pwmg'), n: __play.buys.length }; PW_CYC = 'y'; pwRender(); r.y = document.getElementById('pwbuy').textContent; r.ydis = document.getElementById('pwbuy').disabled; pwClose(); PW_CYC = 'm'; return r });
-  ok(pw.dis && /sedang aktif/.test(pw.txt) && pw.mg && pw.n === 0, 'paket yang sedang aktif tidak bisa dibeli lagi (kode 5 Google) + tombol Kelola di Play Store');
+  ok(pw.dis && /sudah berlangganan Pro bulanan/.test(pw.txt) && /otomatis diperpanjang Rp15\.000\/bulan\. Tidak perlu beli lagi/.test(pw.txt) && pw.mg && pw.n === 0, 'paket yang sedang aktif tidak bisa dibeli lagi (kode 5 Google) + tombol Kelola di Play Store');
   ok(!pw.ydis && /Ganti ke Pro tahunan/.test(pw.y), 'ganti bulanan ke tahunan tetap bisa, label "Ganti ke"');
 
   step = 'pemalsuan lokal';
