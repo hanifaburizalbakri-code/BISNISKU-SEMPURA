@@ -467,6 +467,24 @@ jobs:
                     try { cek.setDataSource(out.getAbsolutePath()); cek.prepare(); dur = cek.getDuration(); } catch (Throwable pe) { dur = 0; } finally { try { cek.release(); } catch (Throwable e) { } }
                     if (dur <= 0) { out.delete(); throw new Exception("File ini bukan musik yang bisa diputar HP. Coba pilih lagu lain (MP3 atau M4A)."); }
                     java.io.File[] old = dir.listFiles(); if (old != null) for (java.io.File o : old) if (!o.getName().startsWith(id)) o.delete();
+                    android.content.SharedPreferences ap = getSharedPreferences("bisnisku_alarm", MODE_PRIVATE);
+                    for (String key : new java.util.HashSet<>(ap.getAll().keySet())) if (key.startsWith("nada_uri_")) { try { getContentResolver().delete(android.net.Uri.parse(ap.getString(key, "")), null, null); } catch (Throwable e) { } ap.edit().remove(key).apply(); }
+                    if (Build.VERSION.SDK_INT >= 29) {
+                      try {
+                        ContentValues cv = new ContentValues();
+                        cv.put(MediaStore.MediaColumns.DISPLAY_NAME, "Bisnisku-" + id + ext);
+                        String mt = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.substring(1)); cv.put(MediaStore.MediaColumns.MIME_TYPE, mt != null ? mt : "audio/mpeg");
+                        cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_NOTIFICATIONS + "/Bisnisku");
+                        cv.put(MediaStore.Audio.Media.IS_NOTIFICATION, 1); cv.put(MediaStore.Audio.Media.IS_ALARM, 1); cv.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                        Uri mu = getContentResolver().insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cv);
+                        if (mu != null) {
+                          java.io.OutputStream os = getContentResolver().openOutputStream(mu); java.io.FileInputStream fi = new java.io.FileInputStream(out);
+                          try { byte[] bb = new byte[65536]; int k; while ((k = fi.read(bb)) > 0) os.write(bb, 0, k); } finally { fi.close(); os.close(); }
+                          ContentValues dn = new ContentValues(); dn.put(MediaStore.MediaColumns.IS_PENDING, 0); getContentResolver().update(mu, dn, null, null);
+                          ap.edit().putString("nada_uri_" + id, mu.toString()).apply();
+                        }
+                      } catch (Throwable me2) { }
+                    }
                     if (nm.length() > 40) nm = nm.substring(0, 40);
                     r.put("ok", true).put("id", id).put("name", nm);
                   } catch (Throwable t) {
@@ -636,6 +654,57 @@ jobs:
               }
               @JavascriptInterface
               public void alarmTest(String k) { alarmShow(MainActivity.this, k, true); }
+              /* penyimpanan data langsung ke file (tidak menunggu WebView), tulis ke .tmp lalu ganti nama supaya tidak pernah setengah jadi */
+              private final Object dsLock = new Object();
+              private java.io.File dsFile(String k) { return new java.io.File(new java.io.File(getFilesDir(), "ds"), Base64.encodeToString(k.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING)); }
+              private boolean dsWrite(java.io.File f, String v) throws Exception {
+                f.getParentFile().mkdirs(); java.io.File t = new java.io.File(f.getPath() + ".tmp");
+                FileOutputStream o = new FileOutputStream(t); try { o.write(v.getBytes(java.nio.charset.StandardCharsets.UTF_8)); o.flush(); } finally { o.close(); }
+                if (!t.renameTo(f)) { f.delete(); return t.renameTo(f); } return true;
+              }
+              private String dsRead(java.io.File f) throws Exception {
+                if (!f.exists()) return null; byte[] b = new byte[(int) f.length()]; java.io.FileInputStream in = new java.io.FileInputStream(f);
+                try { int o = 0, n; while (o < b.length && (n = in.read(b, o, b.length - o)) > 0) o += n; } finally { in.close(); }
+                return new String(b, java.nio.charset.StandardCharsets.UTF_8);
+              }
+              @JavascriptInterface
+              public boolean dsPut(String k, String v) { synchronized (dsLock) { try { if (k == null) return false; return dsWrite(dsFile(k), v == null ? "\u0000" : v); } catch (Throwable e) { return false; } } }
+              @JavascriptInterface
+              public String dsGet(String k) { synchronized (dsLock) { try { return dsRead(dsFile(k)); } catch (Throwable e) { return null; } } }
+              @JavascriptInterface
+              public String dsList() {
+                org.json.JSONArray a = new org.json.JSONArray(); java.io.File[] L = new java.io.File(getFilesDir(), "ds").listFiles();
+                if (L != null) for (java.io.File f : L) { String n = f.getName(); if (!f.isFile() || n.endsWith(".tmp")) continue; try { a.put(new String(Base64.decode(n, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING), java.nio.charset.StandardCharsets.UTF_8)); } catch (Throwable e) { } }
+                return a.toString();
+              }
+              /* riwayat data: 12 terbaru + 1 per hari selama 14 hari */
+              @JavascriptInterface
+              public boolean dsHistPut(String v) {
+                synchronized (dsLock) {
+                  try {
+                    java.io.File d = new java.io.File(getFilesDir(), "ds-hist"); d.mkdirs(); long now = System.currentTimeMillis();
+                    boolean ok = dsWrite(new java.io.File(d, now + ".json"), v);
+                    java.io.File[] L = d.listFiles(); if (L == null) return ok;
+                    java.util.List<Long> ts = new java.util.ArrayList<>(); for (java.io.File f : L) { String n = f.getName(); if (n.endsWith(".json")) try { ts.add(Long.parseLong(n.substring(0, n.length() - 5))); } catch (Throwable e) { } }
+                    java.util.Collections.sort(ts, java.util.Collections.reverseOrder());
+                    java.util.HashSet<Long> days = new java.util.HashSet<>(); int i = 0;
+                    for (Long t : ts) { long day = (t + java.util.TimeZone.getDefault().getOffset(t)) / 86400000L; boolean keep = i < 12 || (!days.contains(day) && now - t < 15L * 86400000L); days.add(day); i++; if (!keep) new java.io.File(d, t + ".json").delete(); }
+                    return ok;
+                  } catch (Throwable e) { return false; }
+                }
+              }
+              @JavascriptInterface
+              public String dsHistList() {
+                org.json.JSONArray a = new org.json.JSONArray(); java.io.File[] L = new java.io.File(getFilesDir(), "ds-hist").listFiles(); java.util.List<Long> ts = new java.util.ArrayList<>();
+                if (L != null) for (java.io.File f : L) { String n = f.getName(); if (n.endsWith(".json")) try { ts.add(Long.parseLong(n.substring(0, n.length() - 5))); } catch (Throwable e) { } }
+                java.util.Collections.sort(ts, java.util.Collections.reverseOrder());
+                for (Long t : ts) { try { a.put(new JSONObject().put("t", t).put("n", new java.io.File(new java.io.File(getFilesDir(), "ds-hist"), t + ".json").length())); } catch (Throwable e) { } }
+                return a.toString();
+              }
+              @JavascriptInterface
+              public String dsHistGet(String t) { synchronized (dsLock) { try { return dsRead(new java.io.File(new java.io.File(getFilesDir(), "ds-hist"), Long.parseLong(t) + ".json")); } catch (Throwable e) { return null; } } }
+              @JavascriptInterface
+              public void dsHistClear() { synchronized (dsLock) { java.io.File[] L = new java.io.File(getFilesDir(), "ds-hist").listFiles(); if (L != null) for (java.io.File f : L) f.delete(); } }
               @JavascriptInterface
               public void sndPick() {
                 runOnUiThread(new Runnable() { public void run() {
@@ -1165,21 +1234,21 @@ jobs:
               String mode = p.getString(k + "_mode", "once"), snd = p.getString("snd", "bk_lembut");
               boolean loop = "loop".equals(mode);
               android.net.Uri su;
-              if (loop) { su = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM); if (su == null) su = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION); }
-              else if ("sistem".equals(snd)) su = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION);
+              if ("sistem".equals(snd) || (snd.startsWith("c_") && nadaFile(c, snd) == null)) { su = android.media.RingtoneManager.getDefaultUri(loop ? android.media.RingtoneManager.TYPE_ALARM : android.media.RingtoneManager.TYPE_NOTIFICATION); if (su == null) su = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION); if (snd.startsWith("c_")) snd = "sistem"; }
               else su = android.net.Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + snd);
-              String ch = loop ? "bisnisku_alarm_v1" : "bisnisku_ingat_" + snd;
+              String ch = (loop ? "bisnisku_alarm2_" : "bisnisku_ingat_") + snd;
               java.io.File nf = nadaFile(c, snd);
               if (nf != null) {
-                try {
+                String mu = p.getString("nada_uri_" + snd, null);
+                if (mu != null) su = android.net.Uri.parse(mu);
+                else try {
                   su = androidx.core.content.FileProvider.getUriForFile(c, c.getPackageName() + ".fileprovider", nf);
                   c.grantUriPermission("com.android.systemui", su, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                   c.grantUriPermission("android", su, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                  ch = (loop ? "bisnisku_alarm_" : "bisnisku_ingat_") + snd;
                 } catch (Throwable e) { }
-              } else if (snd.startsWith("c_") && !loop) { su = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION); ch = "bisnisku_ingat_sistem"; }
+              }
               if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ch) == null) {
-                try { java.util.List<android.app.NotificationChannel> lc = nm.getNotificationChannels(); for (android.app.NotificationChannel o : lc) { String oi = o.getId(); if (oi.contains("_c_") && !oi.equals(ch)) nm.deleteNotificationChannel(oi); } } catch (Throwable e) { }
+                try { java.util.List<android.app.NotificationChannel> lc = nm.getNotificationChannels(); for (android.app.NotificationChannel o : lc) { String oi = o.getId(); if ((oi.contains("_c_") || "bisnisku_alarm_v1".equals(oi)) && !oi.equals(ch)) nm.deleteNotificationChannel(oi); } } catch (Throwable e) { }
                 android.app.NotificationChannel nc = new android.app.NotificationChannel(ch, loop ? "Alarm pengingat (bunyi terus)" : "Pengingat Bisnisku", NotificationManager.IMPORTANCE_HIGH);
                 nc.setDescription(loop ? "Bunyi terus sampai dimatikan kalau belum mencatat atau belum kirim laporan" : "Pengingat mencatat dan laporan");
                 nc.setSound(su, new android.media.AudioAttributes.Builder().setUsage(loop ? android.media.AudioAttributes.USAGE_ALARM : android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());

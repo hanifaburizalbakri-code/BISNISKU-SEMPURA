@@ -39,12 +39,28 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
 
   console.log('— harga bahan per ½ kg');
   await p.evaluate(() => bDetail('b1')); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => document.querySelectorAll('#gsb [data-pq]').length === 4), 'ubah harga: ada pilihan ¼ ½ ¾ 1 kg');
+  ok(await p.evaluate(() => document.querySelectorAll('#gsb [data-pq]').length === 5), 'ubah harga: ada pilihan ¼ ⅓ ½ ¾ 1 kg');
   await p.click('#gsb [data-pq="0.5"]'); await p.fill('#bnp', '13000'); await p.waitForTimeout(100);
   ok(/26\.000 per kg/.test(await p.evaluate(() => document.getElementById('bpqi').textContent)), 'isi harga ½ kg Rp13.000: terlihat Rp26.000 per kg');
   await p.click('#gsb [data-a="sp"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => bahanOf('b1').price === 26000), 'harga tersimpan Rp26.000 per kg');
   await p.evaluate(() => gsClose());
+
+  console.log('— tambah bahan: harga per ½ kg / per gram');
+  await p.evaluate(() => { gsClose(); bAdd() }); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => [...document.querySelectorAll('#gsb [data-pq]')].map(b => b.textContent.split(' ')[0]).join(',') === '¼,⅓,½,¾,1'), 'satuan kg: pilihan harga untuk ¼ ⅓ ½ ¾ 1 kg');
+  await p.fill('#bnn', 'Meses'); await p.click('#gsb [data-pq="0.5"]'); await p.fill('#bnh', '13000'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => document.getElementById('bnn').value === 'Meses' && /26\.000 per kg/.test(document.getElementById('bpqi2').textContent)), 'isi ½ kg Rp13.000: nama tetap, terlihat Rp26.000 per kg');
+  await p.click('#gsb [data-a="ok"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => { const b = db.bahan.find(x => x.name === 'Meses'); return b && b.unit === 'kg' && b.price === 26000 }), 'bahan baru tersimpan Rp26.000 per kg');
+  await p.evaluate(() => bAdd()); await p.waitForTimeout(150); await p.fill('#bnn', 'Vanili'); await p.click('#gsb [data-u="gram"]'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => document.querySelector('#gsb [data-pq][aria-pressed="true"]').textContent.startsWith('100')), 'satuan gram: bawaan harga untuk 100 gram');
+  await p.fill('#bnh', '2500'); await p.click('#gsb [data-a="ok"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => { const b = db.bahan.find(x => x.name === 'Vanili'); return b && b.unit === 'gram' && b.price === 25 }), '100 gram Rp2.500 tersimpan Rp25 per gram');
+  await p.evaluate(() => gsClose());
+
+  console.log('— header');
+  ok(await p.evaluate(() => { tab(0); const h = document.getElementById('hd'), sub = document.getElementById('sub'); return !h.querySelector('#eye') && getComputedStyle(sub).whiteSpace === 'nowrap' }), 'tombol tema tidak di header lagi (ada di Pengaturan), tulisan bawah nama usaha satu baris');
 
   console.log('— bar keranjang Stok di bawah');
   await p.evaluate(() => { tab(3); try { seg(6) } catch (e) { } bTap('b1') }); await p.waitForTimeout(400);

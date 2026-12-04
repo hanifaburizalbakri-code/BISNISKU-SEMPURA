@@ -30,4 +30,5 @@ jobs:
           node tests/aman.cjs
           node tests/alarm.cjs
           node tests/fitur.cjs
+          node tests/simpan.cjs
           node tests/bahasa.cjs
