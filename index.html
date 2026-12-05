@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; connect-src 'self' data: blob: https://www.googleapis.com https://bisnisku-billing.bisnisku-support.workers.dev https://open.er-api.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bisnisku</title>
 <script>
@@ -1956,7 +1957,7 @@ html[data-theme="dark"] #toast{background:#2b2d33!important;border-color:rgba(25
 __step("skrip-utama");
 /* banyak usaha/cabang: tiap akun punya penyimpanan sendiri */
 var PKEY='bisnisku-akun',AKEY='bisnisku-akun-aktif',BASEKEY="laporan-lapak-v2";
-function accList(){var L=null;try{L=JSON.parse(localStorage.getItem(PKEY)||'null')}catch(e){}if(!L||!L.length)L=[{id:'utama',name:'Usaha utama'}];return L}
+function accList(){var L=null;try{L=JSON.parse(localStorage.getItem(PKEY)||'null')}catch(e){}if(Array.isArray(L))L=L.filter(function(x){return x&&typeof x.id==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(x.id)}).map(function(x){if(typeof x.name==='string')x.name=x.name.replace(/[<>"`]/g,'').slice(0,60);return x});if(!L||!L.length)L=[{id:'utama',name:'Usaha utama'}];return L}
 function accActive(){var a=null;try{a=localStorage.getItem(AKEY)}catch(e){}var L=accList();return L.some(function(x){return x.id===a})?a:L[0].id}
 function accKey(id){return id==='utama'?BASEKEY:BASEKEY+'::'+id}
 var KEY=accKey(accActive()),mem=null;
@@ -2009,15 +2010,21 @@ var Store=(function(){
  };
  return S})();
 function load(){try{var o=Store.read(Store.active());if(o){Store.prime(Store.active(),o);return o}}catch(e){if(/ENC|DEC/.test(e.message))LOADERR=true}return mem}
-var db=load();
+var db=load();try{dbClean(db)}catch(e){}
 if(!db)db={days:{},sa:{},man:{},prof:{}};
 if(!db.sa)db.sa={};if(!db.man)db.man={};
-function fixDb(){var L0=db.lbl||{};
+/* keamanan: semua teks di data usaha dibersihkan dari karakter HTML (< > " `) supaya data dari file cadangan,
+   import, Drive, atau HP karyawan tidak bisa menyisipkan kode ke tampilan; gambar hanya data:image base64 yang sah */
+var DCLEAN_IMG=/^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/,DCLEAN_BAD=/[<>"`]/,DCLEAN_KEY=/[<>"`]/;
+function dcStr(v){if(v.charCodeAt(0)===100&&v.slice(0,5)==='data:')return DCLEAN_IMG.test(v)?v:'';return DCLEAN_BAD.test(v)?v.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”').replace(/`/g,'\''):v}
+function dbClean(o,d){d=d||0;if(!o||typeof o!=='object'||d>12)return o;if(Array.isArray(o)){for(var i=0;i<o.length;i++){var v=o[i];if(typeof v==='string')o[i]=dcStr(v);else if(v&&typeof v==='object')dbClean(v,d+1)}return o}
+ for(var k in o){if(!Object.prototype.hasOwnProperty.call(o,k))continue;if(DCLEAN_KEY.test(k)||k==='__proto__'||k==='constructor'||k==='prototype'){delete o[k];continue}var v2=o[k];if(typeof v2==='string')o[k]=dcStr(v2);else if(v2&&typeof v2==='object')dbClean(v2,d+1)}return o}
+function fixDb(){try{dbClean(db)}catch(e){}var L0=db.lbl||{};
  if(!db.cols)db.cols=[{id:"modal",name:L0.modal||"Modal belanja",mname:L0.d_modal||"Modal belanja",type:"out",daily:1},{id:"omset",name:L0.omset||"Omset harian",mname:L0.d_omset||"Omset",type:"in",daily:1},{id:"pribadi",name:L0.pribadi||"Pengeluaran pribadi",mname:L0.d_go||"Gaji owner",type:"out",daily:1},{id:"ops",name:L0.ops||"Operasional harian",mname:L0.d_ops||"Operasional",type:"out",daily:1},{id:"gaji",name:L0.gaji||"Gaji pegawai",mname:L0.d_gk||"Gaji karyawan",type:"out",daily:1},{id:"sewa",name:"Sewa lapak & kos",mname:L0.d_sewa||"Sewa lapak & kos",type:"out",daily:0},{id:"aset",name:"Penambahan aset",mname:L0.d_aset||"Penambahan aset",type:"out",daily:0}];
  if(!db.mv){db.mv={};Object.keys(db.man).forEach(function(p){var m=db.man[p];db.mv[p]={omset:m.omset,modal:m.modal,gaji:m.gk,pribadi:m.go,ops:m.ops}});Object.keys(db.sa).forEach(function(p){db.mv[p]=db.mv[p]||{};db.mv[p].sewa=db.sa[p].sewa||0;db.mv[p].aset=db.sa[p].aset||0})}}
 fixDb();
 var WIPED=false;
-function save(){mem=db;if(LOADERR||WIPED)return false;var ok=Store.write(Store.active(),db);try{if(db.tgr&&db.tgr.on)tgAfterSave()}catch(e){}try{storeBanner(ok?null:STORE.err)}catch(e){}return ok}
+function save(){mem=db;if(LOADERR||WIPED)return false;try{dbClean(db)}catch(e){}var ok=Store.write(Store.active(),db);try{if(db.tgr&&db.tgr.on)tgAfterSave()}catch(e){}try{storeBanner(ok?null:STORE.err)}catch(e){}return ok}
 /* ---- versi format data + migrasi aman ---- */
 var SV=2,MIGERR=false;
 function migrate(){var from=+db.sv||1;if(from>=SV)return;var orig=JSON.stringify(db);
@@ -2228,7 +2235,7 @@ $("yr").onfocus=function(){this.select()};
 function prof(){try{ppUpd()}catch(e){}var p=db.prof||{},nm=p.name||'',l=$('lg0');var tn=/^(tinta|simple)$/.test(document.documentElement.getAttribute('data-style')||'');if(tn){var w=(nm||'Bisnisku').split(' '),la=w.pop(),hr=new Date().getHours();$('nm').setAttribute('data-nt','1');$('nm').innerHTML=(w.length?esc(w.join(' '))+' ':'')+'<span class="sf">'+esc(la)+'</span>';$('sub').textContent=hr<11?'Selamat pagi,':hr<15?'Selamat siang,':hr<18?'Selamat sore,':'Selamat malam,'}else{$('nm').removeAttribute('data-nt');$('nm').textContent=nm||'Bisnisku';$('sub').textContent=accList().length>1?'Ketuk untuk ganti usaha / cabang':(nm?'Bisnisku \u00b7 ketuk untuk tambah cabang':'Ketuk untuk atur usaha');try{subUI()}catch(x){}}document.title=nm||'Bisnisku';if(p.photo){l.style.backgroundImage='url('+p.photo+')';l.className='logo has';l.textContent=''}else{l.style.backgroundImage='';l.className='logo';l.textContent=(nm||'B').charAt(0).toUpperCase()}}
 $("hd").onclick=function(ev){if(ev.target.closest&&ev.target.closest('#eye,#ownb'))return;openAcc()};
 function accName(x){try{var o=Store.read(x.id);if(o&&o.prof&&o.prof.name)return o.prof.name}catch(e){}return x.name}
-function accPhoto(x){try{var o=Store.read(x.id);return o&&o.prof&&o.prof.photo||''}catch(e){return ''}}
+function accPhoto(x){try{var o=Store.read(x.id),ph=o&&o.prof&&o.prof.photo||'';return /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(ph)?ph:''}catch(e){return ''}}
 function openAcc(){var L=accList(),a=accActive(),h='';
  L.forEach(function(x){var nm=accName(x),ph=accPhoto(x),on=x.id===a;
   h+='<div class="accr'+(on?' on':'')+'"><button class="acci" data-acc="'+x.id+'"><span class="acl"'+(ph?' style="background-image:url('+ph+');background-size:cover;color:transparent"':'')+'>'+esc((nm||'B').charAt(0).toUpperCase())+'</span><span class="acn"><b>'+esc(nm)+'</b><small>'+(on?'Sedang dibuka':'Ketuk untuk pindah')+'</small></span>'+(on?'<span class="acc-ok">\u2713</span>':'')+'</button>'+(on?'':'<button class="rm" data-accdel="'+x.id+'" aria-label="Hapus '+esc(nm)+'">\u2715</button>')+'</div>'});
@@ -4503,7 +4510,7 @@ __step('prof');prof();__step('tema');applyTheme();__step('tabel');build();__step
 /* ===== Impor data lama: Excel/CSV, PDF, Word, foto (OCR) ===== */
 (function(){
 var LIBS={
- xlsx:{g:'XLSX',f:['lib/xlsx.full.min.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js']},
+ xlsx:{g:'XLSX',f:['lib/xlsx.full.min.js','https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js']},
  pdf:{g:'pdfjsLib',f:['lib/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js']},
  mammoth:{g:'mammoth',f:['lib/mammoth.browser.min.js','https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js']},
  tess:{g:'Tesseract',f:['lib/tesseract.min.js','https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js']}};
@@ -4643,7 +4650,7 @@ function readFile(f,prog){var e=ext(f),t=f.type||'';
  if(e==='doc')return Promise.reject(new Error('Format .doc lama belum didukung. Simpan ulang sebagai .docx atau PDF.'));
  if(/^image\//.test(t)||/^(jpe?g|png|webp|bmp|gif|heic)$/.test(e))return ocr([f],prog).then(function(s){return textSource(f.name,s)});
  return Promise.reject(new Error('Jenis file ini belum bisa dibaca'))}
-function readPdf(f,prog){var base;return lib('pdf').then(function(src){base=src.replace(/[^\/]+$/,'');pdfjsLib.GlobalWorkerOptions.workerSrc=abs(base+'pdf.worker.min.js');return readBuf(f)}).then(function(b){return within(pdfjsLib.getDocument({data:new Uint8Array(b)}).promise,45000,'PDF tidak bisa dibuka di HP ini. Coba kirim sebagai foto (screenshot) atau Excel.')}).then(function(pdf){
+function readPdf(f,prog){var base;return lib('pdf').then(function(src){base=src.replace(/[^\/]+$/,'');pdfjsLib.GlobalWorkerOptions.workerSrc=abs(base+'pdf.worker.min.js');return readBuf(f)}).then(function(b){return within(pdfjsLib.getDocument({data:new Uint8Array(b),isEvalSupported:false,enableXfa:false}).promise,45000,'PDF tidak bisa dibuka di HP ini. Coba kirim sebagai foto (screenshot) atau Excel.')}).then(function(pdf){
  var N=Math.min(pdf.numPages,30),out=[],pg=[];for(var i=1;i<=N;i++)pg.push(i);
  return pg.reduce(function(p,i){return p.then(function(){return pdf.getPage(i).then(function(page){return page.getTextContent().then(function(tc){out.push(pdfLines(tc.items))})})})},Promise.resolve()).then(function(){
   var txt=out.join('\n');if(txt.replace(/\s/g,'').length>=30)return textSource(f.name,txt);

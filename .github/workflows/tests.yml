@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   tes:
     runs-on: ubuntu-latest
@@ -33,4 +36,5 @@ jobs:
           node tests/simpan.cjs
           node tests/paket.cjs
           node tests/support.cjs
+          node tests/keamanan.cjs
           node tests/bahasa.cjs

@@ -103,6 +103,24 @@ test('data lebih baru di hari yang sama: pesan diperbarui, bukan dikirim ulang',
   assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 2', ver: 200 })).dup, true);
 });
 
+test('tabel lama di server mendapat kolom baru tanpa kehilangan data', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec("CREATE TABLE link(id TEXT PRIMARY KEY, kh TEXT NOT NULL, acct TEXT DEFAULT '', name TEXT DEFAULT '', on_ INTEGER DEFAULT 0, hh INTEGER DEFAULT 21, mm INTEGER DEFAULT 0, tz INTEGER DEFAULT 420, last TEXT DEFAULT '', lastat INTEGER DEFAULT 0, alerted TEXT DEFAULT '', created INTEGER DEFAULT 0, ok_until INTEGER DEFAULT 0)");
+  db.exec("INSERT INTO link(id,kh,name) VALUES('" + ID + "','x','Lama')");
+  new Tg((q, ...b) => db.prepare(q).all(...b), {}, async () => new Response('{}'));
+  const r = db.prepare('SELECT * FROM link').all()[0];
+  assert.equal(r.name, 'Lama'); assert.equal(r.ntest, 0); assert.equal(r.msgs, '[]');
+});
+
+test('batas spam: kirim tes 10x per hari', async () => {
+  const x = mk();
+  const l = await x.call('/v1/tg/link', base); await x.start(81, l.code);
+  for (let i = 0; i < 10; i++) assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 't', test: 1 })).ok, true);
+  assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 't', test: 1 })).code, 'terlalu_sering');
+  x.clock.t += 864e5;
+  assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-28', text: 't', test: 1 })).ok, true);
+});
+
 test('belum ada penerima / teks kosong', async () => {
   const x = mk();
   await x.call('/v1/tg/link', base);

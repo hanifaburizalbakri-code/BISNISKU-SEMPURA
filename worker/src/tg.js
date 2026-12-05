@@ -22,7 +22,7 @@ function menitLokal(now, tz) { const d = new Date(now + tz * 60000); return d.ge
 const jam = (h, m) => String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
 
 export const SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS link(id TEXT PRIMARY KEY, kh TEXT NOT NULL, acct TEXT DEFAULT '', name TEXT DEFAULT '', on_ INTEGER DEFAULT 0, hh INTEGER DEFAULT 21, mm INTEGER DEFAULT 0, tz INTEGER DEFAULT 420, last TEXT DEFAULT '', lastat INTEGER DEFAULT 0, lastver INTEGER DEFAULT 0, msgs TEXT DEFAULT '[]', alerted TEXT DEFAULT '', created INTEGER DEFAULT 0, ok_until INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS link(id TEXT PRIMARY KEY, kh TEXT NOT NULL, acct TEXT DEFAULT '', name TEXT DEFAULT '', on_ INTEGER DEFAULT 0, hh INTEGER DEFAULT 21, mm INTEGER DEFAULT 0, tz INTEGER DEFAULT 420, last TEXT DEFAULT '', lastat INTEGER DEFAULT 0, lastver INTEGER DEFAULT 0, msgs TEXT DEFAULT '[]', nday TEXT DEFAULT '', ntest INTEGER DEFAULT 0, nedit INTEGER DEFAULT 0, alerted TEXT DEFAULT '', created INTEGER DEFAULT 0, ok_until INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS chat(id TEXT NOT NULL, chat INTEGER NOT NULL, fname TEXT DEFAULT '', at INTEGER DEFAULT 0, PRIMARY KEY(id, chat))`,
   `CREATE TABLE IF NOT EXISTS kode(code TEXT PRIMARY KEY, id TEXT NOT NULL, exp INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS trial(acct TEXT PRIMARY KEY, first INTEGER NOT NULL)`,
@@ -33,6 +33,10 @@ export class Tg {
   constructor(sql, env, fetchFn, now = () => Date.now()) {
     this.q = sql; this.env = env; this.fetch = fetchFn; this.now = now;
     for (const s of SCHEMA) this.q(s);
+    // tabel lama di server: tambahkan kolom baru tanpa menghapus data
+    const ada = new Set(this.q('PRAGMA table_info(link)').map(c => c.name));
+    for (const [c, def] of [['lastver', 'INTEGER DEFAULT 0'], ['msgs', "TEXT DEFAULT '[]'"], ['nday', "TEXT DEFAULT ''"], ['ntest', 'INTEGER DEFAULT 0'], ['nedit', 'INTEGER DEFAULT 0']])
+      if (!ada.has(c)) this.q('ALTER TABLE link ADD COLUMN ' + c + ' ' + def);
     this.sup = new Sup(this);
   }
   one(q, ...b) { return this.q(q, ...b)[0] || null; }
@@ -88,6 +92,8 @@ export class Tg {
     let row = this.one('SELECT * FROM link WHERE id=?', id);
     if (!row) {
       if (!buat) return { err: 'belum_terdaftar' };
+      // banjir pendaftaran palsu: maks 200 sambungan baru per jam
+      if ((this.one('SELECT COUNT(*) AS n FROM link WHERE created>?', this.now() - 3600e3).n || 0) >= 200) return { err: 'sibuk' };
       this.q('INSERT INTO link(id, kh, acct, name, created) VALUES(?,?,?,?,?)', id, kh, String(b.acct || '').slice(0, 64), String(b.name || '').slice(0, 40), this.now());
       row = this.one('SELECT * FROM link WHERE id=?', id);
     } else if (row.kh !== kh) return { err: 'kunci_salah' };
@@ -141,6 +147,11 @@ export class Tg {
     if (!text) return { ok: false, code: 'kosong' };
     if (text.length > 3500) text = text.slice(0, 3500) + '…';
     const ver = Math.max(0, Math.floor(+b.ver || 0));
+    // batas harian supaya bot tidak dipakai untuk spam: tes 10x, pembaruan pesan 30x per hari
+    const hari = new Date(this.now()).toISOString().slice(0, 10);
+    if (row.nday !== hari) { this.q('UPDATE link SET nday=?, ntest=0, nedit=0 WHERE id=?', hari, row.id); row.ntest = 0; row.nedit = 0; }
+    if (test && row.ntest >= 10) return { ok: false, code: 'terlalu_sering' };
+    if (!test && row.last === date && ver > row.lastver && row.nedit >= 30) return { ok: true, dup: true, sent: 0 };
     // laporan hari ini sudah terkirim: kalau datanya lebih baru (mis. HP kasir baru menyimpan), pesan yang sama diperbarui, ditandai jamnya
     if (!test && row.last === date) {
       if (!(ver > row.lastver)) return { ok: true, dup: true, sent: 0 };
@@ -151,7 +162,7 @@ export class Tg {
         const r = await this.api('editMessageText', { chat_id: c, message_id: mid, text: text + '\n\nDiperbarui ' + jm, disable_web_page_preview: true });
         if (r.ok || /not modified/i.test((r.j && r.j.description) || '')) n++;
       }
-      this.q('UPDATE link SET lastver=? WHERE id=?', ver, row.id);
+      this.q('UPDATE link SET lastver=?, nedit=nedit+1 WHERE id=?', ver, row.id);
       return { ok: true, edited: n, sent: 0 };
     }
     const cs = this.chats(row.id);
@@ -160,6 +171,7 @@ export class Tg {
     for (const c of cs) { const mid = await this.kirim(c.c, test ? 'Tes kirim laporan\n\n' + text : text); if (mid) ms.push([c.c, mid]); }
     if (!ms.length) return { ok: false, code: 'gagal_kirim' };
     if (!test) this.q('UPDATE link SET last=?, lastat=?, lastver=?, msgs=? WHERE id=?', date, this.now(), ver, JSON.stringify(ms), row.id);
+    else this.q('UPDATE link SET ntest=ntest+1 WHERE id=?', row.id);
     return { ok: true, sent: ms.length };
   }
 
