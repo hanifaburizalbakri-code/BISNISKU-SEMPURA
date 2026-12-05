@@ -116,13 +116,17 @@ export async function tgHandle(tg, req, env) {
       try { await tg.hook(u); } catch (e) { console.log('hook', e && e.message); }
       return json({ ok: true });
     }
-    let b; try { b = await req.json(); } catch (e) { return json({ ok: false, code: 'format_salah' }, 400); }
+    let b; try { const raw = await req.text(); if (raw.length > 1600000) return json({ ok: false, code: 'terlalu_besar' }, 413); b = JSON.parse(raw); } catch (e) { return json({ ok: false, code: 'format_salah' }, 400); }
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return json({ ok: false, code: 'format_salah' }, 400);
     const pub = pubOrNull(env);
     if (p === '/v1/tg/link') return json(await tg.link(b, pub));
     if (p === '/v1/tg/state') return json(tg.state(b));
     if (p === '/v1/tg/del') return json(await tg.del(b));
     if (p === '/v1/tg/cfg') return json(tg.cfg(b));
     if (p === '/v1/tg/send') return json(await tg.send(b, pub));
+    if (p === '/v1/sup/send') return json(await tg.sup.send(b));
+    if (p === '/v1/sup/list') return json(tg.sup.list(b));
+    if (p === '/v1/sup/img') return json(tg.sup.img(b));
     return json({ ok: false, code: 'tidak_ada' }, 404);
   } catch (e) {
     if (e && e.code === 'bot_belum_siap') return json({ ok: false, code: 'bot_belum_siap' }, 503);
@@ -141,7 +145,8 @@ export async function handle(req, env, fetchFn = fetch) {
   const url = new URL(req.url);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   try {
-    if (url.pathname.startsWith('/v1/tg/') && req.method === 'POST') {
+    if ((url.pathname.startsWith('/v1/tg/') || url.pathname.startsWith('/v1/sup/')) && req.method === 'POST') {
+      if (+(req.headers.get('content-length') || 0) > 1600000) return json({ ok: false, code: 'terlalu_besar' }, 413);
       if (!env.TG) return json({ ok: false, code: 'bot_belum_siap' }, 503);
       return await tgStub(env).fetch(req);
     }

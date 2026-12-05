@@ -5,6 +5,7 @@
 import { p256 } from '@noble/curves/p256';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
+import { Sup } from './sup.js';
 
 const te = new TextEncoder();
 export const MAX_PENERIMA = 3;
@@ -32,6 +33,7 @@ export class Tg {
   constructor(sql, env, fetchFn, now = () => Date.now()) {
     this.q = sql; this.env = env; this.fetch = fetchFn; this.now = now;
     for (const s of SCHEMA) this.q(s);
+    this.sup = new Sup(this);
   }
   one(q, ...b) { return this.q(q, ...b)[0] || null; }
 
@@ -166,7 +168,9 @@ export class Tg {
     const m = u.message || u.edited_message;
     const mc = u.my_chat_member;
     if (mc && mc.new_chat_member && ['kicked', 'left'].includes(mc.new_chat_member.status)) { this.q('DELETE FROM chat WHERE chat=?', String(mc.chat.id)); return; }
-    if (!m || !m.chat || typeof m.text !== 'string') return;
+    if (!m || !m.chat) return;
+    if (await this.sup.hook(m)) return;
+    if (typeof m.text !== 'string') return;
     const chat = String(m.chat.id), t = m.text.trim();
     const mt = t.match(/^\/start(?:@\w+)?(?:\s+([0-9a-f]{24}))?$/i);
     if (mt) {
@@ -195,6 +199,7 @@ export class Tg {
   // ===== tiap 5 menit: laporan yang belum masuk 30 menit setelah jam kirim -> kabari penerima
   async cron() {
     const now = this.now(); let n = 0;
+    try { this.sup.cron(); } catch (e) { }
     for (const r of this.q('SELECT * FROM link WHERE on_=1')) {
       const today = tglLokal(now, r.tz), lm = menitLokal(now, r.tz), at = r.hh * 60 + r.mm;
       if (r.last === today || r.alerted === today) continue;

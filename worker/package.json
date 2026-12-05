@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --no-warnings --test test/verify.test.mjs test/tg.test.mjs",
+    "test": "node --no-warnings --test test/verify.test.mjs test/tg.test.mjs test/sup.test.mjs",
     "pubkey": "node scripts/pubkey.mjs"
   },
   "dependencies": {
