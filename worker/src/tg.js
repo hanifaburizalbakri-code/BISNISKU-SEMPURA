@@ -98,6 +98,9 @@ export class Tg {
     let row = this.one('SELECT * FROM link WHERE id=?', id);
     if (!row) {
       if (!buat) return { err: 'belum_terdaftar' };
+      // satu akun Google maksimal 10 usaha yang tersambung Telegram
+      const ac = String(b.acct || '');
+      if (/^[0-9a-f]{64}$/.test(ac) && (this.one('SELECT COUNT(*) AS n FROM link WHERE acct=?', ac).n || 0) >= 10) return { err: 'batas_usaha' };
       // banjir pendaftaran palsu: maks 5000 sambungan baru per jam
       if ((this.one('SELECT COUNT(*) AS n FROM link WHERE created>?', this.now() - 3600e3).n || 0) >= 5000) return { err: 'sibuk' };
       this.q('INSERT INTO link(id, kh, acct, name, created) VALUES(?,?,?,?,?)', id, kh, String(b.acct || '').slice(0, 64), String(b.name || '').slice(0, 40), this.now());

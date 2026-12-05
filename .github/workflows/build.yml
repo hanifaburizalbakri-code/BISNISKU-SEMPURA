@@ -675,6 +675,9 @@ jobs:
                 getSharedPreferences("bisnisku_tg", MODE_PRIVATE).edit().putString("d", date).putString("tx", text).putString("ver", ver).apply();
               }
               /* catatan uji (dibaca tes emulator lewat logcat): waktu siap & error JavaScript */
+              /* jam sejak HP menyala (tidak terpengaruh ubah jam HP) untuk masa tunggu PIN salah */
+              @JavascriptInterface
+              public long upMs() { return android.os.SystemClock.elapsedRealtime(); }
               @JavascriptInterface
               public void ujiLog(String s) { if (s != null) android.util.Log.i("BisniskuUji", s.length() > 500 ? s.substring(0, 500) : s); }
               @JavascriptInterface
@@ -1534,6 +1537,8 @@ jobs:
           echo "Mode AAB: $AAB_MODE"
           if [ -f ~/.android/upload.p12 ] && [ -n "$UPLOAD_KEY_PASS" ]; then ./gradlew bundleRelease -Punggah=1; else ./gradlew bundleRelease; fi
           mkdir -p ../keluaran && cp app/build/outputs/bundle/release/*.aab ../keluaran/Bisnisku.aab
+          # pengaman: AAB mode rilis WAJIB berisi kunci paket aktif (tidak mungkin terunggah versi semua-gratis)
+          if [ "$AAB_MODE" = "rilis" ]; then unzip -p ../keluaran/Bisnisku.aab base/assets/public/index.html | grep -q "var PAY_ENFORCE=true" || { echo "::error::AAB rilis tidak berisi PAY_ENFORCE=true"; exit 1; }; echo "AAB rilis: kunci paket aktif (terverifikasi)"; fi
           # 2) APK pribadi (mode pengembang): tanda tangan kunci tetap yang sudah terpasang di HP
           siapkan false "$DEBUG_CERT" ""
           ./gradlew assembleRelease

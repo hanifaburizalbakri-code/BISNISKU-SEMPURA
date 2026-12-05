@@ -113,6 +113,12 @@ test('tabel lama di server mendapat kolom baru tanpa kehilangan data', () => {
   assert.equal(r.name, 'Lama'); assert.equal(r.ntest, 0); assert.equal(r.msgs, '[]');
 });
 
+test('satu akun maksimal 10 usaha tersambung Telegram', async () => {
+  const x = mk();
+  for (let i = 0; i < 10; i++) assert.equal((await x.call('/v1/tg/link', { ...base, id: i.toString(16).padStart(32, '0') })).ok, true);
+  assert.equal((await x.call('/v1/tg/link', { ...base, id: 'f'.repeat(32) })).code, 'batas_usaha');
+});
+
 test('batas spam: kirim tes 10x per hari', async () => {
   const x = mk();
   const l = await x.call('/v1/tg/link', base); await x.start(81, l.code);

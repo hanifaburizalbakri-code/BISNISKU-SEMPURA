@@ -99,7 +99,8 @@ const fakeNative = () => {
   step = 'kedaluwarsa cache';
   await refresh([PRO]);
   ok((await st()).plan === 'pro', 'cek ulang: Pro aktif lagi');
-  await p.evaluate(() => { const e = JSON.parse(lsRead('bisnisku-ent')); e.t = Date.now() - 8 * 864e5; lsWrite('bisnisku-ent', JSON.stringify(e)) });
+  await p.evaluate(() => { const e = JSON.parse(lsRead('bisnisku-ent')); e.t = Date.now() - 8 * 864e5; lsWrite('bisnisku-ent', JSON.stringify(e)); plan() });
+  await p.waitForTimeout(200); // tanda tangan dicek dulu (tidak dipercaya sebelum terverifikasi)
   s = await st();
   ok(s.plan === 'free' && !s.pro, '8 hari tanpa cek: status Pro tidak dipercaya lagi');
   ok(/perlu dicek/i.test(s.ban) && /sambungkan internet/i.test(s.info), 'muncul ajakan cek langganan');
