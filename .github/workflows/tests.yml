@@ -37,4 +37,5 @@ jobs:
           node tests/paket.cjs
           node tests/support.cjs
           node tests/keamanan.cjs
+          node tests/kompat.cjs
           node tests/bahasa.cjs
