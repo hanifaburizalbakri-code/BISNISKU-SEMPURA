@@ -39,6 +39,7 @@ const SKIP = /^(Es Kopi Susu Aren|Cafe Latte|Matcha Latte|Croissant Butter|Molen
   ['stx',"stxSetup()"],['stx-ed',"stxSetup();document.querySelector('#gsb [data-a=ed]').click()"],
   ['bot',"botOpen()"],['bot-faq',"botOpen();['cara pasang qris','cara pakai kasir','cara ganti nomor wa','gimana mode karyawan','cara atur pengingat','cara pakai printer','cara backup','cara ganti tema','cara tambah cabang','cara ganti akun','cara belanja stok','cara pakai kalkulator','cara atur target','cara catat utang','cara lihat paket','cara catat','cara pasang pin'].forEach(function(q){chatAsk(q)})"],
 ['lock-unlock',"lockShow('unlock')"],
+  ['sub-supc',"localStorage.setItem('bisnisku-supm',JSON.stringify([{id:1,d:'u',t:'Molen',at:Date.now()},{id:2,d:'a',t:'Molen',at:Date.now()}]));SUP_API='https://bisnisku.test/x/';tab(4);openSub('sup')"],['supc-img',"SUPC.img={th:'data:image/jpeg;base64,AA==',b64:''};supPv()"],
   ['sub-tg',"TG_API='https://bisnisku.test/tgapi/';db.tgr={on:true,t:'21:00',chats:[{c:'1',n:'Hanif',at:Date.now()}]};save();tab(4);openSub('tg')"],
   ['free-dash',"PAY_ENFORCE=true;db.trialA=1;lss('bisnisku-trialA','1');planCls();tab(0);renDash()"],['free-kasir',"tab(5)"],['free-stok',"tab(3)"],['free-set',"tab(4)"],['free-pw',"pwOpen('', 'pro')"],
   ['free-info',"lss('bisnisku-freeinfo',null);pwAuto()"],['free-end',"PAY_ENFORCE=false;planCls();tab(0)"],
