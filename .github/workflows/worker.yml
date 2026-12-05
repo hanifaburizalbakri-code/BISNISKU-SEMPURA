@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Pasang dependensi
         run: npm ci
       - name: Tes server (Google tiruan)
@@ -37,6 +37,25 @@ jobs:
         run: |
           node -e "const s=JSON.parse(process.env.PLAY_SA_JSON);if(!s.client_email||!s.private_key)throw new Error('PLAY_SA_JSON tidak lengkap');console.log('akun layanan:',s.client_email)"
           printf '%s' "$PLAY_SA_JSON" | npx wrangler secret put PLAY_SA_JSON
+      - name: Pasang bot Telegram (token dari GitHub Secrets) & sambungkan webhook
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then echo "::warning::TELEGRAM_BOT_TOKEN belum diisi di GitHub Secrets, laporan Telegram belum aktif"; exit 0; fi
+          printf '%s' "$TELEGRAM_BOT_TOKEN" | npx wrangler secret put TELEGRAM_BOT_TOKEN
+          HS=$(node --input-type=module -e "import {hookSecret} from './src/tg.js';process.stdout.write(hookSecret(process.env.TELEGRAM_BOT_TOKEN))")
+          curl -sS -o /tmp/me.json "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getMe"
+          node -e "const j=require('/tmp/me.json');if(!j.ok)throw new Error('Token bot Telegram salah');console.log('bot: @'+j.result.username)"
+          curl -sS -o /tmp/wh.json -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
+            --data-urlencode "url=$URL/v1/tg/hook" --data-urlencode "secret_token=$HS" \
+            --data-urlencode 'allowed_updates=["message","my_chat_member"]' --data-urlencode "drop_pending_updates=true"
+          node -e "const j=require('/tmp/wh.json');console.log('webhook:',j.description);if(!j.ok)process.exit(1)"
+          curl -sS -o /dev/null -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setMyCommands" -H 'content-type: application/json' \
+            -d '{"commands":[{"command":"stop","description":"Berhenti menerima laporan"}]}'
+          curl -sS -o /dev/null -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setMyDescription" -H 'content-type: application/json' \
+            -d '{"description":"Bot resmi Bisnisku. Mengirim laporan harian usaha secara otomatis ke pemilik. Untuk terhubung, buka link dari aplikasi Bisnisku."}'
       - name: Cek server hidup & akses Google
         env:
           PLAY_SA_JSON: ${{ secrets.PLAY_SA_JSON }}
@@ -47,3 +66,5 @@ jobs:
           echo "--- pubkey"; curl -sS "$URL/v1/pubkey"; echo
           echo "--- verify token palsu (harus token_tidak_dikenal = akses Google OK)"
           curl -sS -X POST -H 'content-type: application/json' -d '{"token":"tes-token-palsu-1234567890","product":"bisnisku_pro","acct":"0000000000000000000000000000000000000000000000000000000000000000"}' "$URL/v1/verify"; echo
+          echo "--- telegram (harus belum_terdaftar)"
+          curl -sS -X POST -H 'content-type: application/json' -d '{"id":"00000000000000000000000000000000","k":"0000000000000000000000000000000000000000000000000000000000000000"}' "$URL/v1/tg/state"; echo

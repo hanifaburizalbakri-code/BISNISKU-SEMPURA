@@ -38,7 +38,11 @@ const SKIP = /^(Es Kopi Susu Aren|Cafe Latte|Matcha Latte|Croissant Butter|Molen
   ['badd',"tab(3);bAdd()"],['badd-half',"tab(3);bAdd();document.querySelector('#gsb [data-pq=\"0.5\"]').click();var i=document.getElementById('bnh');i.value='13.000';i.dispatchEvent(new Event('input'))"],['badd-gram',"tab(3);bAdd();document.querySelector('#gsb [data-u=gram]').click();var i=document.getElementById('bnh');i.value='2.500';i.dispatchEvent(new Event('input'))"],
   ['stx',"stxSetup()"],['stx-ed',"stxSetup();document.querySelector('#gsb [data-a=ed]').click()"],
   ['bot',"botOpen()"],['bot-faq',"botOpen();['cara pasang qris','cara pakai kasir','cara ganti nomor wa','gimana mode karyawan','cara atur pengingat','cara pakai printer','cara backup','cara ganti tema','cara tambah cabang','cara ganti akun','cara belanja stok','cara pakai kalkulator','cara atur target','cara catat utang','cara lihat paket','cara catat','cara pasang pin'].forEach(function(q){chatAsk(q)})"],
-['lock-unlock',"lockShow('unlock')"],['rl',"db.rl={nama:[Date.now()]};rlOk('nama')"],['kasir-list',"db.kv='l';tab(5)"],['analisis',"tab(5);proHub('all')"],
+['lock-unlock',"lockShow('unlock')"],
+  ['sub-tg',"TG_API='https://bisnisku.test/tgapi/';db.tgr={on:true,t:'21:00',chats:[{c:'1',n:'Hanif',at:Date.now()}]};save();tab(4);openSub('tg')"],
+  ['free-dash',"PAY_ENFORCE=true;db.trialA=1;lss('bisnisku-trialA','1');planCls();tab(0);renDash()"],['free-kasir',"tab(5)"],['free-stok',"tab(3)"],['free-set',"tab(4)"],['free-pw',"pwOpen('', 'pro')"],
+  ['free-info',"lss('bisnisku-freeinfo',null);pwAuto()"],['free-end',"PAY_ENFORCE=false;planCls();tab(0)"],
+  ['tg-add',"dlg({t:'Tambah penerima',k:'info',m:'Penerima membuka link ini di Telegram lalu menekan Start. Link berlaku 30 menit dan hanya untuk satu orang.',y:'Buka Telegram di HP ini',n:'Kirim link ke orang lain',n2:true});0"],['rl',"db.rl={nama:[Date.now()]};rlOk('nama')"],['kasir-list',"db.kv='l';tab(5)"],['analisis',"tab(5);proHub('all')"],
   ];
   for (const [tag, js] of S) {
     if (/bqty|bdetail|utang|stok-stok|bulanan/.test(tag)) continue;

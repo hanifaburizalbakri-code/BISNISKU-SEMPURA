@@ -2,6 +2,7 @@
 // POST /v1/verify {token, product, acct} -> status langganan bertanda tangan.
 // Tidak menyimpan data apa pun: setiap permintaan langsung ditanyakan ke Google lalu dilupakan.
 import { deriveKey, signEnt, hashHex } from './key.js';
+import { Tg, hookSecret } from './tg.js';
 
 const PRODUCTS = { bisnisku_pro: 'pro', bisnisku_max: 'max' };
 const AKTIF = ['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD'];
@@ -101,10 +102,49 @@ async function verify(req, env, fetchFn) {
   return json({ ok: true, ent, sig: signEnt(signingKey(sa).priv, ent) });
 }
 
+function pubOrNull(env) { try { return signingKey(readSa(env)).pub; } catch (e) { return null; } }
+
+// Dijalankan di dalam Durable Object (satu basis data SQLite untuk semua sambungan Telegram).
+export async function tgHandle(tg, req, env) {
+  const url = new URL(req.url), p = url.pathname;
+  try {
+    if (p === '/cron') return json({ ok: true, n: await tg.cron() });
+    if (p === '/v1/tg/hook') {
+      const tok = env.TELEGRAM_BOT_TOKEN;
+      if (!tok || req.headers.get('x-telegram-bot-api-secret-token') !== hookSecret(tok)) return json({ ok: false }, 403);
+      let u = {}; try { u = await req.json(); } catch (e) { }
+      try { await tg.hook(u); } catch (e) { console.log('hook', e && e.message); }
+      return json({ ok: true });
+    }
+    let b; try { b = await req.json(); } catch (e) { return json({ ok: false, code: 'format_salah' }, 400); }
+    const pub = pubOrNull(env);
+    if (p === '/v1/tg/link') return json(await tg.link(b, pub));
+    if (p === '/v1/tg/state') return json(tg.state(b));
+    if (p === '/v1/tg/del') return json(await tg.del(b));
+    if (p === '/v1/tg/cfg') return json(tg.cfg(b));
+    if (p === '/v1/tg/send') return json(await tg.send(b, pub));
+    return json({ ok: false, code: 'tidak_ada' }, 404);
+  } catch (e) {
+    if (e && e.code === 'bot_belum_siap') return json({ ok: false, code: 'bot_belum_siap' }, 503);
+    console.log('tg error', e && e.message);
+    return json({ ok: false, code: 'server_error' }, 500);
+  }
+}
+
+export class TgHub {
+  constructor(ctx, env) { this.env = env; this.tg = new Tg((q, ...b) => ctx.storage.sql.exec(q, ...b).toArray(), env, (u, o) => fetch(u, o)); }
+  fetch(req) { return tgHandle(this.tg, req, this.env); }
+}
+const tgStub = env => env.TG.get(env.TG.idFromName('utama'));
+
 export async function handle(req, env, fetchFn = fetch) {
   const url = new URL(req.url);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   try {
+    if (url.pathname.startsWith('/v1/tg/') && req.method === 'POST') {
+      if (!env.TG) return json({ ok: false, code: 'bot_belum_siap' }, 503);
+      return await tgStub(env).fetch(req);
+    }
     if (url.pathname === '/v1/verify' && req.method === 'POST') return await verify(req, env, fetchFn);
     if (url.pathname === '/v1/pubkey' && req.method === 'GET') return json({ pub: signingKey(readSa(env)).pub });
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, app: 'bisnisku-billing' });
@@ -115,6 +155,9 @@ export async function handle(req, env, fetchFn = fetch) {
   }
 }
 
-export default { fetch: (req, env) => handle(req, env) };
+export default {
+  fetch: (req, env) => handle(req, env),
+  scheduled: (ev, env, ctx) => { if (env.TG && env.TELEGRAM_BOT_TOKEN) ctx.waitUntil(tgStub(env).fetch('https://do/cron', { method: 'POST' })); },
+};
 
 export function _reset() { tokCache = null; keyCache = null; }

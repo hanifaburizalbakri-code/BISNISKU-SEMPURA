@@ -654,6 +654,22 @@ jobs:
               }
               @JavascriptInterface
               public void alarmTest(String k) { alarmShow(MainActivity.this, k, true); }
+              /* laporan Telegram otomatis: jadwal + data sambungan; isi laporan diperbarui tiap data berubah */
+              @JavascriptInterface
+              public boolean tgSet(String json) {
+                try {
+                  JSONObject o = new JSONObject(json);
+                  getSharedPreferences("bisnisku_tg", MODE_PRIVATE).edit().putString("url", o.optString("url")).putString("auth", o.optJSONObject("auth") == null ? "{}" : o.optJSONObject("auth").toString()).apply();
+                  getSharedPreferences("bisnisku_alarm", MODE_PRIVATE).edit().putBoolean("tg_on", o.optBoolean("on")).putInt("tg_h", o.optInt("h", 21)).putInt("tg_m", o.optInt("m", 0)).putBoolean("tg_mon", false).apply();
+                  alarmPlan(MainActivity.this, "tg"); return true;
+                } catch (Throwable t) { return false; }
+              }
+              @JavascriptInterface
+              public void tgMsg(String date, String text, String ver) {
+                getSharedPreferences("bisnisku_tg", MODE_PRIVATE).edit().putString("d", date).putString("tx", text).putString("ver", ver).apply();
+              }
+              @JavascriptInterface
+              public String tgDone() { return getSharedPreferences("bisnisku_tg", MODE_PRIVATE).getString("done", ""); }
               /* penyimpanan data langsung ke file (tidak menunggu WebView), tulis ke .tmp lalu ganti nama supaya tidak pernah setengah jadi */
               private final Object dsLock = new Object();
               private java.io.File dsFile(String k) { return new java.io.File(new java.io.File(getFilesDir(), "ds"), Base64.encodeToString(k.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING)); }
@@ -1186,7 +1202,7 @@ jobs:
             static int nid(String k) { return "wa".equals(k) ? 4502 : 4501; }
             static PendingIntent alarmPi(android.content.Context c, String k, String act, int n) {
               Intent i = new Intent(c, AlarmRx.class).setAction("com.bisnisku." + act + "_" + k).putExtra("k", k).putExtra("n", n);
-              int rc = ("wa".equals(k) ? 8802 : 8801) + ("REP".equals(act) ? 100 : 0);
+              int rc = ("tg".equals(k) ? 8803 : "wa".equals(k) ? 8802 : 8801) + ("REP".equals(act) ? 100 : 0);
               return PendingIntent.getBroadcast(c, rc, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             }
             static void alarmAt(android.content.Context c, long at, PendingIntent pi) {
@@ -1286,13 +1302,48 @@ jobs:
               if (loop) n.flags |= android.app.Notification.FLAG_INSISTENT;
               try { nm.notify(nid(k), n); } catch (SecurityException se) { }
             }
+            // kirim laporan Telegram dari latar belakang (aplikasi boleh tertutup). Hanya kalau isi laporan hari ini sudah ada di HP ini,
+            // supaya HP lain yang datanya belum terbaru tidak mengirim laporan kosong. Gagal (tanpa internet) -> coba lagi tiap 10 menit.
+            static void tgKirim(final android.content.Context c, final int n, final android.content.BroadcastReceiver.PendingResult pr) {
+              new Thread(new Runnable() { public void run() {
+                boolean ok = false, retry = false;
+                try {
+                  android.content.SharedPreferences t = c.getSharedPreferences("bisnisku_tg", MODE_PRIVATE);
+                  String today = hariIni();
+                  if (today.equals(t.getString("done", "")) || !today.equals(t.getString("d", "")) || t.getString("url", "").isEmpty()) return;
+                  JSONObject b = new JSONObject(t.getString("auth", "{}"));
+                  b.put("date", today).put("text", t.getString("tx", "")).put("ver", t.getString("ver", "0")).put("auto", 1);
+                  java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(t.getString("url", "") + "send").openConnection();
+                  h.setConnectTimeout(8000); h.setReadTimeout(8000); h.setRequestMethod("POST"); h.setDoOutput(true);
+                  h.setRequestProperty("content-type", "application/json");
+                  h.getOutputStream().write(b.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                  int code = h.getResponseCode();
+                  java.io.InputStream is = code < 400 ? h.getInputStream() : h.getErrorStream();
+                  StringBuilder sb = new StringBuilder();
+                  if (is != null) { java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is, "UTF-8")); String ln; while ((ln = br.readLine()) != null) sb.append(ln); }
+                  JSONObject r = new JSONObject(sb.length() > 0 ? sb.toString() : "{}");
+                  ok = r.optBoolean("ok");
+                  if (ok) t.edit().putString("done", today).apply();
+                  else retry = code >= 500 || "gagal_kirim".equals(r.optString("code"));
+                } catch (Throwable e) { retry = true; }
+                finally {
+                  if (retry && n < 12) alarmAt(c, System.currentTimeMillis() + 10 * 60 * 1000L, alarmPi(c, "tg", "REP", n + 1));
+                  if (pr != null) pr.finish();
+                }
+              } }).start();
+            }
             public static class AlarmRx extends android.content.BroadcastReceiver {
               @Override public void onReceive(android.content.Context c, Intent in) {
                 String a = in.getAction() == null ? "" : in.getAction();
                 NotificationManager nm = (NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
                 android.content.SharedPreferences p = c.getSharedPreferences("bisnisku_alarm", MODE_PRIVATE);
-                if (Intent.ACTION_BOOT_COMPLETED.equals(a) || "android.intent.action.MY_PACKAGE_REPLACED".equals(a) || "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED".equals(a)) { alarmPlan(c, "rem"); alarmPlan(c, "wa"); return; }
+                if (Intent.ACTION_BOOT_COMPLETED.equals(a) || "android.intent.action.MY_PACKAGE_REPLACED".equals(a) || "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED".equals(a)) { alarmPlan(c, "rem"); alarmPlan(c, "wa"); alarmPlan(c, "tg"); return; }
                 String k = in.getStringExtra("k"); if (k == null) return;
+                if ("tg".equals(k)) {
+                  if (!a.startsWith("com.bisnisku.REP")) alarmPlan(c, k);
+                  if (p.getBoolean("tg_on", false)) tgKirim(c, in.getIntExtra("n", 0), goAsync());
+                  return;
+                }
                 if (a.startsWith("com.bisnisku.ALARM_OFF")) {
                   nm.cancel(nid(k));
                   // "Nanti saja" pada mode 10 menit: tetap diingatkan lagi 10 menit kemudian
