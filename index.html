@@ -3257,7 +3257,9 @@ function installTime(){try{if(window.BisnisAndroid&&BisnisAndroid.installTime){v
 function trialLeft(){if(TRIAL_PLAY&&PAY_ENFORCE)return 0;var g=+lsg('bisnisku-trialA')||0,d=+db.trialA||0,t=g&&d?Math.min(g,d):(g||d||Date.now());
  /* hapus data aplikasi tidak mengulang masa coba: waktu pasang dari Android ikut dihitung */try{if(window.BisnisAndroid&&BisnisAndroid.installTime){var it=+BisnisAndroid.installTime();if(it>1.6e12&&it<t)t=it}}catch(x){}if(g!==t)lss('bisnisku-trialA',String(t));if(d!==t){db.trialA=t;save()}return Math.max(0,Math.ceil((t+TRIAL_DAYS*864e5-nowSafe())/864e5))}
 var ENT_MAX=7*864e5;
-function nowSafe(){var n=Date.now(),m=+lsg('bisnisku-tmax2')||0;if(n>m+6e4)lss('bisnisku-tmax2',String(n));return Math.max(n,m)}
+/* waktu "paling akhir pernah terlihat" juga disimpan di data usaha (ikut Google Drive):
+   hapus data aplikasi / pasang ulang lalu mundurkan jam HP tidak bisa memperpanjang masa coba */
+function nowSafe(){var n=Date.now(),m=+lsg('bisnisku-tmax2')||0,d=0;try{d=+(db&&db.tmax)||0}catch(e){}if(n>m+6e4)lss('bisnisku-tmax2',String(n));try{if(db&&n>d+6*3600e3&&n<Date.now()+1e3)db.tmax=n}catch(e){}return Math.max(n,m,d)}
 /* status langganan diperiksa server Bisnisku (Google Play API) lalu ditandatangani; aplikasi hanya percaya yang tanda tangannya cocok */
 var ENT_URL='https://bisnisku-billing.bisnisku-support.workers.dev/v1/verify',ENT_PUB='043585bcbe6faf9a3883df517179cffbad07262c52dfb562ccb9e01f990a48c2607fa59366b287ae7bba0133a708b31f2e7efaac7216ad45e2b4796317a4981c07',ENT_CHK={raw:null,ok:null};
 function sha256s(str){var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2],H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],b=unescape(encodeURIComponent(str)),l=b.length,m=[],i,j,W=new Array(64);
@@ -3616,7 +3618,8 @@ var SUP_API='https://bisnisku-billing.bisnisku-support.workers.dev/v1/sup/',SUPC
 /* kunci & riwayat chat support disimpan terenkripsi (Android Keystore) seperti data usaha */
 function supG(k){try{return lsRead(k)}catch(e){return null}}
 function supS(k,v){try{if(v==null){localStorage.removeItem(k);return}if(encOK()){var e=BisnisAndroid.enc(v);if(e){localStorage.setItem(k,'enc1:'+e);return}}if(!isNat())localStorage.setItem(k,v)}catch(e){}}
-function supKey(){var o=null;try{o=JSON.parse(supG('bisnisku-sup')||'null')}catch(e){}if(!o||!/^[0-9a-f]{32}$/.test(o.id||'')||!/^[0-9a-f]{64}$/.test(o.k||'')){o={id:hexRand(16),k:hexRand(32)};supS('bisnisku-sup',JSON.stringify(o))}return o}
+function supMig(){/* data chat versi lama (belum terenkripsi) -> dienkripsi sekali */try{if(!encOK())return;['bisnisku-sup','bisnisku-supm'].forEach(function(k){var r=localStorage.getItem(k);if(r&&r.indexOf('enc1:')!==0)supS(k,r)})}catch(e){}}
+function supKey(){supMig();var o=null;try{o=JSON.parse(supG('bisnisku-sup')||'null')}catch(e){}if(!o||!/^[0-9a-f]{32}$/.test(o.id||'')||!/^[0-9a-f]{64}$/.test(o.k||'')){o={id:hexRand(16),k:hexRand(32)};supS('bisnisku-sup',JSON.stringify(o))}return o}
 function supHas(){try{return !!JSON.parse(supG('bisnisku-sup')||'null')}catch(e){return false}}
 function supCache(){var L=[];try{L=JSON.parse(supG('bisnisku-supm')||'[]')}catch(e){}var lim=Date.now()-SUP_HARI*864e5;return Array.isArray(L)?L.filter(function(m){return m&&m.at>lim&&typeof m.t==='string'}):[]}
 function supSave(L){var lim=Date.now()-SUP_HARI*864e5;L=L.filter(function(m){return m.at>lim}).slice(-200);var nt=0;for(var i=L.length-1;i>=0;i--)if(L[i].th&&++nt>6)delete L[i].th;try{supS('bisnisku-supm',JSON.stringify(L))}catch(e){L.forEach(function(m){delete m.th});supS('bisnisku-supm',JSON.stringify(L))}}
@@ -3668,7 +3671,7 @@ function supSend(){if(SUPC.busy)return;var t=$('sct'),tx=t.value.replace(/\s+$/,
   if(b.id==='scq'){SUPC.legacy=true;openSub('sup');SUPC.legacy=false;return}})})();
 (function(){var o=openSub;openSub=function(n){if(n==='sup'&&!SUPC.legacy){o('supc');supOpen();return}o(n)}})();
 function supCheck(){if(!supHas()||Date.now()-SUPC.lt<120000)return;SUPC.lt=Date.now();supFetch().then(function(n){supBadge();if(n&&$('sp-supc').hidden)toast('Tim support membalas pesanmu')})}
-setTimeout(function(){try{supBadge();supCheck()}catch(e){}},4000);
+setTimeout(function(){try{supMig();supBadge();supCheck()}catch(e){}},4000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)try{supCheck()}catch(e){}});
 function waNumUI(){var i=$('wan'),bx=$('wanb'),t=$('wani');if(!i||!bx)return;var n=waNum();
  if(n&&!i._edit){i.value=n;i.readOnly=true;bx.innerHTML='<button class="btn2 wlk" id="wanch">'+DLI.lock+'Ganti nomor</button>';var w=rlWhen('wa');t.textContent='Nomor tersimpan. Ganti nomor perlu PIN pemilik, maksimal 2 kali seminggu'+(w?'. Bisa diganti lagi '+rlTxt(w):' (sisa '+rlLeft('wa')+' minggu ini).')}

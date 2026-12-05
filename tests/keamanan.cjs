@@ -53,6 +53,8 @@ const X = '<img src=x onerror="window.__xss=(window.__xss||0)+1">';
   // masa coba: hapus data aplikasi / mundurkan jam tidak mengulang
   ok(await p.evaluate(() => { lss('bisnisku-trialA', null); db.trialA = 0; window.BisnisAndroid = Object.assign(window.BisnisAndroid || {}, { installTime: () => Date.now() - 20 * 864e5 }); return trialLeft() }) === 0, 'hapus data aplikasi tidak mengulang masa coba (waktu pasang dari Android)');
   await p.evaluate(() => { PAY_ENFORCE = false; delete window.BisnisAndroid.installTime });
+  ok(await p.evaluate(() => { const realNow = Date.now; db.tmax = realNow() + 30 * 864e5; const r = nowSafe() >= db.tmax; return r }), 'jam HP dimundurkan setelah hapus data: waktu terakhir dari data (Drive) tetap dipakai');
+  await p.evaluate(() => { delete db.tmax });
   // PIN salah: ubah jam HP tidak mempercepat masa tunggu
   const lk = await p.evaluate(() => { let up = 1e6; window.BisnisAndroid = Object.assign(window.BisnisAndroid || {}, { upMs: () => up }); localStorage.removeItem('bisnisku-pinf'); for (let i = 0; i < 6; i++) pinFail(); const a = pinLockLeft(); const realNow = Date.now; Date.now = () => realNow() + 3600e3; const b = pinLockLeft(); up += 30e3; const c = pinLockLeft(); Date.now = realNow; up += 40e3; const d = pinLockLeft(); return [a, b, c, d] });
   ok(lk[0] === 60 && lk[1] === 60 && lk[2] === 30 && lk[3] === 0, 'masa tunggu PIN salah tidak bisa dipercepat dengan memajukan jam HP (' + lk.join(',') + ')');
