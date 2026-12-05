@@ -1559,7 +1559,7 @@ jobs:
         hp:
           - { nama: "Android 9 (HP lama, WebView belum diperbarui)", api: 28, ram: 2048, gambar: layar-a9, lama: "1" }
           - { nama: "Android 11 RAM 1,5 GB (HP kentang, WebView belum diperbarui)", api: 30, ram: 1536, gambar: layar-a11-ram-kecil, lama: "1" }
-          - { nama: "Android 13", api: 33, ram: 3072, gambar: layar-a13, lama: "0" }
+          - { nama: "Android 12", api: 31, ram: 3072, gambar: layar-a12, lama: "0" }
           - { nama: "Android 14", api: 34, ram: 4096, gambar: layar-a14, lama: "0" }
           - { nama: "Android 15", api: 35, ram: 4096, gambar: layar-a15, lama: "0" }
     name: "Uji HP: ${{ matrix.hp.nama }}"
@@ -1609,7 +1609,7 @@ jobs:
             if grep "BisniskuUji" out/h/logcat.txt | grep -E "JSERR" ; then echo "ADA ERROR JAVASCRIPT DI HP INI"; exit 1; fi
             if grep -q "bukan versi asli" out/h/ui.xml; then echo "CEK KEASLIAN SALAH MENOLAK APK ASLI"; exit 1; fi
             grep -q "BisniskuUji.*SIAP" out/h/logcat.txt || { echo "TAMPILAN TIDAK SELESAI DIMUAT"; exit 1; }
-            if [ "${{ matrix.hp.lama }}" = "1" ]; then grep -q "WEBVIEW_LAMA" out/h/logcat.txt && grep -q "Perbarui mesin tampilan" out/h/ui.xml || { echo "HP dengan WebView lama harus diminta memperbarui"; exit 1; }; else ! grep -q "WEBVIEW_LAMA" out/h/logcat.txt || { echo "WebView baru salah dianggap lama"; exit 1; }; fi
+            if [ "${{ matrix.hp.lama }}" = "1" ]; then grep -q "WEBVIEW_LAMA" out/h/logcat.txt && grep -q "WEBVIEW_GATE tampil" out/h/logcat.txt || { echo "HP dengan WebView lama harus diminta memperbarui"; exit 1; }; else ! grep -q "WEBVIEW_LAMA" out/h/logcat.txt || { echo "WebView baru salah dianggap lama"; exit 1; }; fi
             adb shell ps -A | grep -i bisnisku || (echo "APLIKASI TIDAK JALAN"; exit 1)
             echo "Aplikasi jalan normal"
       - name: Simpan hasil

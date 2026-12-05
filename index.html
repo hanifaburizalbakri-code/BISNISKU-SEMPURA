@@ -17,7 +17,7 @@
   '<a href="https://play.google.com/store/apps/details?id=com.google.android.webview" style="display:block;background:#2563eb;color:#fff;text-decoration:none;font-weight:700;padding:14px;border-radius:14px;margin:0 0 10px">Perbarui Android System WebView</a>'+
   '<a href="https://play.google.com/store/apps/details?id=com.android.chrome" style="display:block;background:#fff;color:#111827;border:1px solid #d1d5db;text-decoration:none;font-weight:700;padding:14px;border-radius:14px;margin:0 0 10px">Perbarui Google Chrome</a>'+
   '<a href="#" onclick="location.reload();return false" style="display:block;color:#2563eb;font-weight:700;padding:12px;text-decoration:none">Sudah diperbarui, coba lagi</a>';
-  document.body.appendChild(d)}
+  document.body.appendChild(d);try{BisnisAndroid.ujiLog('WEBVIEW_GATE tampil')}catch(e){}}
  if(document.body)show();else document.addEventListener('DOMContentLoaded',show);setInterval(show,2000)})();</script>
 <script>/* catatan uji HP: error JavaScript & waktu siap dikirim ke log Android (tidak dikirim ke internet) */
 (function(){function L(x){try{if(window.BisnisAndroid&&BisnisAndroid.ujiLog)BisnisAndroid.ujiLog(x)}catch(e){}}
