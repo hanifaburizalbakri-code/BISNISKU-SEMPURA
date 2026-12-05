@@ -7,10 +7,10 @@ workers_dev = true
 #   PLAY_SA_JSON  -> kunci akun layanan Google (bisnisku-billing@bisnisku-516313)
 [vars]
 PACKAGE_NAME = "com.bisnisku.sempura"
-TG_OPEN = "1"
+TG_OPEN = "0"
 
 # Laporan Telegram: satu Durable Object (SQLite, paket gratis) untuk sambungan & penerima.
-# Secret: TELEGRAM_BOT_TOKEN (dari GitHub Secrets). TG_OPEN=1 selama pembayaran belum diwajibkan.
+# Secret: TELEGRAM_BOT_TOKEN (dari GitHub Secrets). TG_OPEN=0: Telegram hanya untuk Max (status bertanda tangan) atau masa coba 7 hari.
 [[durable_objects.bindings]]
 name = "TG"
 class_name = "TgHub"
