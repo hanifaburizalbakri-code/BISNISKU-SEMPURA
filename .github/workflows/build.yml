@@ -1559,7 +1559,7 @@ jobs:
         hp:
           - { nama: "Android 9 (HP lama, WebView belum diperbarui)", api: 28, ram: 2048, gambar: layar-a9, lama: "1" }
           - { nama: "Android 11 RAM 1,5 GB (HP kentang, WebView belum diperbarui)", api: 30, ram: 1536, gambar: layar-a11-ram-kecil, lama: "1" }
-          - { nama: "Android 12", api: 31, ram: 3072, gambar: layar-a12, lama: "0" }
+          - { nama: "Android 12 (WebView bawaan 91, belum diperbarui)", api: 31, ram: 3072, gambar: layar-a12, lama: "1" }
           - { nama: "Android 14", api: 34, ram: 4096, gambar: layar-a14, lama: "0" }
           - { nama: "Android 15", api: 35, ram: 4096, gambar: layar-a15, lama: "0" }
     name: "Uji HP: ${{ matrix.hp.nama }}"
