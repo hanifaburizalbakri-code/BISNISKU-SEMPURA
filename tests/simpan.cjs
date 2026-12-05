@@ -13,12 +13,14 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
 
 
 // ---- Google Drive palsu, terpisah per akun (dibedakan dari token) ----
-const store = {}; let seq = 0, offline = false;
+const store = {}; let seq = 0, offline = false, r429 = 0, unduh = 0;
 const filesOf = req => { const a = (req.headers()['authorization'] || '').replace('Bearer tok-', ''); return store[a] = store[a] || [] };
 function multipart(body) { const parts = body.split(/--bkb\d+/); const meta = JSON.parse(parts[1].split('\r\n\r\n')[1]); const content = parts[2].split('\r\n\r\n').slice(1).join('\r\n\r\n').replace(/\r\n$/, ''); return { meta, content } }
 async function drive(route) {
   const req = route.request(), u = new URL(req.url()), m = req.method();
   if (offline) return route.abort('internetdisconnected');
+  if (r429 > 0) { r429--; return route.fulfill({ status: 429, body: '{"error":{"errors":[{"reason":"rateLimitExceeded"}]}}' }) }
+  if (new URL(route.request().url()).searchParams.get('alt') === 'media') unduh++;
   const files = filesOf(req);
   if (u.pathname === '/upload/drive/v3/files' && m === 'POST') { const { meta, content } = multipart(req.postData()); seq++; const f = { id: 'f' + seq, name: meta.name, appProperties: meta.appProperties, modifiedTime: new Date(Date.now() + seq * 1000).toISOString(), content }; files.push(f); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: f.id, size: String(Buffer.byteLength(content)) }) }) }
   const mm = u.pathname.match(/^\/drive\/v3\/files\/([^/]+)$/);
@@ -99,9 +101,13 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
   ok(await omset() === 999000, 'dibuka lagi: data lebih baru di Google Drive langsung dipakai tanpa ditanya');
   ok(await p.evaluate(() => JSON.parse(BisnisAndroid.dsHistList()).some(x => /Sebelum memakai data Google Drive/.test(BisnisAndroid.dsHistGet(String(x.t))))), 'data HP yang lama tetap disimpan di riwayat');
   ok(/^Tersimpan di Google Drive · /.test(await p.evaluate(() => document.getElementById('sub').textContent)), 'di bawah nama usaha terlihat "Tersimpan di Google Drive · jam"');
+  ok(store['andi@gmail.com'].slice(-1)[0].appProperties['m_utama'] > 0, 'cadangan di Drive menyimpan waktu ubah tiap usaha di keterangan file');
+  unduh = 0; await p.reload(); await p.waitForTimeout(4500);
+  ok(unduh === 0 && await omset() === 999000, 'dibuka lagi tanpa data baru: cukup baca daftar file, tidak mengunduh cadangan (hemat kuota Google)');
+  r429 = 2; await setOmset(999500); ok(await p.evaluate(() => syncNow(true)) && r429 === 0, 'Google sedang padat (429): ditunggu lalu dicoba lagi, tetap tersimpan');
 
   step = 'offline';
-  const n2 = store['andi@gmail.com'].length;
+  const n2 = seq;
   await p.evaluate(() => { localStorage.setItem('bisnisku-gd-last', String(Date.now())) });
   await p.route('https://www.googleapis.com/**', r => r.abort()); await setOmset(123000);
   ok(/Belum|Menyimpan/.test(await p.evaluate(() => { syncSoon(10); return new Promise(r => setTimeout(() => r(document.getElementById('sub').textContent), 600)) })), 'tanpa internet: status bilang belum terkirim');
@@ -109,7 +115,7 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
   ok(await omset() === 123000, 'perubahan di HP yang belum terkirim tidak ditimpa data Drive yang lebih lama');
   await p.unroute('https://www.googleapis.com/**'); await p.route('https://www.googleapis.com/**', drive);
   await p.evaluate(() => syncNow(true)); await reload(); await p.waitForTimeout(1500);
-  ok(await omset() === 123000 && store['andi@gmail.com'].length > n2, 'internet kembali: perubahan terkirim dan tetap dipakai');
+  ok(await omset() === 123000 && seq > n2, 'internet kembali: perubahan terkirim dan tetap dipakai');
 
   step = 'keluar';
   await p.evaluate(() => { window.__mk = 1; accLogout2() }); await p.waitForTimeout(3000);

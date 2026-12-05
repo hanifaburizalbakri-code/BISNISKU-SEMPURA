@@ -3108,7 +3108,14 @@ function gdCount(js){try{var o=JSON.parse(js);return {h:Object.keys(o.days||{}).
 function gdPack(){var ex=Store.exportAll(LOADERR?null:db),o={app:'bisnisku',v:2,at:new Date().toISOString(),appv:(($('abv')&&$('abv').textContent)||''),sv:SV,dev:Store.device(),akun:ex.akun,aktif:ex.aktif,data:ex.data,n:{}};
  Object.keys(o.data).forEach(function(id){o.n[id]=gdCount(o.data[id])});
  return sha256hex(JSON.stringify([o.v,o.at,o.akun,o.aktif,o.data])).then(function(h){o.sha=h;return JSON.stringify(o)})}
-function gdApi(tok,url,opt){opt=opt||{};opt.headers=Object.assign({Authorization:'Bearer '+tok},opt.headers||{});return fetch(url,opt).then(function(r){if(!r.ok)throw new Error('Drive '+r.status);return r})}
+/* Google Drive: kalau server Google sedang padat (banyak pengguna bersamaan) -> tunggu & coba lagi bertahap (1, 2, 4, 8 dtk + acak) */
+function gdApi(tok,url,opt){opt=opt||{};opt.headers=Object.assign({Authorization:'Bearer '+tok},opt.headers||{});var n=0;
+ function go(){return fetch(url,opt).then(function(r){if(r.ok)return r;var st=r.status;
+  var again=function(){if(n>=4)throw new Error('Drive '+st);var w=Math.min(16000,1000*Math.pow(2,n++))+Math.random()*1000;return new Promise(function(res){setTimeout(res,w)}).then(go)};
+  if(st===429||st>=500)return again();
+  if(st===403)return r.clone().text().then(function(t){if(/rateLimit|userRateLimit|quotaExceeded/i.test(t||''))return again();throw new Error('Drive 403')});
+  throw new Error('Drive '+st)})}
+ return go()}
 function gdList(tok){var q='('+GDQ+") or name='"+GDF+"'";return gdApi(tok,'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&orderBy=modifiedTime desc&pageSize=50&fields=files(id,name,modifiedTime,size,appProperties)&q='+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(j){return (j.files||[]).filter(function(f){return !f.appProperties||f.appProperties.bk==='1'||f.name===GDF}).sort(function(a,b){return a.modifiedTime<b.modifiedTime?1:-1})})}
 function gdFind(tok){return gdList(tok).then(function(L){return L[0]||null})}
 function gdErr(m){var e={t:Date.now(),m:m,n:0};try{var o=JSON.parse(lsg('bisnisku-gd-err')||'{}');e.n=(o.n||0)+1}catch(x){}lss('bisnisku-gd-err',JSON.stringify(e))}
@@ -3122,7 +3129,10 @@ function gdBackup(silent){var btn=$('gdb');if(!silent&&btn)btn.disabled=true;var
    return gdList(tok).then(function(L){var f=L[0],t=f&&f.appProperties&&+f.appProperties.t;if(t>=10&&gdTotal(body)<t*0.5)throw new Error('__susut');lss('bisnisku-gd-shrink',null);return body})}
   lss('bisnisku-gd-shrink',null);return body}).then(function(b){body=b;
   var bd='bkb'+Date.now(),nm='bisnisku-cadangan-'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'.json',
-   meta=JSON.stringify({name:nm,parents:['appDataFolder'],mimeType:'application/json',appProperties:{bk:'1',v:'2',t:String(gdTotal(body))}});
+   ap={bk:'1',v:'2',t:String(gdTotal(body))};
+  /* waktu ubah tiap usaha disimpan di keterangan file -> saat dibuka cukup baca daftar file, tidak perlu unduh isinya (hemat kuota Google) */
+  try{var D0=JSON.parse(body).data||{},nA=0;Object.keys(D0).forEach(function(k){if(nA>=20||!/^[A-Za-z0-9_-]{1,40}$/.test(k))return;var b0=JSON.parse(D0[k]);ap['m_'+k]=String((b0&&b0._m&&b0._m.at)||0);nA++})}catch(e){}
+  var meta=JSON.stringify({name:nm,parents:['appDataFolder'],mimeType:'application/json',appProperties:ap});
   return gdApi(tok,'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,size',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:'--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--'})})
  .then(function(r){return r.json()}).then(function(f){if(!f||!f.id)throw new Error('Drive tidak mengonfirmasi file');if(f.size&&+f.size!==new TextEncoder().encode(body).length)throw new Error('Ukuran cadangan di Drive tidak cocok');newId=f.id;
   lss('bisnisku-gd-last',String(Date.now()));lss('bisnisku-gd-err',null);
@@ -3490,7 +3500,11 @@ document.addEventListener('visibilitychange',function(){if(document.hidden&&Date
 function driveNewer(){if(!accEmail()||!gdAvail()||WIPED||LOADERR)return Promise.resolve();var tok,id=accActive(),lm=(db._m&&db._m.at)||0,best=null,newerLocal=false;
  var strip=function(x){var c=JSON.parse(JSON.stringify(x));delete c._m;return JSON.stringify(c)};
  var locAt=function(k){if(k===id)return lm;try{var o=JSON.parse(Store.readRaw?Store.readRaw(k):'null');return (o&&o._m&&o._m.at)||0}catch(e){return 0}};
- return gdTok().then(function(t){tok=t;return gdList(t)}).then(function(L){var i=0;function nx(){if(i>=Math.min(L.length,3))return Promise.resolve();var f=L[i++];return gdApi(tok,'https://www.googleapis.com/drive/v3/files/'+f.id+'?alt=media').then(function(r){return r.text()}).then(function(tx){try{var o=JSON.parse(tx),s0=o.data&&o.data[id];if(s0){var b=JSON.parse(s0),at=(b._m&&b._m.at)||0;if(!best||at>best.at)best={f:f,at:at,b:b,o:o}}}catch(e){}return nx()},function(){return nx()})}return nx()})
+ return gdTok().then(function(t){tok=t;return gdList(t)}).then(function(L){
+  /* cadangan baru punya waktu ubah di keterangan file: kalau tidak ada yang lebih baru dari HP ini, selesai tanpa mengunduh */
+  var top=L.slice(0,3),known=top.length&&top.every(function(f){return f.appProperties&&f.appProperties['m_'+id]!=null});
+  if(known){var mx=0,mf=null;top.forEach(function(f){var a=+f.appProperties['m_'+id]||0;if(a>mx){mx=a;mf=f}});if(!(mx>lm+2000))return;L=[mf]}
+  var i=0;function nx(){if(i>=Math.min(L.length,3))return Promise.resolve();var f=L[i++];return gdApi(tok,'https://www.googleapis.com/drive/v3/files/'+f.id+'?alt=media').then(function(r){return r.text()}).then(function(tx){try{var o=JSON.parse(tx),s0=o.data&&o.data[id];if(s0){var b=JSON.parse(s0),at=(b._m&&b._m.at)||0;if(!best||at>best.at)best={f:f,at:at,b:b,o:o}}}catch(e){}return nx()},function(){return nx()})}return nx()})
  .then(function(){if(!best||!(best.at>lm+2000)||strip(best.b)===strip(db))return;
   try{Object.keys(best.o.data||{}).forEach(function(k){if(k===id)return;var b=JSON.parse(best.o.data[k]);if(locAt(k)>((b._m&&b._m.at)||0)+2000)newerLocal=true})}catch(e){}
   var use=function(){histSnap('Sebelum memakai data Google Drive',true);VCK=false;busyOn('Mengambil data terbaru','Data di Google Drive lebih baru dari yang ada di HP ini, jadi dipakai yang terbaru. Data di HP tetap disimpan di riwayat.');return gdRestore(best.f.id,'quiet')};
