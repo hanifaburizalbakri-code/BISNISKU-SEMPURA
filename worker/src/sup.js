@@ -18,6 +18,7 @@ export const SUP_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sup_msg(mid INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, dir TEXT NOT NULL, text TEXT DEFAULT '', img BLOB, at INTEGER NOT NULL, tgmid INTEGER DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS sup_msg_uid ON sup_msg(uid, mid)`,
   `CREATE INDEX IF NOT EXISTS sup_msg_tg ON sup_msg(tgmid)`,
+  `CREATE TABLE IF NOT EXISTS sup_map(tgmid INTEGER PRIMARY KEY, uid TEXT NOT NULL, at INTEGER NOT NULL)`,
 ];
 
 // teks bersih: buang karakter kontrol & karakter arah teks yang bisa menipu tampilan, batasi panjang
@@ -82,9 +83,10 @@ export class Sup {
     const kepala = 'Chat support · ' + name + (info ? '\n' + info : '') + '\nKode: ' + u.id.slice(0, 8) + '\n\n';
     const r = img
       ? await this.foto(this.admin(), img, (kepala + (text || '(foto)')).slice(0, 1000))
-      : await this.tg.api('sendMessage', { chat_id: this.admin(), text: kepala + text + '\n\n↩ Balas pesan ini untuk menjawab. /blokir untuk memblokir.', disable_web_page_preview: true });
+      : await this.tg.api('sendMessage', { chat_id: this.admin(), text: kepala + text + '\n\nGeser pesan ini ke kiri (Reply) untuk menjawab. Reply /blokir untuk memblokir.', disable_web_page_preview: true });
     if (!r.ok) return { ok: false, code: 'gagal_kirim' };
     const tgmid = (r.j && r.j.result && r.j.result.message_id) || 0;
+    if (tgmid) this.q('INSERT OR REPLACE INTO sup_map(tgmid, uid, at) VALUES(?,?,?)', tgmid, u.id, now);
     this.q('INSERT INTO sup_msg(uid, dir, text, img, at, tgmid) VALUES(?,?,?,?,?,?)', u.id, 'u', text, img, now, tgmid);
     const mid = this.one('SELECT MAX(mid) AS m FROM sup_msg WHERE uid=?', u.id).m;
     return { ok: true, id: mid, at: now };
@@ -120,21 +122,31 @@ export class Sup {
     if (/^\/idsaya(?:@\w+)?$/i.test(t)) { await this.tg.kirim(chat, 'ID Telegram kamu: ' + chat + '\n\nSimpan angka ini di GitHub Secrets dengan nama TELEGRAM_ADMIN_ID kalau kamu pemilik Bisnisku. Jangan dibagikan ke orang lain.'); return true; }
     if (!this.admin() || chat !== this.admin() || m.chat.type !== 'private') return false;
     const rep = m.reply_to_message;
-    if (!rep) { if (!t.startsWith('/')) await this.tg.kirim(chat, 'Untuk menjawab pengguna, pilih pesannya lalu Reply (balas).'); return !t.startsWith('/start') && !t.startsWith('/stop'); }
-    const asal = this.one(`SELECT uid FROM sup_msg WHERE tgmid=? AND dir='u'`, rep.message_id);
-    if (!asal) { await this.tg.kirim(chat, 'Pesan itu sudah terhapus (lebih dari ' + SIMPAN_HARI + ' hari) atau bukan chat support.'); return true; }
-    if (/^\/blokir(?:@\w+)?$/i.test(t)) { this.q('UPDATE sup_user SET blocked=1 WHERE id=?', asal.uid); await this.tg.kirim(chat, 'Pengguna ' + asal.uid.slice(0, 8) + ' diblokir. Reply /buka untuk membuka lagi.'); return true; }
-    if (/^\/buka(?:@\w+)?$/i.test(t)) { this.q('UPDATE sup_user SET blocked=0 WHERE id=?', asal.uid); await this.tg.kirim(chat, 'Blokir ' + asal.uid.slice(0, 8) + ' dibuka.'); return true; }
+    if (/^\/(start|stop)\b/i.test(t) && !rep) return false;
+    let asal = null;
+    if (rep) asal = this.one('SELECT uid FROM sup_map WHERE tgmid=?', rep.message_id) || this.one(`SELECT uid FROM sup_msg WHERE tgmid=? AND dir='u'`, rep.message_id);
+    else if (!t.startsWith('/') || /^\/(blokir|buka)\b/i.test(t)) {
+      // tanpa reply: ke pengguna yang terakhir chat (24 jam terakhir)
+      asal = this.one(`SELECT uid FROM sup_msg WHERE dir='u' AND at>? ORDER BY mid DESC LIMIT 1`, this.now() - DAY);
+    }
+    if (!asal) { if (!t.startsWith('/') || rep) await this.tg.kirim(chat, rep ? 'Pesan itu sudah terhapus (lebih dari ' + SIMPAN_HARI + ' hari) atau bukan chat support.' : 'Belum ada chat support dalam 24 jam terakhir.'); return true; }
+    const pu = this.one('SELECT name FROM sup_user WHERE id=?', asal.uid) || {};
+    const label = (pu.name || 'Pengguna') + ' (' + asal.uid.slice(0, 8) + ')';
+    const tandai = async teks => { const r2 = await this.tg.api('sendMessage', { chat_id: chat, text: teks, disable_web_page_preview: true }); const id2 = r2.ok && r2.j.result && r2.j.result.message_id; if (id2) this.q('INSERT OR REPLACE INTO sup_map(tgmid, uid, at) VALUES(?,?,?)', id2, asal.uid, this.now()); };
+    if (/^\/blokir(?:@\w+)?$/i.test(t)) { this.q('UPDATE sup_user SET blocked=1 WHERE id=?', asal.uid); await tandai(label + ' diblokir. Reply /buka di pesan ini untuk membuka lagi.'); return true; }
+    if (/^\/buka(?:@\w+)?$/i.test(t)) { this.q('UPDATE sup_user SET blocked=0 WHERE id=?', asal.uid); await tandai('Blokir ' + label + ' dibuka.'); return true; }
     const jawab = bersih(m.text || m.caption || '', 2000);
     if (!jawab) { await this.tg.kirim(chat, 'Balasan support hanya bisa teks.'); return true; }
     this.q('INSERT INTO sup_msg(uid, dir, text, at, tgmid) VALUES(?,?,?,?,?)', asal.uid, 'a', jawab, this.now(), m.message_id || 0);
     await this.tg.api('setMessageReaction', { chat_id: chat, message_id: m.message_id, reaction: [{ type: 'emoji', emoji: '👍' }] }).catch(() => { });
+    if (!rep) await tandai('✓ Terkirim ke ' + label + '. Kalau ada beberapa pengguna, geser pesan mereka ke kiri (Reply) supaya tidak tertukar.');
     return true;
   }
 
   cron() {
     const batas = this.now() - SIMPAN_HARI * DAY;
     this.q('DELETE FROM sup_msg WHERE at<?', batas);
+    this.q('DELETE FROM sup_map WHERE at<?', batas);
     this.q('DELETE FROM sup_user WHERE blocked=0 AND created<? AND id NOT IN (SELECT DISTINCT uid FROM sup_msg)', batas);
   }
 }

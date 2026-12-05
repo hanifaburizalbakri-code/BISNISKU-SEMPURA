@@ -140,3 +140,19 @@ test('foto bisa diambil lagi oleh pengirimnya', async () => {
   const g = await x.call('/v1/sup/img', { id: ID, k: K, mid: r.id });
   assert.equal(g.img, JPG);
 });
+
+test('admin menjawab tanpa reply -> ke pengguna terakhir; reply ke pesan bot juga jalan', async () => {
+  const x = mk();
+  await x.call('/v1/sup/send', { ...base, text: 'halo' });
+  await x.hook({ chat: { id: +ADMIN, type: 'private' }, message_id: 700, text: 'Halo juga' });
+  let l = await x.call('/v1/sup/list', { id: ID, k: K });
+  assert.equal(l.msgs.at(-1).t, 'Halo juga');
+  const konf = x.sent.at(-1); assert.match(konf.text, /Terkirim ke Molen Hanif/);
+  const konfId = 100 + x.sent.length;
+  await x.hook({ chat: { id: +ADMIN, type: 'private' }, message_id: 701, text: 'lanjut', reply_to_message: { message_id: konfId } });
+  l = await x.call('/v1/sup/list', { id: ID, k: K });
+  assert.equal(l.msgs.at(-1).t, 'lanjut');
+  x.clock.t += 2 * 864e5;
+  await x.hook({ chat: { id: +ADMIN, type: 'private' }, message_id: 702, text: 'telat' });
+  assert.match(x.sent.at(-1).text, /Belum ada chat support/);
+});
