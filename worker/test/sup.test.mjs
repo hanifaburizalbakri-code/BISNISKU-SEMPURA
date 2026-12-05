@@ -80,7 +80,7 @@ test('banjir pesan dibatasi: 20 per jam, 5 foto per hari', async () => {
 test('banjir dari banyak HP palsu: batas global & batas pendaftaran', async () => {
   const x = mk();
   let gagal = '';
-  for (let i = 0; i < 70; i++) { const r = await x.call('/v1/sup/send', { ...base, id: i.toString(16).padStart(32, '0'), text: 'spam' }); if (!r.ok) { gagal = r.code; break } }
+  for (let i = 0; i < 1100; i++) { const r = await x.call('/v1/sup/send', { ...base, id: i.toString(16).padStart(32, '0'), text: 'spam' }); if (!r.ok) { gagal = r.code; break } }
   assert.equal(gagal, 'sibuk');
 });
 

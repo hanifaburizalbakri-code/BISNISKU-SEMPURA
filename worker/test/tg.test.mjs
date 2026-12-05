@@ -16,10 +16,11 @@ function mk(envx = {}) {
   const db = new DatabaseSync(':memory:');
   const sql = (q, ...b) => db.prepare(q).all(...b);
   const sent = [];
-  let blocked = new Set();
+  let blocked = new Set(); const penuh = { n: 0, w: 1 };
   const fetchFn = async (url, o) => {
     const m = url.split('/').pop(), body = JSON.parse(o.body);
     if (m === 'getMe') return new Response(JSON.stringify({ ok: true, result: { username: 'BisniskuLaporanBot' } }));
+    if (m === 'sendMessage' && penuh.n > 0) { penuh.n--; return new Response(JSON.stringify({ ok: false, error_code: 429, parameters: { retry_after: penuh.w } }), { status: 429 }) }
     if (m === 'sendMessage') {
       if (blocked.has(String(body.chat_id))) return new Response(JSON.stringify({ ok: false, description: 'Forbidden: bot was blocked by the user' }), { status: 403 });
       sent.push(body); return new Response(JSON.stringify({ ok: true, result: { message_id: sent.length } }));
@@ -32,7 +33,7 @@ function mk(envx = {}) {
   const tg = new Tg(sql, env, fetchFn, () => clock.t);
   const call = async (path, b, hdr = {}) => (await tgHandle(tg, new Request('https://x' + path, { method: 'POST', body: JSON.stringify(b), headers: hdr }), env)).json();
   const start = (chat, code, nm = 'Pak Bos') => call('/v1/tg/hook', { message: { chat: { id: chat }, from: { first_name: nm }, text: '/start ' + code } }, { 'x-telegram-bot-api-secret-token': hookSecret(TOK) });
-  return { tg, sent, clock, call, start, blocked, db, env };
+  return { tg, sent, clock, call, start, blocked, db, env, penuh };
 }
 const base = { id: ID, k: K, acct: ACCT, name: 'Kopi Senja' };
 
@@ -119,6 +120,28 @@ test('batas spam: kirim tes 10x per hari', async () => {
   assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 't', test: 1 })).code, 'terlalu_sering');
   x.clock.t += 864e5;
   assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-28', text: 't', test: 1 })).ok, true);
+});
+
+test('Telegram padat (429): tunggu singkat lalu coba lagi; kalau lama, lanjut nanti tanpa dobel', async () => {
+  const x = mk();
+  for (const c of [91, 92, 93]) { const l = await x.call('/v1/tg/link', base); await x.start(c, l.code); }
+  x.sent.length = 0;
+  x.penuh.n = 1; x.penuh.w = 1;
+  assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'A', ver: 1 })).sent, 3, 'tunggu 1 dtk lalu berhasil');
+  x.sent.length = 0;
+  const r = await (async () => { await x.call('/v1/tg/send', { ...base, date: '2026-12-28', text: 'B', ver: 1 }); })();
+  // hari berikutnya: penerima ke-2 kena batas lama (30 dtk)
+  x.sent.length = 0;
+  const y = mk();
+  for (const c of [94, 95, 96]) { const l = await y.call('/v1/tg/link', base); await y.start(c, l.code); }
+  y.sent.length = 0;
+  let n = 0; const orig = y.tg.fetch;
+  y.tg.fetch = async (u, o) => { if (u.endsWith('sendMessage') && ++n === 2) return new Response(JSON.stringify({ ok: false, parameters: { retry_after: 30 } }), { status: 429 }); return orig(u, o) };
+  const p1 = await y.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'C', ver: 1 });
+  assert.equal(p1.code, 'sibuk'); assert.equal(y.sent.length, 1);
+  y.tg.fetch = orig;
+  const p2 = await y.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'C', ver: 1 });
+  assert.equal(p2.sent, 3); assert.deepEqual(y.sent.map(m => m.chat_id).sort(), ['94', '95', '96'], 'tiap penerima tepat sekali');
 });
 
 test('belum ada penerima / teks kosong', async () => {

@@ -663,7 +663,10 @@ jobs:
                 try {
                   JSONObject o = new JSONObject(json);
                   getSharedPreferences("bisnisku_tg", MODE_PRIVATE).edit().putString("url", o.optString("url")).putString("auth", o.optJSONObject("auth") == null ? "{}" : o.optJSONObject("auth").toString()).apply();
-                  getSharedPreferences("bisnisku_alarm", MODE_PRIVATE).edit().putBoolean("tg_on", o.optBoolean("on")).putInt("tg_h", o.optInt("h", 21)).putInt("tg_m", o.optInt("m", 0)).putBoolean("tg_mon", false).apply();
+                  android.content.SharedPreferences ap0 = getSharedPreferences("bisnisku_alarm", MODE_PRIVATE);
+                  // jeda acak 0-4 menit per HP supaya ribuan laporan tidak terkirim di detik yang sama (batas Telegram ~30 pesan/detik)
+                  if (!ap0.contains("tg_j")) ap0.edit().putInt("tg_j", new java.util.Random().nextInt(240)).apply();
+                  ap0.edit().putBoolean("tg_on", o.optBoolean("on")).putInt("tg_h", o.optInt("h", 21)).putInt("tg_m", o.optInt("m", 0)).putBoolean("tg_mon", false).apply();
                   alarmPlan(MainActivity.this, "tg"); return true;
                 } catch (Throwable t) { return false; }
               }
@@ -1229,6 +1232,7 @@ jobs:
                 java.util.Calendar t = java.util.Calendar.getInstance();
                 t.set(java.util.Calendar.HOUR_OF_DAY, p.getInt(k + "_h", 18)); t.set(java.util.Calendar.MINUTE, p.getInt(k + "_m", 0)); t.set(java.util.Calendar.SECOND, 0); t.set(java.util.Calendar.MILLISECOND, 0);
                 boolean mon = p.getBoolean(k + "_mon", false);
+                if ("tg".equals(k)) t.add(java.util.Calendar.SECOND, p.getInt("tg_j", 0));
                 if (mon) { t.set(java.util.Calendar.DAY_OF_MONTH, 1); if (t.getTimeInMillis() <= System.currentTimeMillis() + 1000) t.add(java.util.Calendar.MONTH, 1); }
                 else if (t.getTimeInMillis() <= System.currentTimeMillis() + 1000) t.add(java.util.Calendar.DAY_OF_MONTH, 1);
                 alarmAt(c, t.getTimeInMillis(), pi);
@@ -1330,10 +1334,11 @@ jobs:
                   JSONObject r = new JSONObject(sb.length() > 0 ? sb.toString() : "{}");
                   ok = r.optBoolean("ok");
                   if (ok) t.edit().putString("done", today).apply();
-                  else retry = code >= 500 || "gagal_kirim".equals(r.optString("code"));
+                  else retry = code >= 500 || code == 429 || "gagal_kirim".equals(r.optString("code")) || "sibuk".equals(r.optString("code")) || "terlalu_sering".equals(r.optString("code"));
                 } catch (Throwable e) { retry = true; }
                 finally {
-                  if (retry && n < 12) alarmAt(c, System.currentTimeMillis() + 10 * 60 * 1000L, alarmPi(c, "tg", "REP", n + 1));
+                  // coba lagi 2-8 menit kemudian (acak, supaya tidak serentak)
+                  if (retry && n < 15) alarmAt(c, System.currentTimeMillis() + (120 + new java.util.Random().nextInt(360)) * 1000L, alarmPi(c, "tg", "REP", n + 1));
                   if (pr != null) pr.finish();
                 }
               } }).start();

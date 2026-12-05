@@ -123,3 +123,12 @@ test('secret kosong: error rapi tanpa membocorkan apa pun', async () => {
   const r = await handle(new Request('https://x.workers.dev/v1/verify', { method: 'POST', body: JSON.stringify(ok) }), {}, fakeFetch);
   const j = await r.json(); assert.equal(r.status, 500); assert.deepEqual(j, { ok: false, code: 'server_error' });
 });
+
+test('banjir permintaan dari satu IP ditolak (429) sebelum menyentuh Google', async () => {
+  _reset(); google = { body: sub('ACTIVE', 20 * day) }; calls = [];
+  let n = 0; const env2 = { ...env, RL_VERIFY: { limit: async () => ({ success: ++n <= 2 }) } };
+  const go = () => handle(new Request('https://x.workers.dev/v1/verify', { method: 'POST', body: JSON.stringify(ok), headers: { 'cf-connecting-ip': '1.2.3.4' } }), env2, fakeFetch);
+  assert.equal((await go()).status, 200); assert.equal((await go()).status, 200);
+  const r = await go(); assert.equal(r.status, 429); assert.equal((await r.json()).code, 'terlalu_sering');
+  assert.equal(calls.filter(u => u.includes('androidpublisher')).length, 2);
+});

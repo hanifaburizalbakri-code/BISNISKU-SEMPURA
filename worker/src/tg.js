@@ -22,7 +22,7 @@ function menitLokal(now, tz) { const d = new Date(now + tz * 60000); return d.ge
 const jam = (h, m) => String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
 
 export const SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS link(id TEXT PRIMARY KEY, kh TEXT NOT NULL, acct TEXT DEFAULT '', name TEXT DEFAULT '', on_ INTEGER DEFAULT 0, hh INTEGER DEFAULT 21, mm INTEGER DEFAULT 0, tz INTEGER DEFAULT 420, last TEXT DEFAULT '', lastat INTEGER DEFAULT 0, lastver INTEGER DEFAULT 0, msgs TEXT DEFAULT '[]', nday TEXT DEFAULT '', ntest INTEGER DEFAULT 0, nedit INTEGER DEFAULT 0, alerted TEXT DEFAULT '', created INTEGER DEFAULT 0, ok_until INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS link(id TEXT PRIMARY KEY, kh TEXT NOT NULL, acct TEXT DEFAULT '', name TEXT DEFAULT '', on_ INTEGER DEFAULT 0, hh INTEGER DEFAULT 21, mm INTEGER DEFAULT 0, tz INTEGER DEFAULT 420, last TEXT DEFAULT '', lastat INTEGER DEFAULT 0, lastver INTEGER DEFAULT 0, msgs TEXT DEFAULT '[]', pdate TEXT DEFAULT '', pdone TEXT DEFAULT '[]', nday TEXT DEFAULT '', ntest INTEGER DEFAULT 0, nedit INTEGER DEFAULT 0, alerted TEXT DEFAULT '', created INTEGER DEFAULT 0, ok_until INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS chat(id TEXT NOT NULL, chat INTEGER NOT NULL, fname TEXT DEFAULT '', at INTEGER DEFAULT 0, PRIMARY KEY(id, chat))`,
   `CREATE TABLE IF NOT EXISTS kode(code TEXT PRIMARY KEY, id TEXT NOT NULL, exp INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS trial(acct TEXT PRIMARY KEY, first INTEGER NOT NULL)`,
@@ -35,7 +35,7 @@ export class Tg {
     for (const s of SCHEMA) this.q(s);
     // tabel lama di server: tambahkan kolom baru tanpa menghapus data
     const ada = new Set(this.q('PRAGMA table_info(link)').map(c => c.name));
-    for (const [c, def] of [['lastver', 'INTEGER DEFAULT 0'], ['msgs', "TEXT DEFAULT '[]'"], ['nday', "TEXT DEFAULT ''"], ['ntest', 'INTEGER DEFAULT 0'], ['nedit', 'INTEGER DEFAULT 0']])
+    for (const [c, def] of [['lastver', 'INTEGER DEFAULT 0'], ['msgs', "TEXT DEFAULT '[]'"], ['nday', "TEXT DEFAULT ''"], ['pdate', "TEXT DEFAULT ''"], ['pdone', "TEXT DEFAULT '[]'"], ['ntest', 'INTEGER DEFAULT 0'], ['nedit', 'INTEGER DEFAULT 0']])
       if (!ada.has(c)) this.q('ALTER TABLE link ADD COLUMN ' + c + ' ' + def);
     this.sup = new Sup(this);
   }
@@ -44,14 +44,20 @@ export class Tg {
   async api(method, body) {
     const tok = this.env.TELEGRAM_BOT_TOKEN;
     if (!tok) throw Object.assign(new Error('bot belum siap'), { code: 'bot_belum_siap' });
-    const r = await this.fetch('https://api.telegram.org/bot' + tok + '/' + method, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await this.fetch('https://api.telegram.org/bot' + tok + '/' + method, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body, (k, v) => k === '__ulang' ? undefined : v) });
     let j = {}; try { j = await r.json(); } catch (e) { }
-    return { ok: r.ok && j.ok !== false, status: r.status, j };
+    // Telegram membatasi ~30 pesan/detik untuk semua bot: kalau disuruh tunggu sebentar (<=2 dtk) tunggu lalu coba sekali lagi
+    if (r.status === 429 && !body.__ulang) {
+      const w = +(j.parameters && j.parameters.retry_after) || 1;
+      if (w <= 2) { await new Promise(res => setTimeout(res, w * 1000 + 50)); return this.api(method, { ...body, __ulang: 1 }); }
+    }
+    return { ok: r.ok && j.ok !== false, status: r.status, j, sibuk: r.status === 429 };
   }
   async kirim(chat, text) {
     const r = await this.api('sendMessage', { chat_id: chat, text, disable_web_page_preview: true });
     // diblokir / chat hilang: hapus penerima itu
     if (!r.ok && (r.status === 403 || (r.status === 400 && /chat not found/i.test(r.j.description || '')))) this.q('DELETE FROM chat WHERE chat=?', chat);
+    this.sibuk = !!r.sibuk;
     return r.ok ? ((r.j.result && r.j.result.message_id) || true) : false;
   }
   async botName() {
@@ -92,8 +98,8 @@ export class Tg {
     let row = this.one('SELECT * FROM link WHERE id=?', id);
     if (!row) {
       if (!buat) return { err: 'belum_terdaftar' };
-      // banjir pendaftaran palsu: maks 200 sambungan baru per jam
-      if ((this.one('SELECT COUNT(*) AS n FROM link WHERE created>?', this.now() - 3600e3).n || 0) >= 200) return { err: 'sibuk' };
+      // banjir pendaftaran palsu: maks 5000 sambungan baru per jam
+      if ((this.one('SELECT COUNT(*) AS n FROM link WHERE created>?', this.now() - 3600e3).n || 0) >= 5000) return { err: 'sibuk' };
       this.q('INSERT INTO link(id, kh, acct, name, created) VALUES(?,?,?,?,?)', id, kh, String(b.acct || '').slice(0, 64), String(b.name || '').slice(0, 40), this.now());
       row = this.one('SELECT * FROM link WHERE id=?', id);
     } else if (row.kh !== kh) return { err: 'kunci_salah' };
@@ -167,11 +173,20 @@ export class Tg {
     }
     const cs = this.chats(row.id);
     if (!cs.length) return { ok: false, code: 'belum_ada_penerima' };
-    const ms = [];
-    for (const c of cs) { const mid = await this.kirim(c.c, test ? 'Tes kirim laporan\n\n' + text : text); if (mid) ms.push([c.c, mid]); }
+    // laporan yang sempat terkirim sebagian (Telegram sedang padat) -> lanjutkan hanya ke penerima yang belum
+    let ms = [];
+    if (!test && row.pdate === date) { try { ms = JSON.parse(row.pdone || '[]'); } catch (e) { ms = []; } }
+    const sudah = new Set(ms.map(x => String(x[0])));
+    let padat = false;
+    for (const c of cs) {
+      if (sudah.has(String(c.c))) continue;
+      const mid = await this.kirim(c.c, test ? 'Tes kirim laporan\n\n' + text : text);
+      if (mid) ms.push([c.c, mid]); else if (this.sibuk) { padat = true; break; }
+    }
+    if (test) { this.q('UPDATE link SET ntest=ntest+1 WHERE id=?', row.id); return ms.length ? { ok: true, sent: ms.length } : { ok: false, code: padat ? 'sibuk' : 'gagal_kirim' }; }
+    if (padat) { this.q('UPDATE link SET pdate=?, pdone=? WHERE id=?', date, JSON.stringify(ms), row.id); return { ok: false, code: 'sibuk', sent: ms.length }; }
     if (!ms.length) return { ok: false, code: 'gagal_kirim' };
-    if (!test) this.q('UPDATE link SET last=?, lastat=?, lastver=?, msgs=? WHERE id=?', date, this.now(), ver, JSON.stringify(ms), row.id);
-    else this.q('UPDATE link SET ntest=ntest+1 WHERE id=?', row.id);
+    this.q("UPDATE link SET last=?, lastat=?, lastver=?, msgs=?, pdate='', pdone='[]' WHERE id=?", date, this.now(), ver, JSON.stringify(ms), row.id);
     return { ok: true, sent: ms.length };
   }
 

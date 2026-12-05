@@ -10,8 +10,8 @@ const MAX_TEKS = 1000;
 const MAX_FOTO = 1024 * 1024;          // 1 MB setelah dikompres di HP
 const BATAS_PESAN_JAM = 20;            // per pengguna
 const BATAS_FOTO_HARI = 5;             // per pengguna
-const BATAS_GLOBAL_JAM = 300;          // semua pengguna -> Telegram admin tidak kebanjiran
-const BATAS_DAFTAR_JAM = 60;           // pengguna baru per jam
+const BATAS_GLOBAL_JAM = 1500;         // semua pengguna -> Telegram admin tidak kebanjiran
+const BATAS_DAFTAR_JAM = 1000;          // pengguna baru per jam
 
 export const SUP_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sup_user(id TEXT PRIMARY KEY, kh TEXT NOT NULL, name TEXT DEFAULT '', info TEXT DEFAULT '', blocked INTEGER DEFAULT 0, created INTEGER DEFAULT 0, seen INTEGER DEFAULT 0)`,

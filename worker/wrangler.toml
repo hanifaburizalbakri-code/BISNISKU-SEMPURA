@@ -21,3 +21,22 @@ new_sqlite_classes = ["TgHub"]
 
 [triggers]
 crons = ["*/5 * * * *"]
+
+# Batas permintaan per IP per menit (gratis, bawaan Cloudflare). Dibuat longgar karena banyak HP di Indonesia berbagi satu IP operator. Webhook Telegram tidak dibatasi.
+[[unsafe.bindings]]
+name = "RL_VERIFY"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 150, period = 60 }
+
+[[unsafe.bindings]]
+name = "RL_TG"
+type = "ratelimit"
+namespace_id = "1002"
+simple = { limit = 400, period = 60 }
+
+[[unsafe.bindings]]
+name = "RL_SUP"
+type = "ratelimit"
+namespace_id = "1003"
+simple = { limit = 150, period = 60 }

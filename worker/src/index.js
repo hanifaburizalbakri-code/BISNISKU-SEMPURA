@@ -141,10 +141,19 @@ export class TgHub {
 }
 const tgStub = env => env.TG.get(env.TG.idFromName('utama'));
 
+// batas permintaan per alamat IP (Cloudflare Rate Limiting): cegah orang membanjiri server / menghabiskan kuota Google
+const BATAS = { '/v1/verify': 'RL_VERIFY', '/v1/tg/': 'RL_TG', '/v1/sup/': 'RL_SUP' };
+async function kebanyakan(req, env, path) {
+  const k = Object.keys(BATAS).find(p => path.startsWith(p)); const rl = k && env[BATAS[k]];
+  if (!rl || typeof rl.limit !== 'function') return false;
+  try { const ip = req.headers.get('cf-connecting-ip') || 'x'; const r = await rl.limit({ key: ip }); return !r.success; } catch (e) { return false; }
+}
+
 export async function handle(req, env, fetchFn = fetch) {
   const url = new URL(req.url);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   try {
+    if (req.method === 'POST' && url.pathname !== '/v1/tg/hook' && await kebanyakan(req, env, url.pathname)) return json({ ok: false, code: 'terlalu_sering' }, 429);
     if ((url.pathname.startsWith('/v1/tg/') || url.pathname.startsWith('/v1/sup/')) && req.method === 'POST') {
       if (+(req.headers.get('content-length') || 0) > 1600000) return json({ ok: false, code: 'terlalu_besar' }, 413);
       if (!env.TG) return json({ ok: false, code: 'bot_belum_siap' }, 503);
