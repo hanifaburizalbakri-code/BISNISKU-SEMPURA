@@ -671,6 +671,9 @@ jobs:
               public void tgMsg(String date, String text, String ver) {
                 getSharedPreferences("bisnisku_tg", MODE_PRIVATE).edit().putString("d", date).putString("tx", text).putString("ver", ver).apply();
               }
+              /* catatan uji (dibaca tes emulator lewat logcat): waktu siap & error JavaScript */
+              @JavascriptInterface
+              public void ujiLog(String s) { if (s != null) android.util.Log.i("BisniskuUji", s.length() > 500 ? s.substring(0, 500) : s); }
               @JavascriptInterface
               public String tgDone() { return getSharedPreferences("bisnisku_tg", MODE_PRIVATE).getString("done", ""); }
               /* penyimpanan data langsung ke file (tidak menunggu WebView), tulis ke .tmp lalu ganti nama supaya tidak pernah setengah jadi */
@@ -1544,7 +1547,17 @@ jobs:
   emulator:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        hp:
+          - { nama: "Android 9 (HP lama)", api: 28, ram: 2048, gambar: layar-a9 }
+          - { nama: "Android 11 RAM 1,5 GB (HP kentang)", api: 30, ram: 1536, gambar: layar-a11-ram-kecil }
+          - { nama: "Android 13", api: 33, ram: 3072, gambar: layar-a13 }
+          - { nama: "Android 14", api: 34, ram: 4096, gambar: layar-a14 }
+          - { nama: "Android 15", api: 35, ram: 4096, gambar: layar-a15 }
+    name: "Uji HP: ${{ matrix.hp.nama }}"
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -1555,37 +1568,46 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Tes buka aplikasi di emulator Android
+      - name: Pasang & buka Bisnisku
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.hp.api }}
           target: google_apis
           arch: x86_64
+          ram-size: ${{ matrix.hp.ram }}M
+          cores: 2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
+            mkdir -p out/h
             adb install -r out/Bisnisku.apk
+            adb shell dumpsys package com.google.android.webview | grep -m1 versionName | sed 's/^ */WebView: /' | tee out/h/webview.txt || true
             adb logcat -c
-            adb shell monkey -p com.bisnisku.sempura -c android.intent.category.LAUNCHER 1
-            sleep 30
-            adb exec-out screencap -p > out/layar-1.png
-            sleep 5
-            adb exec-out screencap -p > out/layar-2.png
-            adb logcat -d > out/logcat.txt
-            adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml out/ui.xml || true
-            if grep -A2 "FATAL EXCEPTION" out/logcat.txt | grep -q "Process: com.bisnisku.sempura"; then echo "APLIKASI CRASH"; grep -A30 "FATAL EXCEPTION" out/logcat.txt; exit 1; fi
-            if grep -q "bukan versi asli" out/ui.xml; then echo "CEK KEASLIAN SALAH MENOLAK APK ASLI"; exit 1; fi
-            echo "---- log aplikasi ----"; grep -iE "bisnisku|AndroidRuntime|ActivityTaskManager|ActivityManager: (Killing|Process)|chromium.*(Error|Uncaught)|Capacitor" out/logcat.txt | tail -80 || true
-            echo "---- teks di layar ----"; grep -o 'text="[^"]\{2,\}"' out/ui.xml | head -40 || true
-            adb shell ps -A | grep -qi bisnisku || (echo "Aplikasi tidak terlihat jalan, buka sekali lagi"; adb logcat -c; adb shell monkey -p com.bisnisku.sempura -c android.intent.category.LAUNCHER 1; sleep 25; adb logcat -d > out/logcat2.txt; grep -A2 "FATAL EXCEPTION" out/logcat2.txt | grep -q "Process: com.bisnisku.sempura" && exit 1; true)
+            adb shell am start -W -n com.bisnisku.sempura/.MainActivity | tee out/h/start.txt
+            sleep 25
+            adb exec-out screencap -p > out/h/1-awal.png
+            adb shell input swipe 900 1200 150 1200 300; sleep 2
+            adb exec-out screencap -p > out/h/2-geser.png
+            adb shell input swipe 900 1200 150 1200 300; sleep 2
+            adb exec-out screencap -p > out/h/3-geser.png
+            adb shell input keyevent KEYCODE_BACK; sleep 2
+            adb shell am start -n com.bisnisku.sempura/.MainActivity; sleep 6
+            adb exec-out screencap -p > out/h/4-buka-lagi.png
+            adb logcat -d > out/h/logcat.txt
+            adb shell dumpsys meminfo com.bisnisku.sempura | grep -E "TOTAL( PSS)?:" | head -2 | tee out/h/memori.txt || true
+            adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml out/h/ui.xml || true
+            echo "==== ringkasan ===="
+            grep -E "TotalTime|WaitTime" out/h/start.txt || true
+            grep "BisniskuUji" out/h/logcat.txt | tail -5 || true
+            if grep -A2 "FATAL EXCEPTION" out/h/logcat.txt | grep -q "Process: com.bisnisku.sempura"; then echo "APLIKASI CRASH"; grep -A30 "FATAL EXCEPTION" out/h/logcat.txt; exit 1; fi
+            if grep "BisniskuUji" out/h/logcat.txt | grep -E "JSERR" ; then echo "ADA ERROR JAVASCRIPT DI HP INI"; exit 1; fi
+            if grep -q "bukan versi asli" out/h/ui.xml; then echo "CEK KEASLIAN SALAH MENOLAK APK ASLI"; exit 1; fi
+            grep -q "BisniskuUji.*SIAP" out/h/logcat.txt || { echo "TAMPILAN TIDAK SELESAI DIMUAT"; exit 1; }
             adb shell ps -A | grep -i bisnisku || (echo "APLIKASI TIDAK JALAN"; exit 1)
             echo "Aplikasi jalan normal"
-      - name: Simpan hasil tes emulator
+      - name: Simpan hasil
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Hasil-Tes-Emulator
-          path: |
-            out/*.png
-            out/logcat.txt
-            out/ui.xml
+          name: ${{ matrix.hp.gambar }}
+          path: out/h

@@ -5,6 +5,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; connect-src 'self' data: blob: https://www.googleapis.com https://bisnisku-billing.bisnisku-support.workers.dev https://open.er-api.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bisnisku</title>
+<script>/* catatan uji HP: error JavaScript & waktu siap dikirim ke log Android (tidak dikirim ke internet) */
+(function(){function L(x){try{if(window.BisnisAndroid&&BisnisAndroid.ujiLog)BisnisAndroid.ujiLog(x)}catch(e){}}
+window.addEventListener('error',function(e){L('JSERR '+(e.message||'')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||0))});
+window.addEventListener('unhandledrejection',function(e){var r=e&&e.reason;L('JSWARN promise '+String(r&&r.message||r).slice(0,200))});
+window.addEventListener('load',function(){setTimeout(function(){var m=(navigator.userAgent.match(/Chrome\/(\d+)/)||[])[1];L('SIAP '+Math.round(performance.now())+'ms webview='+m+' layar='+innerWidth+'x'+innerHeight+' css-color-mix='+(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red 50%, blue)')))},300)})})();</script>
 <script>
 /* Penyimpanan tahan aplikasi ditutup paksa. localStorage WebView menulis ke memori HP dengan jeda (bisa beberapa menit);
    kalau aplikasi dimatikan saat update APK / dibersihkan sistem, perubahan terakhir bisa hilang. Karena itu setiap data
