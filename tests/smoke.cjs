@@ -58,8 +58,9 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   await p.click('#calto [data-ct="ops"]'); await p.click('#calto [data-cgo]'); ok(await p.evaluate(() => db.days[todayK()].ops === 36 && !document.getElementById('calc').hidden && /masuk ke/.test(document.getElementById('calto').innerText) && document.getElementById('cale').textContent === '0'), 'hasil kalkulator masuk ke operasional, kalkulator tetap terbuka untuk hitungan berikutnya'); await p.evaluate(() => { document.getElementById('calc').hidden = true; calOpen() });
   await p.click('[data-m="k"]'); await p.fill('#calp', '10000'); await p.evaluate(() => calKem());
   ok(await p.evaluate(() => /Kembalian/.test(document.getElementById('calkr').innerText)), 'hitung kembalian'); await p.click('#calx');
-  step = 'aset'; await p.evaluate(() => { tab(2) }); await p.fill('#asn', 'Etalase'); await p.fill('#asv', '750000'); await p.click('#assv');
-  ok(await p.evaluate(() => db.aset.length === 1 && db.mv[todayK().slice(0, 7)].aset === 750000), 'aset tersimpan dan masuk tabel bulanan');
+  step = 'bulanan'; await p.evaluate(() => { tab(2) });
+  ok(await p.evaluate(() => !document.getElementById('asl') && !document.getElementById('mnl') && !document.getElementById('ptarM') && !db.cols.some(c => c.id === 'aset') && !/Penambahan aset/.test(document.getElementById('ds').innerText)), 'Bulanan: tanpa kolom aset, keterangan per bulan, dan kartu target');
+  ok(await p.evaluate(() => { const k = todayK().slice(0, 7), a = stat(k).net; db.mv[k] = db.mv[k] || {}; db.mv[k].aset = 750000; const b = stat(k).net; delete db.mv[k].aset; return a === b }), 'pembelian aset lama tidak memotong net profit bulanan');
   step = 'mata uang'; await p.evaluate(() => { CUR.r = { base: 'IDR', rates: { USD: 0.0001 }, t: Date.now() }; curSet(null, 'USD'); tab(0) });
   ok(await p.evaluate(() => /\$/.test(document.getElementById('dhero').innerText)), 'dasbor tampil dalam USD');
   await p.evaluate(() => curSet(null, 'IDR'));

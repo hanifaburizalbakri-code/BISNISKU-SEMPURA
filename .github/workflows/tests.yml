@@ -41,3 +41,4 @@ jobs:
           node tests/jelajah.cjs
           node tests/bahasa.cjs
           node tests/panduan.cjs
+          node tests/perbaikan.cjs

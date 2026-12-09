@@ -45,7 +45,8 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   await p.click('#kgo'); await p.waitForTimeout(200);
   let s2 = await bar();
   ok(/Rp0/.test(s2.ord) && /20\.000/.test(s2.day) && s2.h === s0.h, 'Jadikan omset: pesanan kembali Rp0, hari ini tetap Rp20.000, bar tidak berubah tinggi');
-  ok(await p.evaluate(() => { const k = todayK(); return db.kords[k].length === 1 && db.kords[k][0].tot === 20000 && db.kords[k][0].m === 'manual' }), 'pesanan tersimpan di riwayat (manual)');
+  ok(await p.evaluate(() => { const k = todayK(), A = db.kords[k].filter(o => o.st !== 'gagal'); return A.length === 1 && A[0].tot === 20000 && A[0].m === 'manual' }), 'pesanan tersimpan di riwayat (manual)');
+  ok(await p.evaluate(() => { const k = todayK(), G = db.kords[k].filter(o => o.st === 'gagal'); return G.length === 1 && G[0].m === 'batal' }), 'ketukan yang dibatalkan ikut tercatat sebagai GAGAL di riwayat nota');
   ok(await p.evaluate(() => { const k = todayK(), c = dcols().filter(c => c.id === 'omset')[0] || dcols().filter(c => c.type === 'in')[0]; return db.days[k][c.id] === 20000 }), 'omset hari ini = Rp20.000');
 
   console.log('— undo ikut mengurangi pesanan');
