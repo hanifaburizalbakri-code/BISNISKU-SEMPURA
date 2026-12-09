@@ -1,6 +1,7 @@
 // Laporan Telegram otomatis Bisnisku.
-// Satu bot resmi. Aplikasi (HP kasir) mengirim teks laporan ke sini pada jam yang diatur pemilik,
-// server meneruskan ke maksimal 3 penerima. Isi laporan TIDAK disimpan, hanya diteruskan.
+// Satu bot resmi. Aplikasi (HP kasir) mengirim laporan (teks atau gambar struk) ke sini pada jam yang diatur pemilik,
+// server meneruskan ke maksimal 3 penerima. Isi laporan TIDAK disimpan, hanya diteruskan; untuk gambar struk yang disimpan
+// hanya kode file Telegram (file_id) supaya tombol "rincian belanja" bisa menukar gambar tanpa menyimpan gambarnya di sini.
 // Yang disimpan: id sambungan, hash kunci HP, nama usaha, jam kirim, chat id penerima, tanggal terakhir terkirim.
 import { p256 } from '@noble/curves/p256';
 import { sha256 } from '@noble/hashes/sha256';
@@ -16,6 +17,22 @@ const TRIAL_HARI = 7;
 
 export const hx = s => bytesToHex(sha256(te.encode(s)));
 export const hookSecret = tok => hx('bisnisku-tg-hook:' + tok).slice(0, 48);
+// HTML Telegram yang diizinkan dari aplikasi: <b>, <i>, <blockquote> (boleh "expandable") + entitas &amp; &lt; &gt; &quot; &#39;
+export function htmlAman(t) {
+  const sisa = String(t).replace(/<\/?(?:b|i)>|<blockquote(?: expandable)?>|<\/blockquote>/g, '').replace(/&(?:amp|lt|gt|quot|#39);/g, '');
+  if (/[<>]/.test(sisa) || /&/.test(sisa)) return false;
+  const st = []; for (const m of String(t).matchAll(/<(\/?)(b|i|blockquote)\b[^>]*>/g)) { if (!m[1]) st.push(m[2]); else if (st.pop() !== m[2]) return false; }
+  return st.length === 0;
+}
+// gambar laporan: hanya PNG asli (tanda awal file), maks 900 KB
+export function pngValid(b64) {
+  if (typeof b64 !== 'string' || b64.length > 1240000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return null;
+  let s; try { s = atob(b64); } catch (e) { return null; }
+  if (s.length < 100 || s.length > 900 * 1024) return null;
+  const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  const sig = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]; for (let i = 0; i < 8; i++) if (u[i] !== sig[i]) return null;
+  return u;
+}
 
 function tglLokal(now, tz) { return new Date(now + tz * 60000).toISOString().slice(0, 10); }
 function menitLokal(now, tz) { const d = new Date(now + tz * 60000); return d.getUTCHours() * 60 + d.getUTCMinutes(); }
@@ -30,14 +47,15 @@ export const SCHEMA = [
 
 export class Tg {
   // sql(query, ...binds) -> array of rows
-  constructor(sql, env, fetchFn, now = () => Date.now()) {
-    this.q = sql; this.env = env; this.fetch = fetchFn; this.now = now;
+  // opsi: sup=false -> tanpa chat support (Durable Object laporan); link=false -> tanpa tabel laporan (Durable Object support)
+  constructor(sql, env, fetchFn, now = () => Date.now(), opsi = {}) {
+    this.q = sql; this.env = env; this.fetch = fetchFn; this.now = now || (() => Date.now()); this.opsi = { sup: true, link: true, ...opsi };
     for (const s of SCHEMA) this.q(s);
     // tabel lama di server: tambahkan kolom baru tanpa menghapus data
     const ada = new Set(this.q('PRAGMA table_info(link)').map(c => c.name));
-    for (const [c, def] of [['lastver', 'INTEGER DEFAULT 0'], ['msgs', "TEXT DEFAULT '[]'"], ['nday', "TEXT DEFAULT ''"], ['pdate', "TEXT DEFAULT ''"], ['pdone', "TEXT DEFAULT '[]'"], ['ntest', 'INTEGER DEFAULT 0'], ['nedit', 'INTEGER DEFAULT 0']])
+    for (const [c, def] of [['lastver', 'INTEGER DEFAULT 0'], ['msgs', "TEXT DEFAULT '[]'"], ['nday', "TEXT DEFAULT ''"], ['pdate', "TEXT DEFAULT ''"], ['pdone', "TEXT DEFAULT '[]'"], ['ntest', 'INTEGER DEFAULT 0'], ['nedit', 'INTEGER DEFAULT 0'], ['nnote', 'INTEGER DEFAULT 0'], ['fmt', "TEXT DEFAULT 'txt'"], ['f1', "TEXT DEFAULT ''"], ['f2', "TEXT DEFAULT ''"], ['sub', 'INTEGER DEFAULT 0'], ['det', 'INTEGER DEFAULT 1']])
       if (!ada.has(c)) this.q('ALTER TABLE link ADD COLUMN ' + c + ' ' + def);
-    this.sup = new Sup(this);
+    this.sup = this.opsi.sup ? new Sup(this) : null;
   }
   one(q, ...b) { return this.q(q, ...b)[0] || null; }
 
@@ -53,13 +71,36 @@ export class Tg {
     }
     return { ok: r.ok && j.ok !== false, status: r.status, j, sibuk: r.status === 429 };
   }
-  async kirim(chat, text) {
-    const r = await this.api('sendMessage', { chat_id: chat, text, disable_web_page_preview: true });
+  async kirim(chat, text, html, markup) {
+    const body = { chat_id: chat, text, disable_web_page_preview: true };
+    if (html) body.parse_mode = 'HTML';
+    if (markup) body.reply_markup = markup;
+    const r = await this.api('sendMessage', body);
     // diblokir / chat hilang: hapus penerima itu
     if (!r.ok && (r.status === 403 || (r.status === 400 && /chat not found/i.test(r.j.description || '')))) this.q('DELETE FROM chat WHERE chat=?', chat);
     this.sibuk = !!r.sibuk;
     return r.ok ? ((r.j.result && r.j.result.message_id) || true) : false;
   }
+  // kirim / ganti gambar (multipart). foto = bytes PNG atau file_id (string)
+  async media(method, fields, foto) {
+    const tok = this.env.TELEGRAM_BOT_TOKEN;
+    if (!tok) throw Object.assign(new Error('bot belum siap'), { code: 'bot_belum_siap' });
+    if (typeof foto === 'string') {
+      const body = { ...fields };
+      if (method === 'sendPhoto') body.photo = foto;
+      else body.media = { type: 'photo', media: foto, caption: fields.caption || '' };
+      if (method !== 'sendPhoto') delete body.caption;
+      return this.api(method, body);
+    }
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(fields)) if (v != null && k !== 'caption' || (k === 'caption' && method === 'sendPhoto')) fd.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+    if (method === 'sendPhoto') fd.append('photo', new Blob([foto], { type: 'image/png' }), 'laporan.png');
+    else { fd.append('media', JSON.stringify({ type: 'photo', media: 'attach://f', caption: fields.caption || '' })); fd.append('f', new Blob([foto], { type: 'image/png' }), 'laporan.png'); }
+    const r = await this.fetch('https://api.telegram.org/bot' + tok + '/' + method, { method: 'POST', body: fd });
+    let j = {}; try { j = await r.json(); } catch (e) { }
+    return { ok: r.ok && j.ok !== false, status: r.status, j, sibuk: r.status === 429 };
+  }
+  static fid(j) { const ph = j && j.result && j.result.photo; return Array.isArray(ph) && ph.length ? ph[ph.length - 1].file_id : ''; }
   async botName() {
     if (this.env.TG_BOT) return this.env.TG_BOT;
     if (this._bn) return this._bn;
@@ -76,7 +117,7 @@ export class Tg {
     if (b.ent && b.sig && pub) {
       try {
         const e = JSON.parse(b.ent);
-        if (e.p === 'max' && e.e > now && (!acct || e.a === acct) && p256.verify(String(b.sig), sha256(te.encode(String(b.ent))), pub)) {
+        if (e.p === 'max' && e.e > now && (!acct || e.a === acct) && [].concat(pub).some(pk => { try { return p256.verify(String(b.sig), sha256(te.encode(String(b.ent))), pk); } catch (x) { return false; } })) {
           if (row) this.q('UPDATE link SET ok_until=? WHERE id=?', e.e, row.id);
           return true;
         }
@@ -108,6 +149,22 @@ export class Tg {
     } else if (row.kh !== kh) return { err: 'kunci_salah' };
     return { row };
   }
+  // /stop atau bot diblokir: hapus penerima dari semua sambungan di sini
+  lepas(chat) { if (!/^-?\d{1,20}$/.test(chat)) return 0; const n = (this.one('SELECT COUNT(*) AS n FROM chat WHERE chat=?', chat) || {}).n || 0; if (n) this.q('DELETE FROM chat WHERE chat=?', chat); return n; }
+  // pindah sambungan lama dari Durable Object "utama" ke shard-nya
+  ambil(id) {
+    if (!/^[0-9a-f]{32}$/.test(id)) return {};
+    const row = this.one('SELECT * FROM link WHERE id=?', id); if (!row) return {};
+    const chats = this.q('SELECT * FROM chat WHERE id=?', id);
+    this.q('DELETE FROM chat WHERE id=?', id); this.q('DELETE FROM link WHERE id=?', id);
+    return { row, chats };
+  }
+  taruh(x) {
+    const r = x.row; if (!r || !/^[0-9a-f]{32}$/.test(r.id) || this.one('SELECT id FROM link WHERE id=?', r.id)) return;
+    const kol = new Set(this.q('PRAGMA table_info(link)').map(c => c.name)), ks = Object.keys(r).filter(k => kol.has(k));
+    this.q('INSERT INTO link(' + ks.join(',') + ') VALUES(' + ks.map(() => '?').join(',') + ')', ...ks.map(k => r[k]));
+    for (const c of x.chats || []) this.q('INSERT OR IGNORE INTO chat(id, chat, fname, at) VALUES(?,?,?,?)', c.id, c.chat, c.fname || '', c.at || 0);
+  }
   chats(id) { return this.q('SELECT chat, fname, at FROM chat WHERE id=? ORDER BY at', id).map(c => ({ c: String(c.chat), n: c.fname, at: c.at })); }
 
   async link(b, pub) {
@@ -119,7 +176,7 @@ export class Tg {
     this.q('DELETE FROM kode WHERE exp<?', now);
     if ((this.one('SELECT COUNT(*) AS n FROM kode WHERE id=?', row.id).n || 0) >= 10) return { ok: false, code: 'terlalu_sering' };
     const r = crypto.getRandomValues(new Uint8Array(12));
-    const code = bytesToHex(r);
+    const code = row.id[0] + bytesToHex(r).slice(1);
     this.q('INSERT INTO kode(code, id, exp) VALUES(?,?,?)', code, row.id, now + KODE_MENIT * 60000);
     const bot = await this.botName();
     return { ok: true, code, bot, url: 'https://t.me/' + bot + '?start=' + code, exp: now + KODE_MENIT * 60000 };
@@ -154,25 +211,52 @@ export class Tg {
     if (!/^\d{4}-\d\d-\d\d$/.test(date)) return { ok: false, code: 'format_salah' };
     let text = String(b.text || '').trim();
     if (!text) return { ok: false, code: 'kosong' };
-    if (text.length > 3500) text = text.slice(0, 3500) + '…';
+    // teks HTML hanya boleh tag tebal/miring/kutipan; selain itu dikirim sebagai teks biasa
+    let html = !!b.html && htmlAman(text);
+    if (!html && b.html) text = text.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+    if (text.length > 3500) { text = text.slice(0, 3500) + '…'; if (html && !htmlAman(text)) { html = false; text = text.replace(/<[^>]*>/g, ''); } }
     const ver = Math.max(0, Math.floor(+b.ver || 0));
+    // gambar struk: PNG asli, maks 900 KB per gambar; img2 = versi tanpa rincian belanja
+    const fmt = b.fmt === 'img' ? 'img' : 'txt';
+    let img = null, img2 = null;
+    if (fmt === 'img') { img = pngValid(b.img); if (!img) return { ok: false, code: 'gambar_tidak_valid' }; if (b.img2) { img2 = pngValid(b.img2); if (!img2) return { ok: false, code: 'gambar_tidak_valid' }; } }
+    const sub = !!(fmt === 'img' ? img2 : b.sub), det = b.det == null ? true : !!+b.det;
     // batas harian supaya bot tidak dipakai untuk spam: tes 10x, pembaruan pesan 30x per hari
     const hari = new Date(this.now()).toISOString().slice(0, 10);
-    if (row.nday !== hari) { this.q('UPDATE link SET nday=?, ntest=0, nedit=0 WHERE id=?', hari, row.id); row.ntest = 0; row.nedit = 0; }
+    if (row.nday !== hari) { this.q('UPDATE link SET nday=?, ntest=0, nedit=0, nnote=0 WHERE id=?', hari, row.id); row.ntest = 0; row.nedit = 0; row.nnote = 0; }
     if (test && row.ntest >= 10) return { ok: false, code: 'terlalu_sering' };
     if (!test && row.last === date && ver > row.lastver && row.nedit >= 30) return { ok: true, dup: true, sent: 0 };
+    const d0 = new Date(this.now() + row.tz * 60000), jm = jam(d0.getUTCHours(), d0.getUTCMinutes());
+    const cap = (pre) => (pre || '') + 'Laporan ' + (row.name || 'Bisnisku') + ' · ' + date;
+    const tombol = (lihat) => sub ? { inline_keyboard: [[{ text: lihat ? 'Sembunyikan rincian belanja' : 'Tampilkan rincian belanja', callback_data: 'rb:' + row.id + ':' + (lihat ? 0 : 1) }]] } : undefined;
     // laporan hari ini sudah terkirim: kalau datanya lebih baru (mis. HP kasir baru menyimpan), pesan yang sama diperbarui, ditandai jamnya
     if (!test && row.last === date) {
       if (!(ver > row.lastver)) return { ok: true, dup: true, sent: 0 };
       let ms = []; try { ms = JSON.parse(row.msgs || '[]'); } catch (e) { }
-      const d = new Date(this.now() + row.tz * 60000), jm = jam(d.getUTCHours(), d.getUTCMinutes());
       let n = 0;
-      for (const [c, mid] of ms) {
-        const r = await this.api('editMessageText', { chat_id: c, message_id: mid, text: text + '\n\nDiperbarui ' + jm, disable_web_page_preview: true });
-        if (r.ok || /not modified/i.test((r.j && r.j.description) || '')) n++;
+      if (fmt === 'img' && row.fmt === 'img') {
+        const ids = { f1: '', f2: '' };
+        for (const [c, mid] of ms) {
+          const tampil = det || !sub;
+          const r = await this.gambarEdit(c, mid, ids, img, img2, tampil, cap('') + '\nDiperbarui ' + jm, tombol(tampil));
+          if (r) n++;
+        }
+        this.q('UPDATE link SET lastver=?, nedit=nedit+1, f1=?, f2=?, sub=?, det=? WHERE id=?', ver, ids.f1 || row.f1, ids.f2 || '', sub ? 1 : 0, det ? 1 : 0, row.id);
+        return { ok: true, edited: n, sent: 0 };
       }
-      this.q('UPDATE link SET lastver=?, nedit=nedit+1 WHERE id=?', ver, row.id);
-      return { ok: true, edited: n, sent: 0 };
+      if (fmt === 'txt' && row.fmt !== 'img') {
+        for (const [c, mid] of ms) {
+          const body = { chat_id: c, message_id: mid, text: text + (html ? '\n\n<i>Diperbarui ' + jm + '</i>' : '\n\nDiperbarui ' + jm), disable_web_page_preview: true };
+          if (html) body.parse_mode = 'HTML';
+          const r = await this.api('editMessageText', body);
+          if (r.ok || /not modified/i.test((r.j && r.j.description) || '')) n++;
+        }
+        this.q('UPDATE link SET lastver=?, nedit=nedit+1 WHERE id=?', ver, row.id);
+        return { ok: true, edited: n, sent: 0 };
+      }
+      // bentuk laporan diganti (teks <-> gambar) di hari yang sama: pesan lama dihapus, dikirim ulang dalam bentuk baru
+      for (const [c, mid] of ms) { try { await this.api('deleteMessage', { chat_id: c, message_id: mid }); } catch (e) { } }
+      this.q("UPDATE link SET last='', msgs='[]', nedit=nedit+1 WHERE id=?", row.id); row.last = '';
     }
     const cs = this.chats(row.id);
     if (!cs.length) return { ok: false, code: 'belum_ada_penerima' };
@@ -181,25 +265,81 @@ export class Tg {
     if (!test && row.pdate === date) { try { ms = JSON.parse(row.pdone || '[]'); } catch (e) { ms = []; } }
     const sudah = new Set(ms.map(x => String(x[0])));
     let padat = false;
+    const tampil = det || !sub, ids = { f1: test ? '' : (row.pdate === date ? row.f1 : ''), f2: test ? '' : (row.pdate === date ? row.f2 : '') };
     for (const c of cs) {
       if (sudah.has(String(c.c))) continue;
-      const mid = await this.kirim(c.c, test ? 'Tes kirim laporan\n\n' + text : text);
+      let mid = 0;
+      if (fmt === 'img') mid = await this.gambarBaru(c.c, ids, img, img2, tampil, cap(test ? 'Tes kirim laporan\n' : ''), test ? undefined : tombol(tampil));
+      else mid = await this.kirim(c.c, (test ? (html ? '<b>Tes kirim laporan</b>\n\n' : 'Tes kirim laporan\n\n') : '') + text, html, undefined);
       if (mid) ms.push([c.c, mid]); else if (this.sibuk) { padat = true; break; }
     }
     if (test) { this.q('UPDATE link SET ntest=ntest+1 WHERE id=?', row.id); return ms.length ? { ok: true, sent: ms.length } : { ok: false, code: padat ? 'sibuk' : 'gagal_kirim' }; }
-    if (padat) { this.q('UPDATE link SET pdate=?, pdone=? WHERE id=?', date, JSON.stringify(ms), row.id); return { ok: false, code: 'sibuk', sent: ms.length }; }
+    if (padat) { this.q('UPDATE link SET pdate=?, pdone=?, f1=?, f2=? WHERE id=?', date, JSON.stringify(ms), ids.f1 || '', ids.f2 || '', row.id); return { ok: false, code: 'sibuk', sent: ms.length }; }
     if (!ms.length) return { ok: false, code: 'gagal_kirim' };
-    this.q("UPDATE link SET last=?, lastat=?, lastver=?, msgs=?, pdate='', pdone='[]' WHERE id=?", date, this.now(), ver, JSON.stringify(ms), row.id);
+    this.q("UPDATE link SET last=?, lastat=?, lastver=?, msgs=?, pdate='', pdone='[]', fmt=?, f1=?, f2=?, sub=?, det=? WHERE id=?", date, this.now(), ver, JSON.stringify(ms), fmt, ids.f1 || '', ids.f2 || '', sub ? 1 : 0, det ? 1 : 0, row.id);
     return { ok: true, sent: ms.length };
+  }
+  // gambar ke satu penerima. Penerima pertama: unggah gambar; kalau ada versi tanpa rincian, kode file-nya diambil dengan
+  // mengganti gambar sebentar lalu dikembalikan (tidak ada gambar yang disimpan di server). Penerima berikutnya memakai kode file.
+  async gambarBaru(chat, ids, img, img2, tampil, caption, markup) {
+    const pakai = tampil ? 'f1' : 'f2', lain = tampil ? 'f2' : 'f1', bPakai = tampil ? img : img2, bLain = tampil ? img2 : img;
+    const f = { chat_id: chat, caption }; if (markup) f.reply_markup = markup;
+    const r = await this.media('sendPhoto', f, ids[pakai] || bPakai);
+    this.sibuk = !!r.sibuk;
+    if (!r.ok) { if (r.status === 403 || (r.status === 400 && /chat not found/i.test((r.j && r.j.description) || ''))) this.q('DELETE FROM chat WHERE chat=?', chat); return 0; }
+    const mid = r.j.result && r.j.result.message_id; if (!ids[pakai]) ids[pakai] = Tg.fid(r.j);
+    if (bLain && !ids[lain] && mid) {
+      const e = { chat_id: chat, message_id: mid, caption }; if (markup) e.reply_markup = markup;
+      const r2 = await this.media('editMessageMedia', e, bLain);
+      if (r2.ok) { ids[lain] = Tg.fid(r2.j); await this.media('editMessageMedia', e, ids[pakai]); }
+    }
+    return mid || 0;
+  }
+  async gambarEdit(chat, mid, ids, img, img2, tampil, caption, markup) {
+    const pakai = tampil ? 'f1' : 'f2', lain = tampil ? 'f2' : 'f1', bPakai = tampil ? img : img2, bLain = tampil ? img2 : img;
+    const e = { chat_id: chat, message_id: mid, caption }; if (markup) e.reply_markup = markup;
+    if (bLain && !ids[lain]) { const r0 = await this.media('editMessageMedia', e, bLain); if (r0.ok) ids[lain] = Tg.fid(r0.j); }
+    const r = await this.media('editMessageMedia', e, ids[pakai] || bPakai);
+    if (r.ok && !ids[pakai]) ids[pakai] = Tg.fid(r.j);
+    return r.ok || /not modified/i.test((r.j && r.j.description) || '');
+  }
+  // pesan singkat dari aplikasi (mis. "Belanja sekarang" -> kirim ke Telegram). Maks 30 per hari per usaha.
+  async note(b, pub) {
+    const { row, err } = this.auth(b, false); if (err) return { ok: false, code: err };
+    if (!this.bolehMax(b, pub, row)) return { ok: false, code: 'perlu_max' };
+    const text = String(b.text || '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, 1500);
+    if (!text) return { ok: false, code: 'kosong' };
+    const hari = new Date(this.now()).toISOString().slice(0, 10);
+    if (row.nday !== hari) { this.q('UPDATE link SET nday=?, ntest=0, nedit=0, nnote=0 WHERE id=?', hari, row.id); row.nnote = 0; }
+    if ((row.nnote || 0) >= 30) return { ok: false, code: 'terlalu_sering' };
+    const cs = this.chats(row.id); if (!cs.length) return { ok: false, code: 'belum_ada_penerima' };
+    let n = 0; for (const c of cs) { if (await this.kirim(c.c, text)) n++; }
+    this.q('UPDATE link SET nnote=nnote+1 WHERE id=?', row.id);
+    return n ? { ok: true, sent: n } : { ok: false, code: 'gagal_kirim' };
+  }
+  // tombol "Sembunyikan/Tampilkan rincian belanja" di bawah gambar laporan
+  async tombol(cq) {
+    const m = String(cq.data || '').match(/^rb:([0-9a-f]{32}):([01])$/), msg = cq.message;
+    const jawab = t => this.api('answerCallbackQuery', { callback_query_id: cq.id, text: t || undefined }).catch(() => { });
+    if (!m || !msg || !msg.chat) { await jawab(); return; }
+    const row = this.one('SELECT * FROM link WHERE id=?', m[1]);
+    let ms = []; try { ms = JSON.parse((row && row.msgs) || '[]'); } catch (e) { }
+    const punya = row && ms.some(x => String(x[0]) === String(msg.chat.id) && +x[1] === +msg.message_id);
+    if (!punya || row.fmt !== 'img' || !row.f1 || !row.f2) { await jawab('Laporan ini sudah tidak bisa diubah.'); return; }
+    const lihat = m[2] === '1';
+    const markup = { inline_keyboard: [[{ text: lihat ? 'Sembunyikan rincian belanja' : 'Tampilkan rincian belanja', callback_data: 'rb:' + row.id + ':' + (lihat ? 0 : 1) }]] };
+    await this.media('editMessageMedia', { chat_id: msg.chat.id, message_id: msg.message_id, caption: msg.caption || '', reply_markup: markup }, lihat ? row.f1 : row.f2);
+    await jawab();
   }
 
   // ===== pesan dari Telegram (webhook)
   async hook(u) {
+    if (u.callback_query) return this.tombol(u.callback_query);
     const m = u.message || u.edited_message;
     const mc = u.my_chat_member;
     if (mc && mc.new_chat_member && ['kicked', 'left'].includes(mc.new_chat_member.status)) { this.q('DELETE FROM chat WHERE chat=?', String(mc.chat.id)); return; }
     if (!m || !m.chat) return;
-    if (await this.sup.hook(m)) return;
+    if (this.sup && await this.sup.hook(m)) return;
     if (typeof m.text !== 'string') return;
     const chat = String(m.chat.id), t = m.text.trim();
     const mt = t.match(/^\/start(?:@\w+)?(?:\s+([0-9a-f]{24}))?$/i);
@@ -229,15 +369,22 @@ export class Tg {
   // ===== tiap 5 menit: laporan yang belum masuk 30 menit setelah jam kirim -> kabari penerima
   async cron() {
     const now = this.now(); let n = 0;
-    try { this.sup.cron(); } catch (e) { }
+    try { if (this.sup) await this.sup.cron(); } catch (e) { }
+    // kumpulkan yang perlu diperingatkan, maks 300 per putaran (sisanya 5 menit lagi), kirim 5 sekaligus
+    const due = [];
     for (const r of this.q('SELECT * FROM link WHERE on_=1')) {
       const today = tglLokal(now, r.tz), lm = menitLokal(now, r.tz), at = r.hh * 60 + r.mm;
       if (r.last === today || r.alerted === today) continue;
       if (lm < at + TELAT_MENIT || lm > at + 6 * 60) continue;
       if (this.env.TG_OPEN !== '1' && !(r.ok_until > now)) continue;
-      const cs = this.chats(r.id); if (!cs.length) continue;
-      this.q('UPDATE link SET alerted=? WHERE id=?', today, r.id);
-      for (const c of cs) { try { await this.kirim(c.c, 'Laporan ' + (r.name || 'Bisnisku') + ' hari ini belum masuk (jadwal ' + jam(r.hh, r.mm) + ').\n\nBisa jadi HP kasir mati, tidak ada internet, atau aplikasinya dibatasi penghemat baterai.'); n++; } catch (e) { } }
+      due.push({ r, today }); if (due.length >= 300) break;
+    }
+    for (let i = 0; i < due.length; i += 5) {
+      await Promise.all(due.slice(i, i + 5).map(async ({ r, today }) => {
+        const cs = this.chats(r.id); if (!cs.length) return;
+        this.q('UPDATE link SET alerted=? WHERE id=?', today, r.id);
+        for (const c of cs) { try { await this.kirim(c.c, 'Laporan ' + (r.name || 'Bisnisku') + ' hari ini belum masuk (jadwal ' + jam(r.hh, r.mm) + ').\n\nBisa jadi HP kasir mati, tidak ada internet, atau aplikasinya dibatasi penghemat baterai.'); n++; } catch (e) { } }
+      }));
     }
     return n;
   }

@@ -97,6 +97,30 @@ const vis = (p, s) => p.evaluate(s => { const e = document.querySelector(s); ret
   await p.click('#dtgt [data-q="tgs"]'); await p.waitForTimeout(700);
   ok(await p.evaluate(() => { const n0 = new Date(), k2 = n0.getFullYear() + '-' + String(n0.getMonth() + 1).padStart(2, '0'), t = db.tgm[k2]; return t.by === 'd' && t.d > 200000 && t.m === t.d * new Date(n0.getFullYear(), n0.getMonth() + 1, 0).getDate() }), 'simpan harian: target bulan ikut dihitung');
 
+  console.log('— Riwayat nota: data lama tetap aman');
+  await p.evaluate(() => { const k = todayK(); db.kords = db.kords || {}; db.kords[k] = (db.kords[k] || []).concat([{ no: 99, tot: 12000, m: 'tunai' }, { no: 100, tot: 5000, m: 'qris', L: [{ n: 'Molen', q: 1, p: 5000 }] }]); save(); tab(0); notaHist() });
+  await p.waitForTimeout(500);
+  ok(await p.evaluate(() => !!document.querySelector('.nhn') && /No\. 0099/.test(document.getElementById('gsb').innerText) && /Rp5\.000/.test(document.getElementById('gsb').innerText)), 'nota lama tanpa jam/rincian tetap tampil tanpa error');
+  await p.evaluate(() => gsClose()); await p.waitForTimeout(300);
+
+  console.log('— Laporan Telegram: format teks / gambar');
+  await p.evaluate(() => { TG_API = 'https://bisnisku.test/tgapi/'; const k = todayK(); db.prof = Object.assign(db.prof || {}, { name: 'Molen Hanif' }); db.days[k] = Object.assign(db.days[k] || {}, { omset: 850000, modal: 24000 });
+    db.bahan = [{ id: 'bt1', name: 'Tepung', unit: 'kg', price: 12000 }]; db.buy = [{ date: k, bid: 'bt1', qty: 2, total: 24000, m: 1 }]; db.tgr = { on: true, t: '21:00', chats: [{ c: '1', n: 'Hanif', at: Date.now() }] }; save(); tab(4); openSub('tg') });
+  await p.waitForTimeout(700);
+  ok(await p.evaluate(() => /Omzet/.test($('tgpv').innerText) && /Tepung/.test($('tgpv').innerText) && !!$('tgpv').querySelector('i')), 'teks biasa: contoh tampil, rincian belanja miring');
+  const pt = await p.evaluate(() => tgPayload(todayK()));
+  ok(pt.html === 1 && pt.fmt === 'txt' && /<b>/.test(pt.text) && /<i>/.test(pt.text) && !pt.img && pt.sub === 1, 'kirim teks: HTML aman, rincian miring, tanpa gambar');
+  await p.click('#tgdt'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => db.tgr.det === false && /<blockquote expandable>/.test(tgPayload(todayK()).text)), 'rincian dimatikan: rincian dilipat (ketuk untuk buka di Telegram)');
+  await p.click('#tgdt'); await p.click('#tgfs [data-tf="img"]'); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => db.tgr.fmt === 'img' && !!$('tgpv').querySelector('canvas.tgimg') && !!document.querySelector('[data-thc]') && !!$('tghn')), 'gambar struk: pratinjau gambar, pilihan warna & nama');
+  await p.click('[data-thc]:last-child'); await p.fill('#tghn', 'Molen Enak'); await p.dispatchEvent('#tghn', 'change'); await p.waitForTimeout(400);
+  const pi = await p.evaluate(() => { const x = tgPayload(todayK()); return { fmt: x.fmt, a: (x.img || '').slice(0, 8), b: (x.img2 || '').slice(0, 8), hc: db.tgr.hc, hn: db.tgr.hn } });
+  ok(pi.fmt === 'img' && pi.a === 'iVBORw0K' && pi.b === 'iVBORw0K' && pi.hc && pi.hn === 'Molen Enak', 'kirim gambar: PNG dengan & tanpa rincian, warna & nama tersimpan');
+  await p.click('#tgfs [data-tf="txt"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => db.tgr.fmt === 'txt' && !$('tgpv').querySelector('canvas')), 'kembali ke teks biasa');
+  await p.evaluate(() => { while (closeSub()); });
+
   ok(!errors.length, 'tanpa error halaman' + (errors.length ? ': ' + errors.join(' | ') : ''));
   console.log('SEMUA TES PERBAIKAN LULUS'); await b.close();
 })().catch(e => { console.error(e.message); process.exit(1) });

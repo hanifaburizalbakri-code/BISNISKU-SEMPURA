@@ -27,3 +27,13 @@ export function signEnt(priv, msg) {
 export function hashHex(s) {
   return bytesToHex(sha256(te.encode(s)));
 }
+
+// Kunci tanda tangan terpisah (secret ENT_SIGNING_KEY, 64 hex). Kalau belum diisi, pakai kunci turunan lama.
+// Dengan kunci terpisah, mengganti akun layanan Google tidak mengubah kunci publik di aplikasi.
+export function keyFromHex(hex) {
+  const h = String(hex || '').trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(h)) throw new Error('ENT_SIGNING_KEY tidak valid');
+  const d = BigInt('0x' + h);
+  if (d <= 0n || d >= p256.CURVE.n) throw new Error('ENT_SIGNING_KEY di luar jangkauan');
+  return { priv: h, pub: bytesToHex(p256.getPublicKey(h, false)) };
+}

@@ -37,6 +37,23 @@ jobs:
         run: |
           node -e "const s=JSON.parse(process.env.PLAY_SA_JSON);if(!s.client_email||!s.private_key)throw new Error('PLAY_SA_JSON tidak lengkap');console.log('akun layanan:',s.client_email)"
           printf '%s' "$PLAY_SA_JSON" | npx wrangler secret put PLAY_SA_JSON
+      - name: Kunci tanda tangan langganan (ENT_SIGNING_KEY, tidak pernah ditampilkan)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          ENT_SIGNING_KEY: ${{ secrets.ENT_SIGNING_KEY }}
+        run: |
+          K=$(printf '%s' "$ENT_SIGNING_KEY" | tr -d '[:space:]' | tr 'A-F' 'a-f')
+          if [ -n "$K" ]; then
+            if ! printf '%s' "$K" | grep -Eq '^[0-9a-f]{64}$'; then echo "::error::ENT_SIGNING_KEY harus 64 karakter hex"; exit 1; fi
+            printf '%s' "$K" | npx wrangler secret put ENT_SIGNING_KEY >/dev/null; echo "kunci tanda tangan: dari GitHub Secrets"
+          elif ! L=$(npx wrangler secret list 2>/dev/null); then echo "::error::Gagal membaca daftar secret, kunci tidak diubah"; exit 1
+          elif printf '%s' "$L" | grep -qw 'ENT_SIGNING_KEY'; then
+            echo "kunci tanda tangan: sudah ada di Cloudflare, tidak diubah"
+          else
+            node -e "const c=require('crypto'),n=BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');let h;do{h=c.randomBytes(32).toString('hex')}while(BigInt('0x'+h)===0n||BigInt('0x'+h)>=n);process.stdout.write(h)" | npx wrangler secret put ENT_SIGNING_KEY >/dev/null
+            echo "kunci tanda tangan: dibuat baru sekali (tersimpan hanya di Cloudflare)"
+          fi
       - name: Pasang bot Telegram (token dari GitHub Secrets) & sambungkan webhook
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
@@ -55,15 +72,15 @@ jobs:
           # ID Telegram admin untuk chat support (hanya admin yang bisa membalas)
           TELEGRAM_ADMIN_ID=$(printf '%s' "$TELEGRAM_ADMIN_ID" | tr -d '[:space:]')
           if [ -n "$TELEGRAM_ADMIN_ID" ]; then
-            if printf '%s' "$TELEGRAM_ADMIN_ID" | grep -Eq '^[0-9]{4,20}$'; then printf '%s' "$TELEGRAM_ADMIN_ID" | npx wrangler secret put TELEGRAM_ADMIN_ID; echo "chat support: admin terpasang";
-            else echo "::error::TELEGRAM_ADMIN_ID harus berupa angka dari perintah /idsaya di bot"; exit 1; fi
+            if printf '%s' "$TELEGRAM_ADMIN_ID" | grep -Eq '^-?[0-9]{4,20}$'; then printf '%s' "$TELEGRAM_ADMIN_ID" | npx wrangler secret put TELEGRAM_ADMIN_ID; echo "chat support: admin terpasang";
+            else echo "::error::TELEGRAM_ADMIN_ID harus berupa angka dari perintah /idsaya di bot (ID grup diawali tanda minus, misalnya -100...)"; exit 1; fi
           else echo "::warning::TELEGRAM_ADMIN_ID belum diisi, chat support belum aktif"; fi
           HS=$(node --input-type=module -e "import {hookSecret} from './src/tg.js';process.stdout.write(hookSecret(process.env.TELEGRAM_BOT_TOKEN))")
           curl -sS -o /tmp/me.json "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getMe"
           node -e "const j=require('/tmp/me.json');if(!j.ok)throw new Error('Token bot Telegram salah');console.log('bot: @'+j.result.username)"
           curl -sS -o /tmp/wh.json -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
             --data-urlencode "url=$URL/v1/tg/hook" --data-urlencode "secret_token=$HS" \
-            --data-urlencode 'allowed_updates=["message","my_chat_member"]' --data-urlencode "drop_pending_updates=true"
+            --data-urlencode 'allowed_updates=["message","my_chat_member","callback_query"]' --data-urlencode "drop_pending_updates=true"
           node -e "const j=require('/tmp/wh.json');console.log('webhook:',j.description);if(!j.ok)process.exit(1)"
           curl -sS -o /dev/null -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setMyCommands" -H 'content-type: application/json' \
             -d '{"commands":[{"command":"stop","description":"Berhenti menerima laporan"}]}'
@@ -76,7 +93,7 @@ jobs:
           node scripts/pubkey.mjs
           sleep 8
           echo "--- health"; curl -sS "$URL/health"; echo
-          echo "--- pubkey"; curl -sS "$URL/v1/pubkey"; echo
+          echo "--- pubkey (salin 'pub' baru ke ENT_PUB di index.html, bersama kunci lama)"; curl -sS "$URL/v1/pubkey"; echo
           echo "--- verify token palsu (harus token_tidak_dikenal = akses Google OK)"
           curl -sS -X POST -H 'content-type: application/json' -d '{"token":"tes-token-palsu-1234567890","product":"bisnisku_pro","acct":"0000000000000000000000000000000000000000000000000000000000000000"}' "$URL/v1/verify"; echo
           echo "--- telegram (harus belum_terdaftar)"

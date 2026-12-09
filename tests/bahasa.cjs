@@ -44,14 +44,21 @@ const SKIP = /^(Es Kopi Susu Aren|Cafe Latte|Matcha Latte|Croissant Butter|Molen
   ['free-dash',"PAY_ENFORCE=true;db.trialA=1;lss('bisnisku-trialA','1');planCls();tab(0);renDash()"],['free-kasir',"tab(5)"],['free-stok',"tab(3)"],['free-set',"tab(4)"],['free-pw',"pwOpen('', 'pro')"],
   ['free-info',"lss('bisnisku-freeinfo',null);pwAuto()"],['free-end',"PAY_ENFORCE=false;planCls();tab(0)"],
   ['tg-add',"dlg({t:'Tambah penerima',k:'info',m:'Penerima membuka link ini di Telegram lalu menekan Start. Link berlaku 30 menit dan hanya untuk satu orang.',y:'Buka Telegram di HP ini',n:'Kirim link ke orang lain',n2:true});0"],['rl',"db.rl={nama:[Date.now()]};rlOk('nama')"],['kasir-list',"db.kv='l';tab(5)"],['analisis',"tab(5);proHub('all')"],
+  ['nota-hist',"var t=todayK();db.nota=[{no:1,at:Date.now(),st:'ok',m:'tunai',tot:15000,L:[{n:db.prod[0].name,q:1,p:15000}]},{no:'G1',at:Date.now()-6e4,st:'gagal',why:'batal',m:'qris',tot:15000,L:[{n:db.prod[0].name,q:1,p:15000}]}];tab(0);notaHist()"],
+  ['belanja-cf',"db.bahan=[{id:'bx1',name:'Molen',price:13000,unit:'kg'}];save();tab(3);BC={};BC.bx1=2;bConfirm()"],
+  ['target-front',"db.tgt={m:3000000,d:100000,by:'d'};save();tab(0);renDash()"],['target-back',"tab(0);renDash();document.querySelector('[data-q=tg]').click()"],['target-back-m',"tab(0);renDash();document.querySelector('[data-q=tg]').click();document.querySelector('[data-tby=m]').click()"],
+  ['sub-tg-img',"TG_API='https://bisnisku.test/tgapi/';db.tgr={on:true,t:'21:00',fmt:'img',chats:[{c:'1',n:'Hanif',at:Date.now()}]};save();tab(4);openSub('tg')"],
   ];
   for (const [tag, js] of S) {
     if (/bqty|bdetail|utang|stok-stok|bulanan/.test(tag)) continue;
     try { await p.evaluate(js); await p.waitForTimeout(/^bot/.test(tag) ? 1300 : 350) } catch (e) { errs.push(tag + ': ' + e.message); continue }
     const r = await p.evaluate(ID => { const re = new RegExp(ID.slice(1, ID.lastIndexOf('/')), 'i'), o = []; const vis = e => { while (e && e !== document.body) { if (e.hidden || getComputedStyle(e).display === 'none') return false; e = e.parentElement } return true }; const W = document.createTreeWalker(document.body, 4); let n; while (n = W.nextNode()) { const pe = n.parentElement; if (!pe || pe.closest('script,style,textarea,[data-nt]') || !vis(pe)) continue; const t = n.nodeValue.trim(); if (t && re.test(t)) o.push(t) } return o }, ID.toString());
     r.filter(t => !SKIP.test(t)).forEach(t => { bad[t] = tag });
-    await p.evaluate(() => { try { gsClose() } catch (e) { } try { while (closeSub()); } catch (e) { } try { busyOff() } catch (e) { } try { dlgEnd(0) } catch (e) { } try { OWN.g = null; lockHide() } catch (e) { } try { botClose() } catch (e) { } try { document.getElementById('calc').hidden = true } catch (e) { } try { pwClose() } catch (e) { } try { closeSheet() } catch (e) { } try { document.getElementById('acc').hidden = true } catch (e) { } try { if (!document.getElementById('lock').hidden) { SECG = null; lockHide() } } catch (e) { } });
+    await p.evaluate(() => { try { gsClose() } catch (e) { } try { bcfClose(); document.getElementById('bcf')&&document.getElementById('bcf').remove() } catch (e) { } try { while (closeSub()); } catch (e) { } try { busyOff() } catch (e) { } try { dlgEnd(0) } catch (e) { } try { OWN.g = null; lockHide() } catch (e) { } try { botClose() } catch (e) { } try { document.getElementById('calc').hidden = true } catch (e) { } try { pwClose() } catch (e) { } try { closeSheet() } catch (e) { } try { document.getElementById('acc').hidden = true } catch (e) { } try { if (!document.getElementById('lock').hidden) { SECG = null; lockHide() } } catch (e) { } });
   }
+  // semua langkah panduan pemula (judul & isi) harus punya terjemahan
+  const co = await p.evaluate(ID => { const re = new RegExp(ID.slice(1, ID.lastIndexOf('/')), 'i'), o = []; Object.keys(COP).forEach(k => COP[k].forEach(st => { [st.t, st.x].forEach(t => { if (t && re.test(trT(t, 'en'))) o.push(t + '  =>  ' + trT(t, 'en')) }) })); return o }, String(ID));
+  co.forEach(t => { bad[t] = 'panduan' });
   const L = Object.keys(bad);
   if (L.length || errs.length) { console.error('GAGAL: teks belum diterjemahkan:\n' + L.map(t => '  [' + bad[t] + '] ' + t).join('\n') + (errs.length ? '\nError: ' + errs.join(' | ') : '')); process.exit(1) }
   console.log('  ok  semua layar bahasa Inggris bersih');

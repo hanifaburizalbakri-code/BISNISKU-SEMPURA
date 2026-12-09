@@ -38,7 +38,7 @@ function tgFake(route) {
     localStorage.setItem('bisnisku-r1', '1');
     window.__nat = [];
     window.BisnisAndroid = Object.assign(window.BisnisAndroid || {}, {
-      tgSet: j => { window.__nat.push(['set', JSON.parse(j)]); return true }, tgMsg: (d, t, v) => window.__nat.push(['msg', d, t, v]), tgDone: () => '',
+      tgSet: j => { window.__nat.push(['set', JSON.parse(j)]); return true }, tgMsg: (d, t, v) => window.__nat.push(['msg', d, t, v]), tgMsg2: (d, t, v, x) => window.__nat.push(['msg', d, t, v, JSON.parse(x)]), tgEmpty: j => window.__nat.push(['empty', JSON.parse(j)]), tgDone: () => '',
       alarmSet: () => true, alarmExactOk: () => true, alarmBatteryOk: () => true, alarmMark: () => { },
     });
     window.open = u => { window.__opened = u; return {} };
@@ -134,7 +134,7 @@ function tgFake(route) {
   await p.waitForTimeout(800);
   ok(await vis('#sp-tg') && /Belum ada penerima/.test(await p.evaluate(() => document.getElementById('tgcl').innerText)), 'halaman Telegram terbuka, belum ada penerima');
   const pv = await p.evaluate(() => document.getElementById('tgpv').textContent);
-  ok(/Laporan Molen Hanif/.test(pv) && /Omzet: Rp850\.000/.test(pv) && /Modal belanja: Rp300\.000/.test(pv) && /Laba: Rp550\.000/.test(pv), 'contoh pesan: omzet, modal, laba dari catatan');
+  ok(/Laporan Molen Hanif/.test(pv) && /Omzet: \+Rp850\.000/.test(pv) && /Modal belanja: -Rp300\.000/.test(pv) && /Total pengeluaran: -Rp300\.000/.test(pv) && /Laba bersih: Rp550\.000/.test(pv), 'contoh pesan: omzet +, modal -, total pengeluaran, laba bersih dari catatan');
   ok(/Transaksi kasir: 2/.test(pv) && /Terlaris: Molen \(10\)/.test(pv) && /Tunai Rp30\.000 · QRIS Rp20\.000/.test(pv), 'contoh pesan: transaksi, terlaris, tunai vs QRIS');
   const idk = await p.evaluate(() => [db.tgr.id, db.tgr.k]);
   ok(/^[0-9a-f]{32}$/.test(idk[0]) && /^[0-9a-f]{64}$/.test(idk[1]), 'kunci sambungan acak dibuat & disimpan di data usaha');
@@ -156,7 +156,9 @@ function tgFake(route) {
   ok(await p.evaluate(() => window.__og.some(x => x[0] === 'Menyalakan laporan otomatis' && x[1] === true)), 'nyala/mati wajib PIN pemilik');
   const ns = await p.evaluate(() => window.__nat.filter(x => x[0] === 'set').pop());
   ok(ns && ns[1].on === true && ns[1].h === 21 && ns[1].m === 0 && ns[1].auth.id === idk[0] && /\/v1\/tg\/$/.test(ns[1].url), 'jadwal Android dipasang (jalan walau aplikasi tertutup)');
-  ok(await p.evaluate(() => window.__nat.some(x => x[0] === 'msg' && x[1] === todayK() && /Omzet: Rp850\.000/.test(x[2]))), 'isi laporan hari ini disiapkan di HP');
+  ok(await p.evaluate(() => window.__nat.some(x => x[0] === 'msg' && x[1] === todayK() && /Omzet: \+Rp850\.000/.test(x[2]))), 'isi laporan hari ini disiapkan di HP');
+  ok(await p.evaluate(() => window.__nat.some(x => x[0] === 'msg' && x[4] && /Omzet: \+Rp850\.000/.test(x[4].text) && 'sub' in x[4])) && await p.evaluate(() => { const s = window.__nat.filter(x => x[0] === 'set').pop(); return s && (s[1].fmt === 'txt' || s[1].fmt === 'img') }), 'isi laporan lengkap (teks + format) disimpan langsung di HP');
+  ok(await p.evaluate(() => window.__nat.some(x => x[0] === 'empty' && x[1])), 'laporan "belum ada catatan" disiapkan di HP untuk hari tanpa catatan');
 
   // ganti jam
   ok(await p.evaluate(() => document.getElementById('tgt').readOnly), 'jam terkunci sebelum Ganti');
@@ -169,13 +171,13 @@ function tgFake(route) {
 
   // data berubah -> isi laporan di HP ikut diperbarui
   await p.evaluate(() => { window.__nat.length = 0; db.days[todayK()].omset = 900000; save() }); await p.waitForTimeout(1900);
-  ok(await p.evaluate(() => window.__nat.some(x => x[0] === 'msg' && /Omzet: Rp900\.000/.test(x[2]))), 'catatan berubah: isi laporan di HP ikut terbaru');
+  ok(await p.evaluate(() => window.__nat.some(x => x[0] === 'msg' && /Omzet: \+Rp900\.000/.test(x[2]))), 'catatan berubah: isi laporan di HP ikut terbaru');
 
   // kirim tes
   const before = TG.calls.length;
   await p.click('#tgtest'); await p.waitForTimeout(500);
   const sc = TG.calls.slice(before).find(c => c.ep === 'send');
-  ok(sc && sc.b.test === 1 && /Omzet: Rp900\.000/.test(sc.b.text) && TG.last === '', 'kirim tes: terkirim tanpa menandai laporan hari ini');
+  ok(sc && sc.b.test === 1 && /Omzet: \+Rp900\.000/.test(sc.b.text) && TG.last === '', 'kirim tes: terkirim tanpa menandai laporan hari ini');
 
   // lewat jam kirim & belum terkirim -> aplikasi mengirim sendiri saat dibuka
   await p.evaluate(() => { db.tgr.t = '00:00'; TGS.lt = 0; tgCatch() }); await p.waitForTimeout(500);

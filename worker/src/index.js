@@ -1,7 +1,7 @@
 // Bisnisku — server pemeriksa langganan Google Play.
 // POST /v1/verify {token, product, acct} -> status langganan bertanda tangan.
 // Tidak menyimpan data apa pun: setiap permintaan langsung ditanyakan ke Google lalu dilupakan.
-import { deriveKey, signEnt, hashHex } from './key.js';
+import { deriveKey, keyFromHex, signEnt, hashHex } from './key.js';
 import { Tg, hookSecret } from './tg.js';
 
 const PRODUCTS = { bisnisku_pro: 'pro', bisnisku_max: 'max' };
@@ -9,7 +9,7 @@ const AKTIF = ['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD'
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'content-type',
+  'access-control-allow-headers': 'content-type, x-itg',
   'access-control-max-age': '86400',
 };
 
@@ -40,18 +40,30 @@ function readSa(env) {
   return sa;
 }
 
-function signingKey(sa) {
+// kunci penanda tangan: ENT_SIGNING_KEY (terpisah) kalau ada; kalau belum, turunan dari akun layanan (cara lama)
+function signingKey(env) {
+  const src = env.ENT_SIGNING_KEY ? 'k:' + String(env.ENT_SIGNING_KEY).slice(0, 6) : null;
+  if (src) { if (!keyCache || keyCache.src !== src) keyCache = { src, ...keyFromHex(env.ENT_SIGNING_KEY) }; return keyCache; }
+  const sa = readSa(env);
   if (!keyCache || keyCache.src !== sa.private_key_id) keyCache = { src: sa.private_key_id, ...deriveKey(sa.private_key) };
   return keyCache;
 }
+// semua kunci publik yang masih diterima (baru + lama), untuk memeriksa status Max yang dikirim aplikasi
+function pubList(env) {
+  const L = [];
+  try { L.push(signingKey(env).pub); } catch (e) { }
+  try { if (env.ENT_SIGNING_KEY && env.PLAY_SA_JSON) L.push(deriveKey(readSa(env).private_key).pub); } catch (e) { }
+  return L;
+}
 
-async function googleToken(sa, fetchFn) {
+async function googleToken(sa, fetchFn, scope = 'https://www.googleapis.com/auth/androidpublisher') {
   const now = Math.floor(Date.now() / 1000);
-  if (tokCache && tokCache.email === sa.client_email && tokCache.exp > now + 120) return tokCache.tok;
+  const c = tokCache && tokCache[scope];
+  if (c && c.email === sa.client_email && c.exp > now + 120) return c.tok;
   const aud = sa.token_uri || 'https://oauth2.googleapis.com/token';
   const te = new TextEncoder();
   const head = b64url(te.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: sa.private_key_id })));
-  const claim = b64url(te.encode(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud, iat: now, exp: now + 3600 })));
+  const claim = b64url(te.encode(JSON.stringify({ iss: sa.client_email, scope, aud, iat: now, exp: now + 3600 })));
   const key = await crypto.subtle.importKey('pkcs8', pemToDer(sa.private_key), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
   const sig = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, te.encode(head + '.' + claim)));
   const r = await fetchFn(aud, {
@@ -61,8 +73,33 @@ async function googleToken(sa, fetchFn) {
   });
   if (!r.ok) throw new Error('token Google gagal (' + r.status + ')');
   const j = await r.json();
-  tokCache = { email: sa.client_email, tok: j.access_token, exp: now + (j.expires_in || 3600) };
-  return tokCache.tok;
+  tokCache = { ...(tokCache || {}), [scope]: { email: sa.client_email, tok: j.access_token, exp: now + (j.expires_in || 3600) } };
+  return j.access_token;
+}
+
+// Play Integrity (cadangan, mati secara bawaan: INTEGRITY_CHECK="0").
+// Kalau dinyalakan ("1"), /v1/sup/send dan /v1/tg/link wajib membawa header x-itg berisi token Play Integrity
+// dari aplikasi asli di HP asli. Aplikasi belum mengirim token ini, jadi JANGAN dinyalakan sebelum sisi Android siap.
+const PERLU_ITG = ['/v1/sup/send', '/v1/tg/link'];
+export async function integritasOk(req, env, fetchFn) {
+  if (String(env.INTEGRITY_CHECK || '0') !== '1') return true;
+  const t = String(req.headers.get('x-itg') || '');
+  if (t.length < 20 || t.length > 8000) return false;
+  try {
+    const sa = readSa(env), pkg = env.PACKAGE_NAME || 'com.bisnisku.sempura';
+    const at = await googleToken(sa, fetchFn, 'https://www.googleapis.com/auth/playintegrity');
+    const r = await fetchFn('https://playintegrity.googleapis.com/v1/' + encodeURIComponent(pkg) + ':decodeIntegrityToken', {
+      method: 'POST', headers: { authorization: 'Bearer ' + at, 'content-type': 'application/json' },
+      body: JSON.stringify({ integrity_token: t }),
+    });
+    if (!r.ok) return false;
+    const v = (await r.json()).tokenPayloadExternal || {};
+    const rd = v.requestDetails || {}, ai = v.appIntegrity || {}, di = v.deviceIntegrity || {};
+    if (rd.requestPackageName !== pkg) return false;
+    if (Math.abs(Date.now() - Number(rd.timestampMillis || 0)) > 10 * 60e3) return false;
+    if (ai.appRecognitionVerdict !== 'PLAY_RECOGNIZED') return false;
+    return [].concat(di.deviceRecognitionVerdict || []).includes('MEETS_DEVICE_INTEGRITY');
+  } catch (e) { return false; }
 }
 
 async function verify(req, env, fetchFn) {
@@ -99,16 +136,19 @@ async function verify(req, env, fetchFn) {
     s: st.replace('SUBSCRIPTION_STATE_', ''), r: st !== 'SUBSCRIPTION_STATE_CANCELED',
     b: (li.offerDetails && li.offerDetails.basePlanId) || '', tp: !!s.testPurchase, h: hashHex(token).slice(0, 16),
   });
-  return json({ ok: true, ent, sig: signEnt(signingKey(sa).priv, ent) });
+  return json({ ok: true, ent, sig: signEnt(signingKey(env).priv, ent) });
 }
 
-function pubOrNull(env) { try { return signingKey(readSa(env)).pub; } catch (e) { return null; } }
+function pubOrNull(env) { const L = pubList(env); return L.length ? L : null; }
 
 // Dijalankan di dalam Durable Object (satu basis data SQLite untuk semua sambungan Telegram).
 export async function tgHandle(tg, req, env) {
   const url = new URL(req.url), p = url.pathname;
   try {
     if (p === '/cron') return json({ ok: true, n: await tg.cron() });
+    if (p === '/x/stop') { const b0 = await req.json(); return json({ ok: true, n: tg.lepas(String(b0.chat || '')) }); }
+    if (p === '/x/say') { const b0 = await req.json(); await tg.kirim(String(b0.chat || ''), String(b0.text || '').slice(0, 1000)); return json({ ok: true }); }
+    if (p === '/mig/take') { const b0 = await req.json(); return json(tg.ambil(String(b0.id || ''))); }
     if (p === '/v1/tg/hook') {
       const tok = env.TELEGRAM_BOT_TOKEN;
       if (!tok || req.headers.get('x-telegram-bot-api-secret-token') !== hookSecret(tok)) return json({ ok: false }, 403);
@@ -124,6 +164,7 @@ export async function tgHandle(tg, req, env) {
     if (p === '/v1/tg/del') return json(await tg.del(b));
     if (p === '/v1/tg/cfg') return json(tg.cfg(b));
     if (p === '/v1/tg/send') return json(await tg.send(b, pub));
+    if (p === '/v1/tg/note') return json(await tg.note(b, pub));
     if (p === '/v1/sup/send') return json(await tg.sup.send(b));
     if (p === '/v1/sup/list') return json(tg.sup.list(b));
     if (p === '/v1/sup/img') return json(tg.sup.img(b));
@@ -135,18 +176,97 @@ export async function tgHandle(tg, req, env) {
   }
 }
 
+// Laporan Telegram dibagi ke 16 Durable Object (menurut huruf pertama id sambungan) supaya antrean tidak menumpuk di satu tempat.
+// Sambungan lama yang masih ada di "utama" dipindah otomatis saat pertama kali dipakai.
 export class TgHub {
-  constructor(ctx, env) { this.env = env; this.tg = new Tg((q, ...b) => ctx.storage.sql.exec(q, ...b).toArray(), env, (u, o) => fetch(u, o)); }
-  fetch(req) { return tgHandle(this.tg, req, this.env); }
+  constructor(ctx, env) { this.env = env; this.ctx = ctx; this.cek = new Set(); this.tg = new Tg((q, ...b) => ctx.storage.sql.exec(q, ...b).toArray(), env, (u, o) => fetch(u, o), undefined, { sup: false }); }
+  async fetch(req) {
+    const shard = req.headers.get('x-shard') || '';
+    if (shard && shard !== 'utama' && req.method === 'POST' && /^\/v1\/tg\/(link|state|del|cfg|send|note)$/.test(new URL(req.url).pathname)) {
+      try {
+        const b = await req.clone().json(), id = String((b && b.id) || '');
+        if (/^[0-9a-f]{32}$/.test(id) && !this.cek.has(id) && !this.tg.one('SELECT id FROM link WHERE id=?', id)) {
+          this.cek.add(id);
+          const lama = await (await this.env.TG.get(this.env.TG.idFromName('utama')).fetch('https://do/mig/take', { method: 'POST', body: JSON.stringify({ id }) })).json();
+          if (lama && lama.row) this.tg.taruh(lama);
+        }
+      } catch (e) { }
+    }
+    return tgHandle(this.tg, req, this.env);
+  }
 }
-const tgStub = env => env.TG.get(env.TG.idFromName('utama'));
+// Chat support punya Durable Object sendiri (terpisah dari laporan)
+export class SupHub {
+  constructor(ctx, env) { this.env = env; this.tg = new Tg((q, ...b) => ctx.storage.sql.exec(q, ...b).toArray(), env, (u, o) => fetch(u, o), undefined, { sup: true, link: false }); }
+  fetch(req) { return supHandle(this.tg, req); }
+}
+// dipisah supaya bisa dites tanpa Cloudflare
+export async function supHandle(tg, req) {
+  const p = new URL(req.url).pathname;
+  try {
+    if (p === '/cron') { await tg.sup.cron(); return json({ ok: true }); }
+    if (p === '/hook') { const u = await req.json(); const m = u.message || u.edited_message; const ok = m && m.chat ? await tg.sup.hook(m) : false; return json({ ok: true, done: !!ok }); }
+    let b; try { const raw = await req.text(); if (raw.length > 1600000) return json({ ok: false, code: 'terlalu_besar' }, 413); b = JSON.parse(raw); } catch (e) { return json({ ok: false, code: 'format_salah' }, 400); }
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return json({ ok: false, code: 'format_salah' }, 400);
+    if (p === '/v1/sup/send') return json(await tg.sup.send(b));
+    if (p === '/v1/sup/list') return json(tg.sup.list(b));
+    if (p === '/v1/sup/img') return json(tg.sup.img(b));
+    return json({ ok: false, code: 'tidak_ada' }, 404);
+  } catch (e) {
+    if (e && e.code === 'bot_belum_siap') return json({ ok: false, code: 'bot_belum_siap' }, 503);
+    console.log('sup error', e && e.message);
+    return json({ ok: false, code: 'server_error' }, 500);
+  }
+}
+export const SHARDS = '0123456789abcdef'.split('');
+const shardStub = (env, c) => { const s = SHARDS.includes(c) ? c : '0'; return { s, st: env.TG.get(env.TG.idFromName('tg-' + s)) }; };
+const keShard = (env, c, req) => { const { s, st } = shardStub(env, c); const h = new Headers(req.headers); h.set('x-shard', s); return st.fetch(new Request(req, { headers: h })); };
+const supStub = env => env.SUP.get(env.SUP.idFromName('sup'));
+const legacy = env => env.TG.get(env.TG.idFromName('utama'));
+const kirimDo = (st, path, body, hdr = {}) => st.fetch('https://do' + path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', ...hdr } }).then(r => r.json()).catch(() => ({}));
+
+// pesan masuk dari Telegram: diarahkan ke tempat yang tepat (support / shard sambungan)
+async function hookRoute(req, env) {
+  const tok = env.TELEGRAM_BOT_TOKEN;
+  if (!tok || req.headers.get('x-telegram-bot-api-secret-token') !== hookSecret(tok)) return json({ ok: false }, 403);
+  let u = {}; try { u = await req.json(); } catch (e) { }
+  const sec = { 'x-telegram-bot-api-secret-token': hookSecret(tok) };
+  const keShardU = c => { const { s, st } = shardStub(env, c); return kirimDo(st, '/v1/tg/hook', u, { ...sec, 'x-shard': s }); };
+  try {
+    if (u.callback_query) { const m = String(u.callback_query.data || '').match(/^rb:([0-9a-f])/); await keShardU(m ? m[1] : '0'); return json({ ok: true }); }
+    const mc = u.my_chat_member;
+    if (mc && mc.chat) { if (mc.new_chat_member && ['kicked', 'left'].includes(mc.new_chat_member.status)) await Promise.all([...SHARDS.map(c => kirimDo(shardStub(env, c).st, '/x/stop', { chat: String(mc.chat.id) })), kirimDo(legacy(env), '/x/stop', { chat: String(mc.chat.id) })]); return json({ ok: true }); }
+    const m = u.message || u.edited_message; if (!m || !m.chat) return json({ ok: true });
+    // admin / grup support / /idsaya -> Durable Object support
+    if (env.SUP) { const r = await kirimDo(supStub(env), '/hook', u); if (r && r.done) return json({ ok: true }); }
+    const t = typeof m.text === 'string' ? m.text.trim() : '';
+    const st = t.match(/^\/start(?:@\w+)?\s+([0-9a-f]{24})$/i);
+    if (st) { await keShardU(st[1][0].toLowerCase()); return json({ ok: true }); }
+    if (/^\/stop(?:@\w+)?$/i.test(t)) {
+      const chat = String(m.chat.id), R = await Promise.all([...SHARDS.map(c => kirimDo(shardStub(env, c).st, '/x/stop', { chat })), kirimDo(legacy(env), '/x/stop', { chat })]);
+      const n = R.reduce((a, r) => a + ((r && r.n) || 0), 0);
+      await kirimDo(shardStub(env, '0').st, '/x/say', { chat, text: n ? 'Selesai. Kamu tidak lagi menerima laporan.' : 'Kamu belum terhubung ke laporan mana pun.' });
+      return json({ ok: true });
+    }
+    await keShardU('0');
+  } catch (e) { console.log('hook route', e && e.message); }
+  return json({ ok: true });
+}
 
 // batas permintaan per alamat IP (Cloudflare Rate Limiting): cegah orang membanjiri server / menghabiskan kuota Google
 const BATAS = { '/v1/verify': 'RL_VERIFY', '/v1/tg/': 'RL_TG', '/v1/sup/': 'RL_SUP' };
+// Banyak HP di Indonesia berbagi satu IP operator (CGNAT): batas utama dihitung per IP + id sambungan/akun,
+// ditambah batas kasar per IP (jauh lebih longgar) supaya satu sumber tidak bisa membanjiri dengan id acak.
 async function kebanyakan(req, env, path) {
   const k = Object.keys(BATAS).find(p => path.startsWith(p)); const rl = k && env[BATAS[k]];
   if (!rl || typeof rl.limit !== 'function') return false;
-  try { const ip = req.headers.get('cf-connecting-ip') || 'x'; const r = await rl.limit({ key: ip }); return !r.success; } catch (e) { return false; }
+  try {
+    const ip = req.headers.get('cf-connecting-ip') || 'x';
+    let sid = '';
+    try { const b = await req.clone().json(); sid = String((b && (b.id || b.acct || b.token)) || '').replace(/[^0-9a-zA-Z]/g, '').slice(0, 12); } catch (e) { }
+    if (env.RL_IP && typeof env.RL_IP.limit === 'function') { const r0 = await env.RL_IP.limit({ key: ip }); if (!r0.success) return true; }
+    const r = await rl.limit({ key: ip + ':' + sid }); return !r.success;
+  } catch (e) { return false; }
 }
 
 export async function handle(req, env, fetchFn = fetch) {
@@ -155,12 +275,16 @@ export async function handle(req, env, fetchFn = fetch) {
   try {
     if (req.method === 'POST' && url.pathname !== '/v1/tg/hook' && await kebanyakan(req, env, url.pathname)) return json({ ok: false, code: 'terlalu_sering' }, 429);
     if ((url.pathname.startsWith('/v1/tg/') || url.pathname.startsWith('/v1/sup/')) && req.method === 'POST') {
+      if (PERLU_ITG.includes(url.pathname) && !(await integritasOk(req, env, fetchFn))) return json({ ok: false, code: 'integritas_gagal' }, 403);
       if (+(req.headers.get('content-length') || 0) > 1600000) return json({ ok: false, code: 'terlalu_besar' }, 413);
+      if (url.pathname === '/v1/tg/hook') { if (!env.TG) return json({ ok: false, code: 'bot_belum_siap' }, 503); return await hookRoute(req, env); }
+      if (url.pathname.startsWith('/v1/sup/')) { if (!env.SUP) return json({ ok: false, code: 'bot_belum_siap' }, 503); return await supStub(env).fetch(req); }
       if (!env.TG) return json({ ok: false, code: 'bot_belum_siap' }, 503);
-      return await tgStub(env).fetch(req);
+      let id = ''; try { id = String((await req.clone().json()).id || ''); } catch (e) { }
+      return await keShard(env, /^[0-9a-f]{32}$/.test(id) ? id[0] : '0', req);
     }
     if (url.pathname === '/v1/verify' && req.method === 'POST') return await verify(req, env, fetchFn);
-    if (url.pathname === '/v1/pubkey' && req.method === 'GET') return json({ pub: signingKey(readSa(env)).pub });
+    if (url.pathname === '/v1/pubkey' && req.method === 'GET') { const L = pubList(env); return json({ pub: L[0], pubs: L }); }
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, app: 'bisnisku-billing' });
     return json({ ok: false, code: 'tidak_ada' }, 404);
   } catch (e) {
@@ -171,7 +295,12 @@ export async function handle(req, env, fetchFn = fetch) {
 
 export default {
   fetch: (req, env) => handle(req, env),
-  scheduled: (ev, env, ctx) => { if (env.TG && env.TELEGRAM_BOT_TOKEN) ctx.waitUntil(tgStub(env).fetch('https://do/cron', { method: 'POST' })); },
+  // tiap 5 menit: peringatan laporan belum masuk (per shard, berurutan supaya tidak menabrak batas Telegram) + bersihkan chat support
+  scheduled: (ev, env, ctx) => {
+    if (!env.TELEGRAM_BOT_TOKEN) return;
+    if (env.TG) ctx.waitUntil((async () => { for (const st of [...SHARDS.map(c => shardStub(env, c).st), legacy(env)]) { try { await st.fetch('https://do/cron', { method: 'POST' }); } catch (e) { } } })());
+    if (env.SUP) ctx.waitUntil(supStub(env).fetch('https://do/cron', { method: 'POST' }).catch(() => { }));
+  },
 };
 
 export function _reset() { tokCache = null; keyCache = null; }

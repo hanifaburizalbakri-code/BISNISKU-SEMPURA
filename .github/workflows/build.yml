@@ -344,9 +344,14 @@ jobs:
                   }
                   if (!ok) return true;
                 }
-              } catch (Exception e) { return false; }
+              } catch (Exception e) {
+                // pemeriksaan gagal = dianggap bukan versi asli (fail-closed); dicoba sekali lagi dulu supaya gangguan sesaat tidak mengunci pengguna asli
+                if (!tamperUlang) { tamperUlang = true; try { Thread.sleep(150); } catch (InterruptedException x) { } return tampered(); }
+                return true;
+              }
               return false;
             }
+            private boolean tamperUlang = false;
 
             private void js(final String code) {
               runOnUiThread(new Runnable() {
@@ -604,6 +609,9 @@ jobs:
               }
               @JavascriptInterface
               public boolean gdCmSkip() { return cmSkip(); }
+              /* Play Integrity (cadangan): belum aktif, server INTEGRITY_CHECK=0. Nanti diisi token dari IntegrityManager. */
+              @JavascriptInterface
+              public String itgToken() { return ""; }
               @JavascriptInterface
               public void gdCancel() { runOnUiThread(new Runnable() { public void run() { try { if (cmSig != null) cmSig.cancel(); } catch (Throwable t) { } cmSig = null; } }); }
               @JavascriptInterface
@@ -662,17 +670,28 @@ jobs:
               public boolean tgSet(String json) {
                 try {
                   JSONObject o = new JSONObject(json);
-                  getSharedPreferences("bisnisku_tg", MODE_PRIVATE).edit().putString("url", o.optString("url")).putString("auth", o.optJSONObject("auth") == null ? "{}" : o.optJSONObject("auth").toString()).apply();
+                  getSharedPreferences("bisnisku_tg", MODE_PRIVATE).edit().putString("url", o.optString("url")).putString("auth", o.optJSONObject("auth") == null ? "{}" : o.optJSONObject("auth").toString())
+                    .putString("fmt", "img".equals(o.optString("fmt")) ? "img" : "txt").putBoolean("det", o.optBoolean("det", true)).apply();
                   android.content.SharedPreferences ap0 = getSharedPreferences("bisnisku_alarm", MODE_PRIVATE);
-                  // jeda acak 0-4 menit per HP supaya ribuan laporan tidak terkirim di detik yang sama (batas Telegram ~30 pesan/detik)
-                  if (!ap0.contains("tg_j")) ap0.edit().putInt("tg_j", new java.util.Random().nextInt(240)).apply();
+                  // jeda acak 0-59 detik per HP supaya ribuan laporan tidak terkirim di detik yang sama (batas Telegram ~30 pesan/detik)
+                  if (!ap0.contains("tg_j") || ap0.getInt("tg_j", 0) >= 60) ap0.edit().putInt("tg_j", new java.util.Random().nextInt(60)).apply();
                   ap0.edit().putBoolean("tg_on", o.optBoolean("on")).putInt("tg_h", o.optInt("h", 21)).putInt("tg_m", o.optInt("m", 0)).putBoolean("tg_mon", false).apply();
                   alarmPlan(MainActivity.this, "tg"); return true;
                 } catch (Throwable t) { return false; }
               }
               @JavascriptInterface
               public void tgMsg(String date, String text, String ver) {
-                getSharedPreferences("bisnisku_tg", MODE_PRIVATE).edit().putString("d", date).putString("tx", text).putString("ver", ver).apply();
+                getSharedPreferences("bisnisku_tg", MODE_PRIVATE).edit().putString("d", date).putString("tx", text).putString("ver", ver).putString("ex", "{}").apply();
+              }
+              /* isi laporan hari ini + bahan gambar struk (digambar ulang di HP saat aplikasi tertutup) */
+              @JavascriptInterface
+              public void tgMsg2(String date, String text, String ver, String ex) {
+                getSharedPreferences("bisnisku_tg", MODE_PRIVATE).edit().putString("d", date).putString("tx", text).putString("ver", ver).putString("ex", ex == null || ex.length() > 400000 ? "{}" : ex).apply();
+              }
+              /* laporan "belum ada catatan" untuk 7 hari ke depan: tetap terkirim walau aplikasi tidak dibuka sama sekali hari itu */
+              @JavascriptInterface
+              public void tgEmpty(String json) {
+                if (json != null && json.length() < 600000) getSharedPreferences("bisnisku_tg", MODE_PRIVATE).edit().putString("e", json).apply();
               }
               /* catatan uji (dibaca tes emulator lewat logcat): waktu siap & error JavaScript */
               /* jam sejak HP menyala (tidak terpengaruh ubah jam HP) untuk masa tunggu PIN salah */
@@ -830,7 +849,10 @@ jobs:
                   Intent i = new Intent(Intent.ACTION_SEND);
                   if (b64 != null && b64.length() > 0) {
                     File dir = new File(getCacheDir(), "kirim"); dir.mkdirs();
-                    File f = new File(dir, name);
+                    // nama file hanya nama (tanpa folder) supaya tidak bisa menulis ke luar folder kirim
+                    String nm = new File(name == null || name.length() == 0 ? "laporan" : name).getName();
+                    if (nm.length() == 0 || nm.startsWith(".")) nm = "laporan";
+                    File f = new File(dir, nm);
                     FileOutputStream fo = new FileOutputStream(f); fo.write(Base64.decode(b64, Base64.DEFAULT)); fo.close();
                     Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
                     i.setType(mime); i.putExtra(Intent.EXTRA_STREAM, u); i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -1315,36 +1337,96 @@ jobs:
               if (loop) n.flags |= android.app.Notification.FLAG_INSISTENT;
               try { nm.notify(nid(k), n); } catch (SecurityException se) { }
             }
-            // kirim laporan Telegram dari latar belakang (aplikasi boleh tertutup). Hanya kalau isi laporan hari ini sudah ada di HP ini,
-            // supaya HP lain yang datanya belum terbaru tidak mengirim laporan kosong. Gagal (tanpa internet) -> coba lagi tiap 10 menit.
-            static void tgKirim(final android.content.Context c, final int n, final android.content.BroadcastReceiver.PendingResult pr) {
-              new Thread(new Runnable() { public void run() {
-                boolean ok = false, retry = false;
-                try {
-                  android.content.SharedPreferences t = c.getSharedPreferences("bisnisku_tg", MODE_PRIVATE);
-                  String today = hariIni();
-                  if (today.equals(t.getString("done", "")) || !today.equals(t.getString("d", "")) || t.getString("url", "").isEmpty()) return;
-                  JSONObject b = new JSONObject(t.getString("auth", "{}"));
-                  b.put("date", today).put("text", t.getString("tx", "")).put("ver", t.getString("ver", "0")).put("auto", 1);
-                  java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(t.getString("url", "") + "send").openConnection();
-                  h.setConnectTimeout(8000); h.setReadTimeout(8000); h.setRequestMethod("POST"); h.setDoOutput(true);
-                  h.setRequestProperty("content-type", "application/json");
-                  h.getOutputStream().write(b.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                  int code = h.getResponseCode();
-                  java.io.InputStream is = code < 400 ? h.getInputStream() : h.getErrorStream();
-                  StringBuilder sb = new StringBuilder();
-                  if (is != null) { java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is, "UTF-8")); String ln; while ((ln = br.readLine()) != null) sb.append(ln); }
-                  JSONObject r = new JSONObject(sb.length() > 0 ? sb.toString() : "{}");
-                  ok = r.optBoolean("ok");
-                  if (ok) t.edit().putString("done", today).apply();
-                  else retry = code >= 500 || code == 429 || "gagal_kirim".equals(r.optString("code")) || "sibuk".equals(r.optString("code")) || "terlalu_sering".equals(r.optString("code"));
-                } catch (Throwable e) { retry = true; }
-                finally {
-                  // coba lagi 2-8 menit kemudian (acak, supaya tidak serentak)
-                  if (retry && n < 15) alarmAt(c, System.currentTimeMillis() + (120 + new java.util.Random().nextInt(360)) * 1000L, alarmPi(c, "tg", "REP", n + 1));
-                  if (pr != null) pr.finish();
+            // kirim laporan Telegram dari latar belakang (aplikasi boleh tertutup): isi laporan & bahan gambar sudah disiapkan
+            // aplikasi setiap data berubah. Hari yang belum dibuka sama sekali memakai laporan "belum ada catatan" yang disiapkan.
+            // Percobaan cepat (maks ~8 detik) saat alarm berbunyi; kalau gagal, dilanjutkan JobScheduler yang menunggu internet.
+            static final int TG_OK = 0, TG_ULANG = 1, TG_LEWAT = 2;
+            static int tgKirimSync(android.content.Context c, int to) {
+              try {
+                android.content.SharedPreferences t = c.getSharedPreferences("bisnisku_tg", MODE_PRIVATE);
+                String today = hariIni();
+                if (today.equals(t.getString("done", "")) || t.getString("url", "").isEmpty()) return TG_LEWAT;
+                if (!c.getSharedPreferences("bisnisku_alarm", MODE_PRIVATE).getBoolean("tg_on", false)) return TG_LEWAT;
+                JSONObject ex; String text;
+                if (today.equals(t.getString("d", ""))) { text = t.getString("tx", ""); try { ex = new JSONObject(t.getString("ex", "{}")); } catch (Throwable e) { ex = new JSONObject(); } }
+                else { JSONObject e0 = null; try { e0 = new JSONObject(t.getString("e", "{}")).optJSONObject(today); } catch (Throwable e) { } if (e0 == null) return TG_LEWAT; ex = e0; text = e0.optString("text", ""); }
+                if (text.length() == 0) return TG_LEWAT;
+                JSONObject b = new JSONObject(t.getString("auth", "{}"));
+                b.put("date", today).put("text", text).put("ver", t.getString("ver", "0")).put("auto", 1).put("html", 1).put("det", t.getBoolean("det", true) ? 1 : 0).put("sub", ex.optInt("sub", 0));
+                if ("img".equals(t.getString("fmt", "txt")) && ex.optJSONObject("o1") != null) {
+                  // gambar gagal dibuat (memori HP penuh dsb.) -> tetap kirim versi teks, jangan sampai laporan tidak terkirim
+                  try {
+                    String i1 = tgPng(ex.getJSONObject("o1")), i2 = ex.optJSONObject("o2") != null ? tgPng(ex.getJSONObject("o2")) : null;
+                    b.put("fmt", "img").put("img", i1); if (i2 != null) b.put("img2", i2);
+                  } catch (Throwable e) { b.put("fmt", "txt"); }
                 }
-              } }).start();
+                java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(t.getString("url", "") + "send").openConnection();
+                h.setConnectTimeout(to); h.setReadTimeout(to); h.setRequestMethod("POST"); h.setDoOutput(true);
+                h.setRequestProperty("content-type", "application/json");
+                h.getOutputStream().write(b.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                int code = h.getResponseCode();
+                java.io.InputStream is = code < 400 ? h.getInputStream() : h.getErrorStream();
+                StringBuilder sb = new StringBuilder();
+                if (is != null) { java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is, "UTF-8")); String ln; while ((ln = br.readLine()) != null) sb.append(ln); }
+                JSONObject r = new JSONObject(sb.length() > 0 ? sb.toString() : "{}");
+                if (r.optBoolean("ok")) { t.edit().putString("done", today).apply(); return TG_OK; }
+                String rc = r.optString("code");
+                return (code >= 500 || code == 429 || "gagal_kirim".equals(rc) || "sibuk".equals(rc) || "terlalu_sering".equals(rc)) ? TG_ULANG : TG_LEWAT;
+              } catch (Throwable e) { return TG_ULANG; }
+            }
+            // gambar struk dari daftar perintah gambar yang disiapkan aplikasi (r = kotak, d = garis putus, t = tulisan)
+            static String tgPng(JSONObject o) throws Exception {
+              int w = Math.max(100, Math.min(1200, o.getInt("w"))), hh = Math.max(100, Math.min(4000, o.getInt("h")));
+              android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(w, hh, android.graphics.Bitmap.Config.ARGB_8888);
+              android.graphics.Canvas cv = new android.graphics.Canvas(bm); cv.drawColor(0xFFFFFFFF);
+              android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+              org.json.JSONArray A = o.getJSONArray("ops");
+              for (int i = 0; i < A.length() && i < 500; i++) {
+                org.json.JSONArray a = A.getJSONArray(i); String k = a.getString(0);
+                if ("r".equals(k)) {
+                  p.setStyle(android.graphics.Paint.Style.FILL); p.setPathEffect(null); p.setColor(android.graphics.Color.parseColor(a.getString(5)));
+                  float x = (float) a.getDouble(1), y = (float) a.getDouble(2); cv.drawRect(x, y, x + (float) a.getDouble(3), y + (float) a.getDouble(4), p);
+                } else if ("d".equals(k)) {
+                  p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(2f); p.setColor(android.graphics.Color.parseColor(a.getString(4)));
+                  p.setPathEffect(new android.graphics.DashPathEffect(new float[]{8f, 8f}, 0f));
+                  cv.drawLine((float) a.getDouble(1), (float) a.getDouble(2), (float) a.getDouble(3), (float) a.getDouble(2), p); p.setPathEffect(null);
+                } else if ("t".equals(k)) {
+                  boolean bo = a.getInt(5) == 1, it = a.getInt(6) == 1; String al = a.getString(8);
+                  p.setStyle(android.graphics.Paint.Style.FILL); p.setPathEffect(null); p.setTextSize((float) a.getDouble(4));
+                  p.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, bo && it ? android.graphics.Typeface.BOLD_ITALIC : bo ? android.graphics.Typeface.BOLD : it ? android.graphics.Typeface.ITALIC : android.graphics.Typeface.NORMAL));
+                  p.setColor(android.graphics.Color.parseColor(a.getString(7)));
+                  p.setTextAlign("r".equals(al) ? android.graphics.Paint.Align.RIGHT : "c".equals(al) ? android.graphics.Paint.Align.CENTER : android.graphics.Paint.Align.LEFT);
+                  cv.drawText(a.getString(1), (float) a.getDouble(2), (float) a.getDouble(3), p);
+                }
+              }
+              java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+              bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bo); bm.recycle();
+              return Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+            }
+            // lanjutan pengiriman yang menunggu internet (tetap jalan walau aplikasi ditutup / HP sedang hemat daya)
+            public static class TgJob extends android.app.job.JobService {
+              @Override public boolean onStartJob(final android.app.job.JobParameters jp) {
+                final android.content.Context ac = getApplicationContext();
+                new Thread(new Runnable() { public void run() {
+                  int r = TG_ULANG;
+                  try { r = tgKirimSync(ac, 15000); } catch (Throwable e) { }
+                  jobFinished(jp, r == TG_ULANG && hariIni().equals(jp.getExtras().getString("d", "")));
+                } }).start();
+                return true;
+              }
+              @Override public boolean onStopJob(android.app.job.JobParameters jp) { return true; }
+            }
+            static void tgJob(android.content.Context c) {
+              try {
+                android.app.job.JobScheduler js = (android.app.job.JobScheduler) c.getSystemService(android.content.Context.JOB_SCHEDULER_SERVICE);
+                android.os.PersistableBundle ex = new android.os.PersistableBundle(); ex.putString("d", hariIni());
+                int res = android.app.job.JobScheduler.RESULT_FAILURE;
+                if (Build.VERSION.SDK_INT >= 31) {
+                  try { res = js.schedule(new android.app.job.JobInfo.Builder(7701, new android.content.ComponentName(c, TgJob.class)).setExtras(ex).setRequiredNetworkType(android.app.job.JobInfo.NETWORK_TYPE_ANY).setExpedited(true).build()); } catch (Throwable e) { res = android.app.job.JobScheduler.RESULT_FAILURE; }
+                }
+                if (res != android.app.job.JobScheduler.RESULT_SUCCESS)
+                  js.schedule(new android.app.job.JobInfo.Builder(7701, new android.content.ComponentName(c, TgJob.class)).setExtras(ex).setRequiredNetworkType(android.app.job.JobInfo.NETWORK_TYPE_ANY).setBackoffCriteria(30000, android.app.job.JobInfo.BACKOFF_POLICY_EXPONENTIAL).setOverrideDeadline(6 * 3600 * 1000L).build());
+              } catch (Throwable e) { }
             }
             public static class AlarmRx extends android.content.BroadcastReceiver {
               @Override public void onReceive(android.content.Context c, Intent in) {
@@ -1355,7 +1437,13 @@ jobs:
                 String k = in.getStringExtra("k"); if (k == null) return;
                 if ("tg".equals(k)) {
                   if (!a.startsWith("com.bisnisku.REP")) alarmPlan(c, k);
-                  if (p.getBoolean("tg_on", false)) tgKirim(c, in.getIntExtra("n", 0), goAsync());
+                  if (p.getBoolean("tg_on", false)) {
+                    final android.content.Context ac = c.getApplicationContext(); final PendingResult pr = goAsync();
+                    new Thread(new Runnable() { public void run() {
+                      try { if (tgKirimSync(ac, 4000) == TG_ULANG) tgJob(ac); } catch (Throwable e) { tgJob(ac); }
+                      finally { pr.finish(); }
+                    } }).start();
+                  }
                   return;
                 }
                 if (a.startsWith("com.bisnisku.ALARM_OFF")) {
@@ -1411,6 +1499,7 @@ jobs:
                      '<intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>'
                      '</activity-alias>\n') % (k, on, ic, ic)
           assert s.count('</application>') == 1
+          al += '<service android:name=".MainActivity$TgJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />\n'
           al += ('<receiver android:name=".MainActivity$AlarmRx" android:exported="false">'
                  '<intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /><action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" /></intent-filter>'
                  '</receiver>\n')

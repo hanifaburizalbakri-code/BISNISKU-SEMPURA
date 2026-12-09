@@ -8,6 +8,8 @@ workers_dev = true
 [vars]
 PACKAGE_NAME = "com.bisnisku.sempura"
 TG_OPEN = "0"
+# Play Integrity untuk chat support & sambung Telegram. Biarkan "0" sampai aplikasi Android mengirim token x-itg.
+INTEGRITY_CHECK = "0"
 
 # Laporan Telegram: satu Durable Object (SQLite, paket gratis) untuk sambungan & penerima.
 # Secret: TELEGRAM_BOT_TOKEN (dari GitHub Secrets). TG_OPEN=0: Telegram hanya untuk Max (status bertanda tangan) atau masa coba 7 hari.
@@ -15,9 +17,18 @@ TG_OPEN = "0"
 name = "TG"
 class_name = "TgHub"
 
+# Chat support: Durable Object terpisah dari laporan Telegram (riwayat dihapus 1 jam setelah pesan terakhir).
+[[durable_objects.bindings]]
+name = "SUP"
+class_name = "SupHub"
+
 [[migrations]]
 tag = "tg-v1"
 new_sqlite_classes = ["TgHub"]
+
+[[migrations]]
+tag = "sup-v1"
+new_sqlite_classes = ["SupHub"]
 
 [triggers]
 crons = ["*/5 * * * *"]
@@ -40,3 +51,10 @@ name = "RL_SUP"
 type = "ratelimit"
 namespace_id = "1003"
 simple = { limit = 150, period = 60 }
+
+# Batas gabungan per IP (semua endpoint aplikasi), dipakai bersama batas per IP+ID di atas.
+[[unsafe.bindings]]
+name = "RL_IP"
+type = "ratelimit"
+namespace_id = "1004"
+simple = { limit = 3000, period = 60 }

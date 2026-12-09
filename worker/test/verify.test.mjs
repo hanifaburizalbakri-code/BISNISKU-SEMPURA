@@ -132,3 +132,20 @@ test('banjir permintaan dari satu IP ditolak (429) sebelum menyentuh Google', as
   const r = await go(); assert.equal(r.status, 429); assert.equal((await r.json()).code, 'terlalu_sering');
   assert.equal(calls.filter(u => u.includes('androidpublisher')).length, 2);
 });
+
+test('kunci tanda tangan terpisah (ENT_SIGNING_KEY): dipakai menandatangani, kunci lama tetap diumumkan untuk transisi', async () => {
+  _reset(); const lama = await pubKey();
+  const hex = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex');
+  const env2 = { ...env, ENT_SIGNING_KEY: hex };
+  _reset(); google = { body: sub('ACTIVE', 20 * day) };
+  const r = await handle(new Request('https://x.workers.dev/v1/verify', { method: 'POST', body: JSON.stringify(ok) }), env2, fakeFetch);
+  const j = await r.json();
+  const pk = await (await handle(new Request('https://x.workers.dev/v1/pubkey'), env2, fakeFetch)).json();
+  assert.equal(pk.pubs.length, 2); assert.equal(pk.pubs[1], lama); assert.notEqual(pk.pub, lama);
+  assert.equal(await verifySig(pk.pub, j.ent, j.sig), true, 'ditandatangani kunci baru');
+  assert.equal(await verifySig(lama, j.ent, j.sig), false);
+  // kunci rusak: error rapi, tidak membocorkan isi
+  const bad = await handle(new Request('https://x.workers.dev/v1/pubkey'), { ...env, ENT_SIGNING_KEY: 'zz' }, fakeFetch);
+  assert.ok(!JSON.stringify(await bad.json()).includes('zz'));
+  _reset();
+});

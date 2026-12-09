@@ -17,8 +17,15 @@ function mk(envx = {}) {
   const sql = (q, ...b) => db.prepare(q).all(...b);
   const sent = [];
   let blocked = new Set(); const penuh = { n: 0, w: 1 };
+  let fid = 0;
   const fetchFn = async (url, o) => {
-    const m = url.split('/').pop(), body = JSON.parse(o.body);
+    const m = url.split('/').pop();
+    let body;
+    if (o.body instanceof FormData) { body = {}; for (const [k, v] of o.body.entries()) body[k] = typeof v === 'string' ? v : { file: true, size: v.size }; }
+    else body = JSON.parse(o.body);
+    if (m === 'sendPhoto') { const f = typeof body.photo === 'string' ? body.photo : 'FID' + (++fid); sent.push({ ...body, photo_ok: true }); return new Response(JSON.stringify({ ok: true, result: { message_id: sent.length, photo: [{ file_id: 'kecil' }, { file_id: f }] } })); }
+    if (m === 'editMessageMedia') { let media = body.media; if (typeof media === 'string') media = JSON.parse(media); const f = media.media === 'attach://f' ? 'FID' + (++fid) : media.media; sent.push({ ...body, media, edit_media: true }); return new Response(JSON.stringify({ ok: true, result: { message_id: +body.message_id, photo: [{ file_id: f }] } })); }
+    if (m === 'answerCallbackQuery' || m === 'deleteMessage') { sent.push({ ...body, m }); return new Response(JSON.stringify({ ok: true, result: true })); }
     if (m === 'getMe') return new Response(JSON.stringify({ ok: true, result: { username: 'BisniskuLaporanBot' } }));
     if (m === 'sendMessage' && penuh.n > 0) { penuh.n--; return new Response(JSON.stringify({ ok: false, error_code: 429, parameters: { retry_after: penuh.w } }), { status: 429 }) }
     if (m === 'sendMessage') {
@@ -222,4 +229,78 @@ test('/start tanpa kode & pesan lain dibalas petunjuk', async () => {
 test('rute /v1/tg tanpa Durable Object: bot belum siap', async () => {
   const r = await handle(new Request('https://x/v1/tg/state', { method: 'POST', body: '{}' }), {});
   assert.equal(r.status, 503);
+});
+
+const PNG = n => Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(200, n)]).toString('base64');
+
+test('laporan teks HTML: tag aman dikirim sebagai HTML, tag lain dibuang', async () => {
+  const x = mk();
+  const l = await x.call('/v1/tg/link', base); await x.start(31, l.code); x.sent.length = 0;
+  await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: '<b>Laporan</b>\n🟢 Omzet: +Rp1\n<blockquote expandable>• Tepung</blockquote>', html: 1, ver: 1 });
+  assert.equal(x.sent[0].parse_mode, 'HTML'); assert.match(x.sent[0].text, /<blockquote expandable>/);
+  await x.call('/v1/tg/send', { ...base, date: '2026-12-28', text: '<b>x</b><a href="https://jahat">klik</a>', html: 1, ver: 2 });
+  assert.equal(x.sent.at(-1).parse_mode, undefined); assert.equal(x.sent.at(-1).text, 'xklik');
+});
+
+test('laporan gambar struk: unggah sekali, penerima lain pakai kode file, tombol rincian menukar gambar', async () => {
+  const x = mk();
+  for (const c of [41, 42]) { const l = await x.call('/v1/tg/link', base); await x.start(c, l.code); }
+  x.sent.length = 0;
+  const r = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'Laporan', fmt: 'img', img: PNG(1), img2: PNG(2), det: 1, ver: 10 });
+  assert.equal(r.sent, 2);
+  const ph = x.sent.filter(m => m.photo_ok), ed = x.sent.filter(m => m.edit_media);
+  assert.equal(ph.length, 2); assert.equal(ph[0].photo.file, true, 'penerima pertama: diunggah'); assert.equal(ph[1].photo, 'FID1', 'penerima kedua: pakai kode file');
+  assert.equal(ed.length, 2, 'versi tanpa rincian diambil kode file-nya lalu dikembalikan'); assert.equal(ed[1].media.media, 'FID1');
+  const kb = JSON.parse(ph[0].reply_markup).inline_keyboard[0][0];
+  assert.equal(kb.text, 'Sembunyikan rincian belanja'); assert.equal(kb.callback_data, 'rb:' + ID + ':0');
+  const row = x.tg.one('SELECT f1, f2, fmt FROM link WHERE id=?', ID);
+  assert.deepEqual([row.f1, row.f2, row.fmt], ['FID1', 'FID2', 'img']);
+  // tombol ditekan penerima 42 -> gambar tanpa rincian
+  const m42 = JSON.parse(x.tg.one('SELECT msgs FROM link WHERE id=?', ID).msgs).find(z => String(z[0]) === '42')[1];
+  x.sent.length = 0;
+  await x.call('/v1/tg/hook', { callback_query: { id: 'q1', data: 'rb:' + ID + ':0', message: { chat: { id: 42 }, message_id: m42, caption: 'Laporan Kopi Senja · 2026-12-27' } } }, { 'x-telegram-bot-api-secret-token': hookSecret(TOK) });
+  const e = x.sent.find(m => m.edit_media);
+  assert.equal(e.media.media, 'FID2'); assert.equal(e.reply_markup.inline_keyboard[0][0].text, 'Tampilkan rincian belanja');
+  assert.ok(x.sent.some(m => m.m === 'answerCallbackQuery'));
+  // tombol palsu (pesan bukan milik laporan ini) ditolak
+  x.sent.length = 0;
+  await x.call('/v1/tg/hook', { callback_query: { id: 'q2', data: 'rb:' + ID + ':1', message: { chat: { id: 999 }, message_id: m42 } } }, { 'x-telegram-bot-api-secret-token': hookSecret(TOK) });
+  assert.ok(!x.sent.some(m => m.edit_media)); assert.match(x.sent.at(-1).text, /tidak bisa diubah/);
+  // data berubah: gambar diperbarui (bukan pesan baru), keterangan "Diperbarui"
+  x.sent.length = 0; x.clock.t = Date.parse('2026-12-27T14:05:00Z');
+  const u = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'Laporan', fmt: 'img', img: PNG(3), img2: PNG(4), det: 1, ver: 20 });
+  assert.equal(u.edited, 2); assert.ok(!x.sent.some(m => m.photo_ok));
+  assert.match(x.sent.filter(m => m.edit_media).at(-1).caption || x.sent.filter(m => m.edit_media).at(-1).media.caption, /Diperbarui 21:05/);
+});
+
+test('gambar palsu ditolak; tanpa rincian belanja tidak ada tombol', async () => {
+  const x = mk();
+  const l = await x.call('/v1/tg/link', base); await x.start(51, l.code); x.sent.length = 0;
+  assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'a', fmt: 'img', img: Buffer.from('<svg onload=x>').toString('base64') })).code, 'gambar_tidak_valid');
+  const r = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'a', fmt: 'img', img: PNG(5), ver: 1 });
+  assert.equal(r.sent, 1); assert.equal(x.sent[0].reply_markup, undefined); assert.ok(!x.sent.some(m => m.edit_media));
+});
+
+test('ganti bentuk laporan di hari yang sama: pesan lama dihapus, dikirim ulang', async () => {
+  const x = mk();
+  const l = await x.call('/v1/tg/link', base); await x.start(61, l.code); x.sent.length = 0;
+  await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'teks', ver: 1 });
+  const r = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'gbr', fmt: 'img', img: PNG(6), ver: 2 });
+  assert.equal(r.sent, 1); assert.ok(x.sent.some(m => m.m === 'deleteMessage')); assert.ok(x.sent.some(m => m.photo_ok));
+});
+
+test('kirim belanja ke Telegram (note): ke semua penerima, maks 30 per hari', async () => {
+  const x = mk();
+  for (const c of [71, 72]) { const l = await x.call('/v1/tg/link', base); await x.start(c, l.code); }
+  x.sent.length = 0;
+  assert.equal((await x.call('/v1/tg/note', { ...base, text: '🛒 Belanja bahan\n• Tepung 2 kg — Rp30.000' })).sent, 2);
+  for (let i = 0; i < 29; i++) await x.call('/v1/tg/note', { ...base, text: 'b' + i });
+  assert.equal((await x.call('/v1/tg/note', { ...base, text: 'lagi' })).code, 'terlalu_sering');
+  assert.equal((await x.call('/v1/tg/note', { ...base, k: 'c'.repeat(64), text: 'x' })).code, 'kunci_salah');
+});
+
+test('kode /start diawali huruf pertama id sambungan (untuk diarahkan ke shard yang benar)', async () => {
+  const x = mk();
+  const l = await x.call('/v1/tg/link', base);
+  assert.equal(l.code[0], ID[0]);
 });

@@ -1,5 +1,5 @@
 // Tes chat support di dalam aplikasi (server tiruan): kirim teks & foto, balasan admin muncul,
-// teks berbahaya tetap teks, foto dibuat ulang jadi JPEG kecil, riwayat 7 hari, tanda balasan baru.
+// teks berbahaya tetap teks, foto dibuat ulang jadi JPEG kecil, riwayat sementara 1 jam, tanda balasan baru.
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -15,8 +15,9 @@ function fake(route) {
   const j = o => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
   if (SV.down) return route.abort();
   if (ep === 'send') { SV.sends.push(b); if (b.text === 'spam') return j({ ok: false, code: 'terlalu_sering' }); const m = { id: ++SV.n, d: 'u', t: b.text || '', at: Date.now(), f: !!b.img }; if (b.img) SV.imgs[m.id] = b.img; SV.msgs.push(m); return j({ ok: true, id: m.id, at: m.at }) }
-  if (ep === 'list') return j({ ok: true, msgs: SV.msgs, hari: 7 });
-  if (ep === 'img') return j(SV.imgs[b.mid] ? { ok: true, img: SV.imgs[b.mid] } : { ok: false, code: 'tidak_ada' });
+  if (ep === 'list') return j({ ok: true, msgs: SV.msgs, jam: 1 });
+  if (ep === 'img') { SV.imgCalls = (SV.imgCalls || 0) + 1; return j({ ok: false, code: 'tidak_ada' }) }
+  if (ep === 'img-lama') return j(SV.imgs[b.mid] ? { ok: true, img: SV.imgs[b.mid] } : { ok: false, code: 'tidak_ada' });
   return j({ ok: false });
 }
 (async () => {
@@ -31,14 +32,14 @@ function fake(route) {
   const vis = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return false; let x = e; while (x && x !== document.body) { if (x.hidden || getComputedStyle(x).display === 'none') return false; x = x.parentElement } return true }, sel);
 
   await p.click('[data-sp="sup"]'); await p.waitForTimeout(500);
-  ok(await vis('#sp-supc') && /terhapus otomatis 7 hari/.test(await p.evaluate(() => document.getElementById('scb').innerText)), 'Hubungi tim support membuka chat di dalam aplikasi + keterangan 7 hari');
+  ok(await vis('#sp-supc') && /terhapus otomatis 1 jam setelah tidak ada pesan baru/.test(await p.evaluate(() => document.getElementById('scb').innerText)), 'Hubungi tim support membuka chat di dalam aplikasi + keterangan 1 jam');
   ok(await p.evaluate(() => !localStorage.getItem('bisnisku-sup')), 'belum ada kunci sebelum mengirim (tidak menyentuh server)');
 
   await p.fill('#sct', 'Laporan Telegram tidak masuk'); await p.click('#scs'); await p.waitForTimeout(500);
   const s0 = SV.sends[0];
   ok(s0 && s0.text === 'Laporan Telegram tidak masuk' && s0.name === 'Molen Hanif' && /Versi 04-12/.test(s0.info) && /^[0-9a-f]{32}$/.test(s0.id) && /^[0-9a-f]{64}$/.test(s0.k), 'pesan terkirim dengan nama usaha & versi, tanpa data keuangan');
   ok(!Object.keys(s0).some(k => /days|omset|sales|prod/.test(k)) && !/omset|Rp/.test(JSON.stringify(s0)), 'tidak ada angka keuangan yang ikut terkirim');
-  ok(await p.evaluate(() => document.getElementById('sct').value === '' && /terhapus/.test(document.querySelector('#scb .scm.me small').textContent)), 'kolom kosong lagi, pesan tampil dengan tanggal terhapus');
+  ok(await p.evaluate(() => document.getElementById('sct').value === '' && /^\d{2}:\d{2}/.test(document.querySelector('#scb .scm.me small').textContent.trim()) && !/terhapus/.test(document.querySelector('#scb .scm.me small').textContent)), 'kolom kosong lagi, pesan tampil dengan jam kirim (tanpa tanggal hapus per pesan)');
 
   // teks berbahaya tetap teks
   await p.fill('#sct', '<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>'); await p.click('#scs'); await p.waitForTimeout(500);
@@ -76,9 +77,14 @@ function fake(route) {
   await p.click('[data-sp="sup"]'); await p.waitForTimeout(600);
   ok(!(await vis('.mrow[data-sp="sup"] .supdot')) && /Sudah kami cek ya/.test(await p.evaluate(() => document.getElementById('scb').innerText)), 'buka chat: balasan terbaca, tanda hilang');
 
-  // riwayat lebih dari 7 hari tidak ditampilkan
-  await p.evaluate(() => { const L = supCache(); L.unshift({ id: 0.5, d: 'a', t: 'pesan lama sekali', at: Date.now() - 8 * 864e5 }); localStorage.setItem('bisnisku-supm', JSON.stringify(L)); supRender() });
-  ok(!/pesan lama sekali/.test(await p.evaluate(() => document.getElementById('scb').innerText)), 'pesan lebih dari 7 hari tidak tampil');
+  // foto tidak diambil lagi dari server (server tidak menyimpan foto)
+  ok(!SV.imgCalls, 'foto tidak pernah diminta dari server (hanya salinan kecil di HP)');
+  // sesi 1 jam: pesan lama dalam sesi aktif tetap tampil, sesi yang sudah lewat 1 jam terhapus seluruhnya
+  await p.evaluate(() => { const L = supCache(); L.unshift({ id: 0.5, d: 'a', t: 'pesan awal sesi', at: Date.now() - 2 * 3600e3 }); localStorage.setItem('bisnisku-supm', JSON.stringify(L)); supRender() });
+  ok(/pesan awal sesi/.test(await p.evaluate(() => document.getElementById('scb').innerText)), 'masih ada pesan dalam 1 jam terakhir: seluruh percakapan tetap tampil');
+  SV.msgs.length = 0;
+  await p.evaluate(() => { const L = supCache().map(m => Object.assign(m, { at: Date.now() - 2 * 3600e3 })); localStorage.setItem('bisnisku-supm', JSON.stringify(L)); supRender() });
+  ok(await p.evaluate(() => supCache().length === 0 && !/pesan awal sesi|Sudah kami cek ya/.test(document.getElementById('scb').innerText)), '1 jam tanpa pesan baru: chat di HP terhapus otomatis');
 
   // WhatsApp, Email, FAQ tetap ada
   await p.fill('#sct', 'tolong bantu'); await p.click('#scw'); await p.waitForTimeout(300);

@@ -35,7 +35,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   ok(await p.evaluate(() => db.bahan.length === 1 && db.bahan[0].price === 12000 && db.bahan[0].unit === 'kg' && db.buy.length === 0), 'tambah bahan: cuma harga per satuan, tanpa jumlah beli');
   await p.click('#pbel [data-bt]'); await p.click('#pbel [data-bt]'); await p.click('#pbel [data-bt]'); await p.click('#pbel [data-bm]');
   ok(await p.evaluate(() => /Rp24\.000/.test(document.getElementById('bcart').innerText)), 'keranjang: ketuk 3x kurang 1 = 2 kg');
-  await p.click('#bcw [data-bgo]'); ok(await p.evaluate(() => db.buy.length === 1 && db.buy[0].qty === 2 && db.buy[0].total === 24000 && !document.getElementById('bcart')), 'belanja sekarang tercatat ke modal');
+  await p.click('#bcw [data-bgo]'); ok(await p.evaluate(() => !!document.getElementById('bcf') && db.buy.length === 0), 'belanja sekarang: muncul konfirmasi dulu, belum tercatat'); await p.click('#bcf [data-bc="1"]'); await p.waitForTimeout(250); ok(await p.evaluate(() => db.buy.length === 1 && db.buy[0].qty === 2 && db.buy[0].total === 24000 && !document.getElementById('bcart')), 'belanja sekarang tercatat ke modal');
   await p.click('#pbel [data-bo]'); await p.fill('#bnp', '13000'); await p.click('#gs [data-a="sp"]');
   ok(await p.evaluate(() => db.bahan[0].price === 13000 && db.bahan[0].ph.length >= 1), 'simpan harga baru');
   await p.evaluate(() => { db.bahan[0].ph = [{ d: '2025-01-05', p: 10000 }, { d: todayK(), p: 13000 }]; save(); gsClose(); renBel2() });
