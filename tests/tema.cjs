@@ -74,10 +74,13 @@ async function open(b, init, scheme) {
   step = 'kunci paket';
   const TACC = await p.evaluate(pub => { ENT_PUB = pub; lsWrite('bisnisku-gacc', 'tes@gmail.com'); return acctId() }, TPUB);
   await p.evaluate(v => { PAY_ENFORCE = true; TEST_UNTIL = ''; lsWrite('bisnisku-ent', v); planSync() }, signedEnt('pro', TACC));
+  // tanda tangan dicek secara async (WebCrypto): tunggu sampai selesai, maks 5 detik
+  await p.waitForFunction(() => plan() === 'pro', null, { timeout: 5000 }).catch(() => { });
   ok(await p.evaluate(() => plan() === 'pro' && effStyle() === 'modern' && document.documentElement.getAttribute('data-style') === 'modern'), 'paket Pro: hanya tema Profesional');
   ok(await p.evaluate(() => db.style === 'foto'), 'pilihan tema tetap disimpan (balik lagi kalau naik ke Max)');
   ok(await p.evaluate(() => [...document.querySelectorAll('#tsel button.lk')].map(x => x.dataset.v).join() === 'foto'), 'tema Dari foto profil ditandai "Max"');
   await p.evaluate(v => { lsWrite('bisnisku-ent', v); planSync() }, signedEnt('max', TACC));
+  await p.waitForFunction(() => plan() === 'max' && document.documentElement.getAttribute('data-style') === 'warna', null, { timeout: 5000 }).catch(() => { });
   ok(await p.evaluate(() => effStyle() === 'foto' && document.documentElement.getAttribute('data-style') === 'warna'), 'paket Max: tema pilihan kembali');
   await p.evaluate(() => { localStorage.removeItem('bisnisku-ent'); planSync() });
   ok(await p.evaluate(() => (plan() === 'trial') === (effStyle() === 'foto')), 'masa coba 7 hari: semua tema bisa');
