@@ -1702,7 +1702,7 @@ jobs:
           cp index.html sw.js privacy.html audit_tmp/
           cp .github/workflows/build.yml .github/workflows/worker.yml audit_tmp/.github/workflows/
           tar -C . --exclude=node_modules --exclude='.dev.vars' --exclude='.env*' --exclude='*.jks' --exclude='*.keystore' --exclude='*.p12' --exclude='.wrangler' -cf - worker tests | tar -C audit_tmp -xf -
-          if grep -rIlE "BEGIN (RSA |EC )?PRIVATE KEY|UPLOAD_KEY_PASS=|TELEGRAM_BOT_TOKEN=[0-9]" audit_tmp; then echo "::error::ada rahasia di paket audit"; exit 1; fi
+          if grep -rIlE --exclude=build.yml "BEGIN (RSA |EC )?PRIVATE KEY|UPLOAD_KEY_PASS=|TELEGRAM_BOT_TOKEN=[0-9]" audit_tmp; then echo "::error::ada rahasia di paket audit"; exit 1; fi
           mkdir -p app_project/keluaran
           (cd audit_tmp && zip -rq ../app_project/keluaran/Bisnisku-audit.zip .)
           unzip -l app_project/keluaran/Bisnisku-audit.zip | tail -5
