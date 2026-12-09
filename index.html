@@ -608,6 +608,8 @@ html[data-style="elegan"][data-theme="dark"] .dtrio div{background:var(--soft)}
 .botb{position:fixed;right:12px;bottom:calc(98px + env(safe-area-inset-bottom,0px));z-index:39;width:58px;height:58px;border-radius:50%;border:1px solid var(--bd,#dbe4f3);background:var(--surf,#fff);box-shadow:0 10px 24px rgba(0,0,0,.18);display:grid;place-items:center;padding:0;animation:bob 3.6s ease-in-out infinite}
 .botb svg{width:44px;height:44px}
 .botb:active{transform:scale(.92)}
+/* kartu target sedang diedit: tombol analisis melayang disembunyikan supaya tidak menutupi tombol +/- */
+html.dtf .botb,html.dtf .botq{display:none!important}
 @keyframes bob{0%,100%{translate:0 0}50%{translate:0 -5px}}
 .botq{position:fixed;right:78px;bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:39;background:var(--surf,#fff);color:var(--ink);border:1px solid var(--bd,#dbe4f3);font-size:.76rem;padding:8px 11px;border-radius:14px 14px 3px 14px;box-shadow:var(--sh);max-width:190px;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;pointer-events:none}
 .botq.on{opacity:1;transform:none}
@@ -2735,6 +2737,7 @@ function onTarClick(ev){var t=ev.target.closest('button');if(!t)return;ensureX()
   if(bad.length){ask('Mungkin kurang angka nol?','Target bulanan '+bad.join(', ')+' lebih kecil dari target hariannya.','Tetap simpan','warn',goM);return}goM()}}
 __step('dasbor-js');
 /* ===== DASBOR ===== */
+function dtfCls(){try{document.documentElement.classList.toggle('dtf',!!DTF)}catch(e){}}
 var DPER='m',DXP=null,DTF=false,DRG=7,DDT=false;
 function dayOut(e){var t=0;if(!e)return 0;dcols().forEach(function(c){if(c.type!=='in')t+=e[c.id]||0});return t}
 function dk2(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -2885,9 +2888,9 @@ $('dash').onclick=function(ev){var b=ev.target.closest('button');if(!b)return;
  if(b.dataset.rg){if(b.dataset.rg==='c'){rgOpen();return}DRG=b.dataset.rg==='m'?'m':+b.dataset.rg;dSet('dch',dChart());return}
  if(b.id==='dsw'){openAcc();return}
  var q=b.dataset.q;if(q==='wago'){waAuto();return}
- if(q==='tg'){DTF=true;$('dtgt').querySelector('.dfl').classList.add('on');tgH();money(['dtv']);setTimeout(function(){var i=$('dtv');if(i)i.focus()},450);return}
- if(q==='tgx'){DTF=false;$('dtgt').querySelector('.dfl').classList.remove('on');tgH();return}
- if(q==='tgs'){ensureX();var nw=new Date(),k2=nw.getFullYear()+'-'+String(nw.getMonth()+1).padStart(2,'0'),dim=kDim(),v=n($('dtv').value);if(v>0)db.tgm[k2]=TGM.by==='d'?{d:v,m:v*dim,by:'d'}:{m:v,d:Math.round(v/dim/1000)*1000,by:'m'};else delete db.tgm[k2];save();DTF=false;var fl=$('dtgt').querySelector('.dfl');fl.classList.remove('on');tgH();setTimeout(function(){dSet('dtgt',dTgt());money(['dtv']);dSet('dal',dAlert())},420);toast(v>0?'Target '+BL[nw.getMonth()]+' tersimpan':'Target '+BL[nw.getMonth()]+' dihapus');return}
+ if(q==='tg'){DTF=true;dtfCls();$('dtgt').querySelector('.dfl').classList.add('on');tgH();money(['dtv']);setTimeout(function(){var i=$('dtv');if(i)i.focus()},450);return}
+ if(q==='tgx'){DTF=false;dtfCls();$('dtgt').querySelector('.dfl').classList.remove('on');tgH();return}
+ if(q==='tgs'){ensureX();var nw=new Date(),k2=nw.getFullYear()+'-'+String(nw.getMonth()+1).padStart(2,'0'),dim=kDim(),v=n($('dtv').value);if(v>0)db.tgm[k2]=TGM.by==='d'?{d:v,m:v*dim,by:'d'}:{m:v,d:Math.round(v/dim/1000)*1000,by:'m'};else delete db.tgm[k2];save();DTF=false;dtfCls();var fl=$('dtgt').querySelector('.dfl');fl.classList.remove('on');tgH();setTimeout(function(){dSet('dtgt',dTgt());money(['dtv']);dSet('dal',dAlert())},420);toast(v>0?'Target '+BL[nw.getMonth()]+' tersimpan':'Target '+BL[nw.getMonth()]+' dihapus');return}
  if(q==='dt'){DDT=!DDT;dSet('dch',dChart());return}
  if(q==='dlay'){dlayOpen();return}if(q==='buku'){tab(1);return}if(q==='add')qeOpen();else if(q==='kas'){tab(5)}else if(q==='wa')sendWA(DPER==='d'?'d':'m');else if(q==='bk'){tab(4);setTimeout(function(){openSub('bk')},150)}};
 
