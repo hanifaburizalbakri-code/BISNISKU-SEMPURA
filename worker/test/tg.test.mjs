@@ -304,3 +304,20 @@ test('kode /start diawali huruf pertama id sambungan (untuk diarahkan ke shard y
   const l = await x.call('/v1/tg/link', base);
   assert.equal(l.code[0], ID[0]);
 });
+
+test('anti-dobel: 2 permintaan paralel (HP + WebView) hanya mengirim 1 laporan', async () => {
+  const x = mk(); const l = await x.call('/v1/tg/link', base); await x.start(500, l.code, 'Bos');
+  const n0 = x.sent.length;
+  const b = { ...base, date: '2026-12-27', text: 'Laporan Kopi Senja\nOmzet Rp1', ver: 5 };
+  const [a, c] = await Promise.all([x.call('/v1/tg/send', b), x.call('/v1/tg/send', b)]);
+  const ok = [a, c].filter(r => r.ok && r.sent === 1), sibuk = [a, c].filter(r => r.code === 'sibuk');
+  assert.equal(ok.length, 1); assert.equal(sibuk.length, 1);
+  assert.equal(x.sent.length - n0, 1);
+  // percobaan ulang setelah itu: sudah terkirim, tidak dikirim lagi
+  const r2 = await x.call('/v1/tg/send', b);
+  assert.equal(r2.dup, true); assert.equal(x.sent.length - n0, 1);
+  // data lebih baru di hari yang sama: pesan lama diedit, bukan kirim baru
+  const r3 = await x.call('/v1/tg/send', { ...b, text: 'Laporan Kopi Senja\nOmzet Rp2', ver: 6 });
+  assert.equal(r3.sent, 0); assert.equal(r3.edited, 1);
+  assert.equal(x.sent.slice(n0).filter(m => !m.edit && m.text && /Laporan Kopi/.test(m.text)).length, 1);
+});

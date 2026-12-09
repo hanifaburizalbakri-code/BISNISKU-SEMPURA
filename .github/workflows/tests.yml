@@ -23,6 +23,7 @@ jobs:
       - name: Jalankan tes
         run: |
           node tests/smoke.cjs
+          node tests/performa.cjs
           node tests/storage.cjs
           node tests/backup.cjs
           node tests/store.cjs

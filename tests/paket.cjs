@@ -170,19 +170,20 @@ function tgFake(route) {
   ok(/21:00/.test(await p.evaluate(() => document.getElementById('tgca').innerText)), 'info: kalau belum masuk sampai 21:00 penerima diberi tahu');
 
   // data berubah -> isi laporan di HP ikut diperbarui
-  await p.evaluate(() => { window.__nat.length = 0; db.days[todayK()].omset = 900000; save() }); await p.waitForTimeout(1900);
+  await p.evaluate(() => { window.__nat.length = 0; db.days[todayK()].omset = 900000; save() }); await p.waitForTimeout(3300);
   ok(await p.evaluate(() => window.__nat.some(x => x[0] === 'msg' && /Omzet: \+Rp900\.000/.test(x[2]))), 'catatan berubah: isi laporan di HP ikut terbaru');
 
   // kirim tes
+  TG.last = ''; /* di luar jam laporan (mis. malam) kirim-susul otomatis sudah jalan sebelum ini; tes ini hanya memeriksa tombol Kirim tes */
   const before = TG.calls.length;
   await p.click('#tgtest'); await p.waitForTimeout(500);
   const sc = TG.calls.slice(before).find(c => c.ep === 'send');
   ok(sc && sc.b.test === 1 && /Omzet: \+Rp900\.000/.test(sc.b.text) && TG.last === '', 'kirim tes: terkirim tanpa menandai laporan hari ini');
 
   // lewat jam kirim & belum terkirim -> aplikasi mengirim sendiri saat dibuka
-  await p.evaluate(() => { db.tgr.t = '00:00'; TGS.lt = 0; tgCatch() }); await p.waitForTimeout(500);
+  await p.evaluate(() => { db.tgr.t = '00:00'; TGS.lt = 0; TGS.sending = 0; lss('bisnisku-tgsend', null); tgCatch() }); await p.waitForTimeout(500);
   ok(TG.last === await p.evaluate(() => todayK()), 'lewat jam kirim: laporan hari ini terkirim otomatis');
-  await p.evaluate(() => { TGS.lt = 0; tgCatch() }); await p.waitForTimeout(300);
+  await p.evaluate(() => { TGS.lt = 0; TGS.sending = 0; lss('bisnisku-tgsend', null); tgCatch() }); await p.waitForTimeout(300);
   ok(TG.calls.filter(c => c.ep === 'send' && !c.b.test).length >= 2 && TG.last === await p.evaluate(() => todayK()), 'kirim ulang hari yang sama ditolak server (tidak dobel)');
 
   // hapus penerima

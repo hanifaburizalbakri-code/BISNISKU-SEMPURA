@@ -49,7 +49,7 @@ export class Tg {
   // sql(query, ...binds) -> array of rows
   // opsi: sup=false -> tanpa chat support (Durable Object laporan); link=false -> tanpa tabel laporan (Durable Object support)
   constructor(sql, env, fetchFn, now = () => Date.now(), opsi = {}) {
-    this.q = sql; this.env = env; this.fetch = fetchFn; this.now = now || (() => Date.now()); this.opsi = { sup: true, link: true, ...opsi };
+    this.kunci = new Map(); this.q = sql; this.env = env; this.fetch = fetchFn; this.now = now || (() => Date.now()); this.opsi = { sup: true, link: true, ...opsi };
     for (const s of SCHEMA) this.q(s);
     // tabel lama di server: tambahkan kolom baru tanpa menghapus data
     const ada = new Set(this.q('PRAGMA table_info(link)').map(c => c.name));
@@ -204,7 +204,17 @@ export class Tg {
     this.q('UPDATE link SET on_=?, hh=?, mm=?, tz=?, name=?, alerted=? WHERE id=?', b.on ? 1 : 0, hh, mm, tz, String(b.name || row.name).slice(0, 40), alerted, row.id);
     return { ok: true };
   }
+  // Kirim laporan otomatis dengan kunci per usaha+tanggal: permintaan paralel (HP asli + WebView) tidak pernah
+  // mengirim 2 laporan kembar. Yang kalah diminta mencoba lagi ('sibuk'); setelah itu ia melihat laporan hari ini sudah ada.
   async send(b, pub) {
+    if (b && b.test) return this._send(b, pub);
+    const { row, err } = this.auth(b, false); if (err) return { ok: false, code: err };
+    const k = row.id + '|' + String(b.date || ''), t0 = this.kunci.get(k);
+    if (t0 && this.now() - t0 < 90000) return { ok: false, code: 'sibuk', sent: 0 };
+    this.kunci.set(k, this.now());
+    try { return await this._send(b, pub); } finally { this.kunci.delete(k); }
+  }
+  async _send(b, pub) {
     const { row, err } = this.auth(b, false); if (err) return { ok: false, code: err };
     if (!this.bolehMax(b, pub, row)) return { ok: false, code: 'perlu_max' };
     const date = String(b.date || ''), test = !!b.test;

@@ -175,7 +175,7 @@ jobs:
                   public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail d) {
                     try { getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("crash", new java.util.Date().toString() + "\nTampilan aplikasi berhenti (renderer " + (d != null && d.didCrash() ? "crash" : "ditutup sistem karena memori") + ")").commit(); } catch (Throwable x) { }
                     try { android.view.ViewGroup pv = (android.view.ViewGroup) view.getParent(); if (pv != null) pv.removeView(view); view.destroy(); } catch (Throwable x) { }
-                    Intent i = getIntent(); finish(); startActivity(i);
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { try { recreate(); } catch (Throwable x) { Intent i = getIntent(); finish(); startActivity(i); } } });
                     return true;
                   }
                 });
@@ -183,11 +183,27 @@ jobs:
               wv.post(new Runnable() { public void run() { wv.reload(); } });
               getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
                 @Override public void handleOnBackPressed() {
-                  wv.evaluateJavascript("(window.onBackKey&&window.onBackKey())?'1':'0'", new android.webkit.ValueCallback<String>() {
-                    public void onReceiveValue(String v) { if (v == null || !v.contains("1")) moveTaskToBack(true); }
-                  });
+                  WebView cur = null; try { cur = getBridge().getWebView(); } catch (Throwable x) { }
+                  if (cur == null) { moveTaskToBack(true); return; }
+                  try {
+                    cur.evaluateJavascript("(window.onBackKey&&window.onBackKey())?'1':'0'", new android.webkit.ValueCallback<String>() {
+                      public void onReceiveValue(String v) { if (v == null || !v.contains("1")) moveTaskToBack(true); }
+                    });
+                  } catch (Throwable x) { moveTaskToBack(true); }
                 }
               });
+            }
+
+            @Override
+            public void onResume() {
+              super.onResume();
+              try {
+                if (tampered()) return;
+                WebView w = getBridge() == null ? null : getBridge().getWebView();
+                if (w == null) { recreate(); return; }
+                String u = w.getUrl();
+                if (u == null || u.length() == 0 || "about:blank".equals(u)) w.reload();
+              } catch (Throwable x) { try { recreate(); } catch (Throwable y) { } }
             }
 
             /* ---- ikon aplikasi ikut tema (activity-alias IkonPro / IkonClean / IkonFoto) ---- */
@@ -701,6 +717,8 @@ jobs:
               public void ujiLog(String s) { if (s != null) android.util.Log.i("BisniskuUji", s.length() > 500 ? s.substring(0, 500) : s); }
               @JavascriptInterface
               public String tgDone() { return getSharedPreferences("bisnisku_tg", MODE_PRIVATE).getString("done", ""); }
+              @JavascriptInterface
+              public boolean tgBusy() { return TG_LOCK.get(); }
               /* penyimpanan data langsung ke file (tidak menunggu WebView), tulis ke .tmp lalu ganti nama supaya tidak pernah setengah jadi */
               private final Object dsLock = new Object();
               private java.io.File dsFile(String k) { return new java.io.File(new java.io.File(getFilesDir(), "ds"), Base64.encodeToString(k.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING)); }
@@ -1341,7 +1359,13 @@ jobs:
             // aplikasi setiap data berubah. Hari yang belum dibuka sama sekali memakai laporan "belum ada catatan" yang disiapkan.
             // Percobaan cepat (maks ~8 detik) saat alarm berbunyi; kalau gagal, dilanjutkan JobScheduler yang menunggu internet.
             static final int TG_OK = 0, TG_ULANG = 1, TG_LEWAT = 2;
+            static final java.util.concurrent.atomic.AtomicBoolean TG_LOCK = new java.util.concurrent.atomic.AtomicBoolean(false);
+            // AlarmRx, JobScheduler, WorkManager dan WebView bisa jalan bersamaan: hanya satu yang boleh mengirim pada satu waktu
             static int tgKirimSync(android.content.Context c, int to) {
+              if (!TG_LOCK.compareAndSet(false, true)) return TG_ULANG;
+              try { return tgKirimSync0(c, to); } finally { TG_LOCK.set(false); }
+            }
+            static int tgKirimSync0(android.content.Context c, int to) {
               try {
                 android.content.SharedPreferences t = c.getSharedPreferences("bisnisku_tg", MODE_PRIVATE);
                 String today = hariIni();
@@ -1416,6 +1440,33 @@ jobs:
               }
               @Override public boolean onStopJob(android.app.job.JobParameters jp) { return true; }
             }
+            // WorkManager: pengirim utama yang bertahan walau aplikasi ditutup / HP restart (membaca SharedPreferences bisnisku_tg, bukan WebView)
+            public static class TgWorker extends androidx.work.Worker {
+              public TgWorker(android.content.Context c, androidx.work.WorkerParameters wp) { super(c, wp); }
+              @Override public androidx.work.ListenableWorker.Result doWork() {
+                int r = TG_ULANG;
+                try { r = tgKirimSync(getApplicationContext(), 15000); } catch (Throwable e) { }
+                if (r == TG_ULANG && getRunAttemptCount() < 6) return androidx.work.ListenableWorker.Result.retry();
+                return androidx.work.ListenableWorker.Result.success();
+              }
+            }
+            static void tgWork(android.content.Context c) {
+              try {
+                androidx.work.Constraints cs = new androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build();
+                androidx.work.OneTimeWorkRequest.Builder b = new androidx.work.OneTimeWorkRequest.Builder(TgWorker.class).setConstraints(cs).setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, java.util.concurrent.TimeUnit.SECONDS);
+                if (Build.VERSION.SDK_INT >= 31) b.setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST);
+                androidx.work.WorkManager.getInstance(c).enqueueUniqueWork("tg-kirim-" + hariIni(), androidx.work.ExistingWorkPolicy.KEEP, b.build());
+              } catch (Throwable e) { }
+            }
+            // cadangan berkala: kalau alarm & job terlewat (mis. HP hemat daya), WorkManager mengecek tiap ~15 menit dan mengirim bila belum terkirim hari ini
+            static void tgPeriodik(android.content.Context c, boolean on) {
+              try {
+                androidx.work.WorkManager wm = androidx.work.WorkManager.getInstance(c);
+                if (!on) { wm.cancelUniqueWork("tg-berkala"); return; }
+                androidx.work.Constraints cs = new androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build();
+                wm.enqueueUniquePeriodicWork("tg-berkala", androidx.work.ExistingPeriodicWorkPolicy.KEEP, new androidx.work.PeriodicWorkRequest.Builder(TgWorker.class, 15, java.util.concurrent.TimeUnit.MINUTES).setConstraints(cs).build());
+              } catch (Throwable e) { }
+            }
             static void tgJob(android.content.Context c) {
               try {
                 android.app.job.JobScheduler js = (android.app.job.JobScheduler) c.getSystemService(android.content.Context.JOB_SCHEDULER_SERVICE);
@@ -1439,8 +1490,9 @@ jobs:
                   if (!a.startsWith("com.bisnisku.REP")) alarmPlan(c, k);
                   if (p.getBoolean("tg_on", false)) {
                     final android.content.Context ac = c.getApplicationContext(); final PendingResult pr = goAsync();
+                    tgPeriodik(ac, true);
                     new Thread(new Runnable() { public void run() {
-                      try { if (tgKirimSync(ac, 4000) == TG_ULANG) tgJob(ac); } catch (Throwable e) { tgJob(ac); }
+                      try { if (tgKirimSync(ac, 4000) == TG_ULANG) { tgWork(ac); tgJob(ac); } } catch (Throwable e) { tgWork(ac); tgJob(ac); }
                       finally { pr.finish(); }
                     } }).start();
                   }
@@ -1541,9 +1593,13 @@ jobs:
           if 'play-services-auth' not in s:
               i = s.index('dependencies {') + len('dependencies {\n')
               s = s[:i] + dep + s[i:]
+          if 'androidx.work:work-runtime' not in s:
+              i = s.index('dependencies {') + len('dependencies {\n')
+              s = s[:i] + "    implementation 'androidx.work:work-runtime:2.9.1'\n" + s[i:]
           open(p, 'w').write(s)
           PY
           grep -q play-services-auth android/app/build.gradle
+          grep -q 'androidx.work:work-runtime' android/app/build.gradle
           # ---- nomor versi otomatis (naik tiap build) ----
           VC=$(( ${GITHUB_RUN_NUMBER:-1} + 1 ))
           sed -i -E "s/versionCode [0-9]+/versionCode $VC/; s/versionName \"[^\"]*\"/versionName \"1.0.$VC\"/" android/app/build.gradle
@@ -1600,6 +1656,8 @@ jobs:
           -keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
           -keep class com.capacitorjs.plugins.** { *; }
           -keep class com.android.billingclient.** { *; }
+          -keep class com.bisnisku.sempura.MainActivity$TgWorker { public <init>(...); }
+          -keep class com.bisnisku.sempura.MainActivity$TgJob { *; }
           -if class androidx.credentials.CredentialManager
           -keep class androidx.credentials.playservices.** { *; }
           -keep class com.google.android.libraries.identity.googleid.** { *; }
@@ -1631,18 +1689,38 @@ jobs:
           # 2) APK pribadi (mode pengembang): tanda tangan kunci tetap yang sudah terpasang di HP
           siapkan false "$DEBUG_CERT" ""
           ./gradlew assembleRelease
-          cp app/build/outputs/apk/release/*.apk ../keluaran/Bisnisku.apk
+          cp app/build/outputs/apk/release/*.apk ../keluaran/Bisnisku-dev.apk
           ls -la ../keluaran
           echo "Isi folder lib di APK:"
           unzip -l app/build/outputs/apk/release/*.apk | grep 'public/lib' || echo 'PERINGATAN: folder lib tidak ada di APK'
 
-      - name: Upload APK
+      - name: Paket audit (tanpa kunci & rahasia)
+        working-directory: .
+        run: |
+          set -e
+          rm -rf audit_tmp && mkdir -p audit_tmp/.github/workflows
+          cp index.html sw.js privacy.html audit_tmp/
+          cp .github/workflows/build.yml .github/workflows/worker.yml audit_tmp/.github/workflows/
+          tar -C . --exclude=node_modules --exclude='.dev.vars' --exclude='.env*' --exclude='*.jks' --exclude='*.keystore' --exclude='*.p12' --exclude='.wrangler' -cf - worker tests | tar -C audit_tmp -xf -
+          if grep -rIlE "BEGIN (RSA |EC )?PRIVATE KEY|UPLOAD_KEY_PASS=|TELEGRAM_BOT_TOKEN=[0-9]" audit_tmp; then echo "::error::ada rahasia di paket audit"; exit 1; fi
+          mkdir -p app_project/keluaran
+          (cd audit_tmp && zip -rq ../app_project/keluaran/Bisnisku-audit.zip .)
+          unzip -l app_project/keluaran/Bisnisku-audit.zip | tail -5
+      - name: Upload AAB (Bisnisku.aab, Play Store)
         uses: actions/upload-artifact@v4
         with:
-          name: Bisnisku-Sempura-APK
-          path: |
-            app_project/keluaran/Bisnisku.apk
-            app_project/keluaran/Bisnisku.aab
+          name: Bisnisku-aab
+          path: app_project/keluaran/Bisnisku.aab
+      - name: Upload APK dev (Bisnisku-dev.apk)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bisnisku-dev-apk
+          path: app_project/keluaran/Bisnisku-dev.apk
+      - name: Upload paket audit (Bisnisku-audit.zip)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bisnisku-audit
+          path: app_project/keluaran/Bisnisku-audit.zip
   emulator:
     needs: build
     runs-on: ubuntu-latest
@@ -1660,7 +1738,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Bisnisku-Sempura-APK
+          name: Bisnisku-dev-apk
           path: out
       - name: Nyalakan KVM
         run: |
@@ -1680,7 +1758,7 @@ jobs:
           emulator-boot-timeout: 900
           script: |
             mkdir -p out/h
-            adb install -r out/Bisnisku.apk
+            adb install -r out/Bisnisku-dev.apk
             adb shell dumpsys package com.google.android.webview | grep -m1 versionName | sed 's/^ */WebView: /' | tee out/h/webview.txt || true
             adb logcat -c
             adb shell am start -W -n com.bisnisku.sempura/.MainActivity | tee out/h/start.txt
