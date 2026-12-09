@@ -73,6 +73,30 @@ const vis = (p, s) => p.evaluate(s => { const e = document.querySelector(s); ret
   ok(await p.evaluate(() => window.__sv.length === 1 && /^Nota-/.test(window.__sv[0])), 'simpan gambar: semua nota disusun memanjang per pelanggan');
   await p.evaluate(() => gsClose());
 
+  // ===== Belanja sekarang: konfirmasi dulu =====
+  await p.evaluate(() => { db.bahan = [{ id: 'tp', name: 'Tepung', unit: 'kg', price: 15000, stock: 0, min: 0 }, { id: 'mn', name: 'Minyak', unit: 'liter', price: 20000 }]; db.buy = []; const k = todayK(); db.days[k] = { omset: 500000 }; save(); BC = { tp: 2, mn: 1 }; tab(3); seg(6) });
+  await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelector('[data-bgo]').click()); await p.waitForTimeout(300);
+  ok(await vis(p, '#bcf') && /Catat belanja Rp50\.000\?/.test(await p.evaluate(() => $('bcf').innerText)) && await p.evaluate(() => !(db.days[todayK()].modal > 0)), 'Belanja sekarang: muncul konfirmasi dulu, belum masuk modal');
+  ok(await p.evaluate(() => { const t = $('bcf').innerText; return /Tepung/.test(t) && /2 kg/.test(t) && /Minyak/.test(t) && /Catat ke tabel saja/.test(t) && /Catat & kirim ke Telegram/.test(t) && /Tutup \(Batal\)/.test(t) }), 'konfirmasi: rincian bahan + 3 tombol');
+  await p.click('#bcf [data-bc="0"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !$('bcf') && !(db.days[todayK()].modal > 0) && Object.keys(BC).length === 2), 'Tutup (Batal): tidak ada yang dicatat, keranjang tetap');
+  await p.evaluate(() => document.querySelector('[data-bgo]').click()); await p.waitForTimeout(300); await p.click('#bcf [data-bc="1"]'); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => db.days[todayK()].modal === 50000 && db.buy.length === 2), 'Catat ke tabel saja: masuk Modal belanja hari ini');
+  ok(await p.evaluate(() => { const L = buyLines(todayK()); return L.length === 2 && L[0].n === 'Tepung' && L[0].q === 2 && L[0].u === 'kg' && L[0].t === 30000 }), 'rincian belanja hari ini tersimpan (nama, jumlah, satuan, subtotal)');
+
+  // ===== Kartu target: tiang vertikal + isi angka bebas =====
+  await p.evaluate(() => { const n = new Date(), k2 = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'); db.tgm[k2] = { m: 2000000, d: 0 }; save(); tab(0) }); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => !!document.querySelector('#dtgt .tgp i') && /25% tercapai/.test($('dtgt').innerText) && /dari target Rp2\.000\.000/.test($('dtgt').innerText)), 'depan: tiang vertikal, omset berjalan, dari target, persen');
+  await p.click('#dtgt [data-q="tg"]'); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => !document.querySelector('#dtgt .knob') && !!$('dtv') && !!document.querySelector('#dtgt [data-tby="d"]')), 'belakang: tanpa kenop, ada pilihan Bulanan/Harian & kolom angka');
+  await p.fill('#dtv', '250000000'); await p.click('#dtgt [data-q="tgs"]'); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => { const n = new Date(), k2 = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'); return db.tgm[k2].m === 250000000 }), 'target bebas tanpa batas atas (Rp250 juta tersimpan)');
+  await p.click('#dtgt [data-q="tg"]'); await p.waitForTimeout(500); await p.click('#dtgt [data-tby="d"]'); await p.fill('#dtv', '200000'); await p.click('#dtgt [data-tst="+"]');
+  ok(await p.evaluate(() => /Setara/.test($('tgcv').innerText) && /bulan/.test($('tgcv').innerText) && n($('dtv').value) > 200000), 'harian: konversi otomatis ke per bulan, tombol + menambah');
+  await p.click('#dtgt [data-q="tgs"]'); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => { const n0 = new Date(), k2 = n0.getFullYear() + '-' + String(n0.getMonth() + 1).padStart(2, '0'), t = db.tgm[k2]; return t.by === 'd' && t.d > 200000 && t.m === t.d * new Date(n0.getFullYear(), n0.getMonth() + 1, 0).getDate() }), 'simpan harian: target bulan ikut dihitung');
+
   ok(!errors.length, 'tanpa error halaman' + (errors.length ? ': ' + errors.join(' | ') : ''));
   console.log('SEMUA TES PERBAIKAN LULUS'); await b.close();
 })().catch(e => { console.error(e.message); process.exit(1) });
