@@ -52,7 +52,7 @@ const fakeNative = () => {
   });
   await p.addInitScript(fakeNative);
   await p.goto(APP); await p.waitForTimeout(2800);
-  await p.evaluate(pub => { PAY_ENFORCE = true; TEST_UNTIL = ''; ENT_PUB = pub; lsWrite('bisnisku-gacc', 'budi@gmail.com') }, PUB);
+  await p.evaluate(pub => { PAY_ENFORCE = true; TEST_UNTIL = ''; ENT_PUB = ['0441d861bb5f6f11ff8e62bbefc141f6e07017d5ea11c0dbd6c90368c43571288a370dbf5155acb22335ec7cf8f5d45c5ba1043f184ea1ae15ab76c0f62bc6b5c6', pub]; lsWrite('bisnisku-gacc', 'budi@gmail.com') }, PUB); // kunci lain dulu, lalu kunci yang benar: tetap lolos (ganti kunci tanpa memutus aplikasi)
   const acct = await p.evaluate(() => acctId());
   ok(acct === crypto.createHash('sha256').update('bisnisku:budi@gmail.com').digest('hex'), 'penanda akun = hash email (email asli tidak dikirim)');
   const refresh = async (list, loud) => { await p.evaluate(([l, ld]) => { __play.list = l; __play.err = 0; billRefresh(!!ld) }, [list, loud]); await p.waitForTimeout(350) };
