@@ -281,7 +281,9 @@ export class Tg {
     const tombol = (lihat) => sub ? { inline_keyboard: [[{ text: lihat ? 'Sembunyikan rincian belanja' : 'Tampilkan rincian belanja', callback_data: 'rb:' + row.id + ':' + (lihat ? 0 : 1) }]] } : undefined;
     // laporan hari ini sudah terkirim: kalau datanya lebih baru (mis. HP kasir baru menyimpan), pesan yang sama diperbarui, ditandai jamnya
     if (!test && row.last === date) {
-      if (!(ver > row.lastver)) return { ok: true, dup: true, sent: 0 };
+      // teks cadangan dari server digantikan gambar begitu HP mengirim versi gambar, walau nomor versi datanya sama
+      const ganti = fmt === 'img' && row.fmt !== 'img';
+      if (!ganti && !(ver > row.lastver)) return { ok: true, dup: true, sent: 0 };
       let ms0 = []; try { ms0 = JSON.parse(row.msgs || '[]'); } catch (e) { }
       // data berubah setelah laporan terkirim: kirim PESAN BARU dengan keterangan jamnya; pesan lama tetap ada
       if (fmt === row.fmt) {

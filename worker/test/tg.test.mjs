@@ -366,3 +366,19 @@ test('sudah terkirim lalu data berubah saat HP tertutup: server kirim pesan baru
   assert.equal(x.sent.filter(m => m.text && /omzet 2/.test(m.text) && /Ada perubahan data pada hari ini jam 21:12/.test(m.text)).length, 1);
   x.sent.length = 0; await x.tg.cron(); assert.equal(x.sent.length, 0, 'tidak berulang');
 });
+
+test('teks cadangan server diganti gambar saat HP kirim versi gambar (versi data sama)', async () => {
+  const x = mk(); const l = await x.call('/v1/tg/link', base); await x.start(95, l.code);
+  await x.call('/v1/tg/cfg', { id: ID, k: K, on: 1, hh: 21, mm: 0, tz: 420 });
+  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'omzet 7', ver: 50 });
+  x.clock.t = Date.parse('2026-12-27T14:02:00Z'); await x.tg.cron();
+  const mid = JSON.parse(x.tg.one('SELECT msgs FROM link WHERE id=?', ID).msgs)[0][1];
+  x.sent.length = 0;
+  const r = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 7', fmt: 'img', img: PNG(1), img2: PNG(2), det: 1, ver: 50 });
+  assert.equal(r.sent, 1);
+  assert.ok(x.sent.some(m => m.m === 'deleteMessage' && m.message_id === mid));
+  assert.ok(x.sent.some(m => m.photo_ok));
+  assert.equal(x.tg.one('SELECT fmt FROM link WHERE id=?', ID).fmt, 'img');
+  x.sent.length = 0;
+  assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 7', fmt: 'img', img: PNG(1), img2: PNG(2), det: 1, ver: 50 })).dup, true);
+});
