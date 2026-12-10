@@ -114,7 +114,8 @@ const vis = (p, s) => p.evaluate(s => { const e = document.querySelector(s); ret
   ok(await p.evaluate(() => db.tgr.det === false && /<blockquote expandable>/.test(tgPayload(todayK()).text)), 'rincian dimatikan: rincian dilipat (ketuk untuk buka di Telegram)');
   await p.click('#tgdt'); await p.click('#tgfs [data-tf="img"]'); await p.waitForTimeout(500);
   ok(await p.evaluate(() => db.tgr.fmt === 'img' && !!$('tgpv').querySelector('canvas.tgimg') && !!document.querySelector('[data-thc]') && !!$('tghn')), 'gambar struk: pratinjau gambar, pilihan warna & nama');
-  await p.click('[data-thc]:last-child'); await p.fill('#tghn', 'Molen Enak'); await p.dispatchEvent('#tghn', 'change'); await p.waitForTimeout(400);
+  await p.click('#tgeu'); await p.waitForTimeout(200);
+  await p.click('[data-thc]:last-child'); await p.fill('#tghn', 'Molen Enak'); await p.dispatchEvent('#tghn', 'change'); await p.click('#tges'); await p.waitForTimeout(400);
   const pi = await p.evaluate(() => { const x = tgPayload(todayK()); return { fmt: x.fmt, a: (x.img || '').slice(0, 8), b: (x.img2 || '').slice(0, 8), hc: db.tgr.hc, hn: db.tgr.hn } });
   ok(pi.fmt === 'img' && pi.a === 'iVBORw0K' && pi.b === 'iVBORw0K' && pi.hc && pi.hn === 'Molen Enak', 'kirim gambar: PNG dengan & tanpa rincian, warna & nama tersimpan');
   await p.click('#tgfs [data-tf="txt"]'); await p.waitForTimeout(300);

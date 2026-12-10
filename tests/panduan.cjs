@@ -57,9 +57,7 @@ async function stepAll(p, max) { let n = 0; for (; n < max; n++) { await p.waitF
   ok(!(await vis(p, '#coach')), 'buka Stok lagi: panduan tidak muncul lagi');
   await p.evaluate(() => { db.coach.off = 1; tab(4) }); await p.waitForTimeout(2600);
   ok(!(await vis(p, '#coach')), 'sudah pernah Lewati: menu lain juga tidak memunculkan panduan');
-  await p.evaluate(() => { tab(4); document.getElementById('tourb').click() }); await p.waitForTimeout(1800);
-  ok(await vis(p, '#coach') && await p.evaluate(() => !db.coach.off && document.documentElement.getAttribute('data-tab') === '0'), 'Pengaturan → Panduan aplikasi: diputar ulang dari Dasbor');
-  await p.click('#coach .cox'); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => !document.getElementById('tourb')), 'Pengaturan tidak lagi punya menu Panduan aplikasi');
   await p.close();
 
   // terjemahan semua teks panduan
