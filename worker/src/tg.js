@@ -209,6 +209,8 @@ export class Tg {
   // aplikasi menyimpan teks laporan hari ini (tanpa gambar) supaya server bisa mengirimnya saat HP mati
   simpan(b) {
     const { row, err } = this.auth(b, false); if (err) return { ok: false, code: err };
+    // ikut memperbarui masa berlaku (ok_until) supaya kirim otomatis dari server tidak tertahan
+    if (!this.bolehMax(b, undefined, row)) return { ok: false, code: 'perlu_max' };
     const date = String(b.date || '');
     if (!/^\d{4}-\d\d-\d\d$/.test(date)) return { ok: false, code: 'format_salah' };
     let text = String(b.text || '').trim();

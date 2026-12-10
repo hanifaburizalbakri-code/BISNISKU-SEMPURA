@@ -346,3 +346,12 @@ test('HP mati: teks laporan tersimpan dikirim server tepat setelah jam kirim, se
   assert.ok(x.sent.some(m => m.m === 'deleteMessage' && m.message_id === msgTeks[0][1]), 'teks cadangan dihapus');
   assert.ok(x.sent.some(m => m.photo_ok));
 });
+
+test('akun masa coba: laporan tersimpan tetap terkirim walau aplikasi belum pernah kirim (ok_until harus ikut diperbarui)', async () => {
+  const x = mk(); const l = await x.call('/v1/tg/link', base); await x.start(81, l.code);
+  await x.call('/v1/tg/cfg', { id: ID, k: K, on: 1, hh: 21, mm: 0, tz: 420 });
+  assert.equal((await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'omzet 5', ver: 3 })).ok, true);
+  x.sent.length = 0;
+  x.clock.t = Date.parse('2026-12-27T14:02:00Z'); await x.tg.cron();
+  assert.equal(x.sent.filter(m => m.text && /omzet 5/.test(m.text)).length, 1, 'harus terkirim dari server');
+});
