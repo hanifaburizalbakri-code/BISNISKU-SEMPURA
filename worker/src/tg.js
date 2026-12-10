@@ -185,7 +185,7 @@ export class Tg {
   }
   state(b) {
     const { row, err } = this.auth(b, false); if (err) return { ok: err === 'belum_terdaftar', code: err, chats: [] };
-    return { ok: true, chats: this.chats(row.id), on: !!row.on_, hh: row.hh, mm: row.mm, last: row.last, lastat: row.lastat };
+    return { ok: true, chats: this.chats(row.id), on: !!row.on_, hh: row.hh, mm: row.mm, last: row.last, lastat: row.lastat, fmt: row.fmt || 'txt' };
   }
   async del(b) {
     const { row, err } = this.auth(b, false); if (err) return { ok: false, code: err };

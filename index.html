@@ -3786,6 +3786,10 @@ function tgCatch(){if(!tgDue()||TGS.sending||Date.now()-TGS.lt<60000)return;
  TGS.lt=Date.now();TGS.sending=1;try{lss('bisnisku-tgsend',String(TGS.lt))}catch(e){}
  var fin=function(){TGS.sending=0};
  tgCall('send',tgPayload()).then(function(j){fin();if(j&&j.ok&&j.sent){tgR().last=todayK();save()}},fin)}
+/* laporan hari ini di Telegram masih teks cadangan dari server padahal pilihannya gambar struk: kirim gambar (server menghapus teksnya) */
+function tgGanti(){if(!tgOn()||tgOpt().fmt!=='img'||TGS.sending||Date.now()-(TGS.gt||0)<120000||!tgDue())return;TGS.gt=Date.now();
+ tgCall('state').then(function(j){if(!j||!j.ok||j.last!==todayK()||j.fmt==='img'||!tgOn()||TGS.sending)return;TGS.sending=1;var fin=function(){TGS.sending=0};
+  tgCall('send',tgPayload()).then(function(r){fin();if(r&&r.ok&&r.sent){tgR().last=todayK();save()}},fin)},function(){})}
 function tgSend(test){return tgCall('send',Object.assign(tgPayload(),{test:test?1:0}))}
 /* isi laporan di HP diperbarui segera setelah data berubah (bukan menunggu), dan saat aplikasi ditutup/ke latar belakang */
 function tgIdle(fn,ms){var go=function(){if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:2500});else fn()};return setTimeout(go,ms)}
@@ -3837,8 +3841,8 @@ $('sp-tg').addEventListener('change',function(ev){var c=ev.target;if(c.id==='tgd
  if(want&&needMax('Laporan Telegram otomatis ada di paket Max.'))return;
  ownGate(want?'Menyalakan laporan otomatis':'Mematikan laporan otomatis',function(){var r=tgR();r.on=want;save();tgSync().then(function(j){if(j&&!j.ok&&j.code!=='belum_terdaftar')toast(tgErr(j.code))});tgUI();toast(want?'Laporan Telegram otomatis aktif':'Laporan Telegram otomatis mati')},true)});
 (function(){var o=openSub;openSub=function(n){o(n);if(n==='tg'){TGS.ed=false;TGS.ed2=false;TGS.dr=null;TGS.st=null;tgUI();tgLoad()}}})();
-setTimeout(function(){try{var s2=$('sptg');if(s2)s2.textContent=tgStat();if(db.tgr&&db.tgr.on){tgNative();tgCatch()}}catch(e){}},3500);
-document.addEventListener('visibilitychange',function(){if(!document.hidden)try{if(db.tgr&&db.tgr.on){tgNative();tgCatch()}if(!$('sp-tg').hidden)tgUI()}catch(e){}});
+setTimeout(function(){try{var s2=$('sptg');if(s2)s2.textContent=tgStat();if(db.tgr&&db.tgr.on){tgNative();tgCatch();setTimeout(tgGanti,4000)}}catch(e){}},3500);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)try{if(db.tgr&&db.tgr.on){tgNative();tgCatch();setTimeout(tgGanti,4000)}if(!$('sp-tg').hidden)tgUI()}catch(e){}});
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='tghn'&&TGS.ed2&&TGS.dr){TGS.dr.hn=e.target.value.trim().slice(0,40);clearTimeout(TGS.pv);TGS.pv=setTimeout(tgPrev,250)}});
 /* ===== Chat support di dalam aplikasi =====
    Pesan lewat server Bisnisku -> bot Telegram admin. Akun/nomor admin tidak pernah terlihat.
