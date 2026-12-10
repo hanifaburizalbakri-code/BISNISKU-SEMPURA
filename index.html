@@ -174,10 +174,10 @@ svg text[font-size="9"]{fill:#5b6b86}
 .tabs{display:none}
 body{padding-bottom:108px}
 @media (min-width:760px){body{max-width:980px;margin:0 auto}}
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:#fff;border-top:1px solid #dbe4f3;border-radius:18px 18px 0 0;padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px rgba(15,42,92,.08)}
-.nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;color:#6b7a96;font:inherit;font-size:.68rem;font-weight:700;cursor:pointer}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;width:min(340px,calc(100% - 32px));display:grid;grid-template-columns:repeat(5,1fr);align-items:center;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(30,79,216,.12);border-radius:32px;padding:6px 8px;box-sizing:border-box;box-shadow:0 8px 24px rgba(15,42,92,.12)}
+.nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;color:#6b7a96;font:inherit;font-size:.62rem;font-weight:600;cursor:pointer;border-radius:22px;transition:background .22s ease,color .22s ease}
 .nav button svg{width:22px;height:22px}
-.nav button[aria-current="true"]{color:#1e4fd8}
+.nav button[aria-current="true"]{color:#1e4fd8;background:rgba(30,79,216,.10);animation:navfade .22s ease}@keyframes navfade{from{opacity:.4}to{opacity:1}}
 .nav .mic{width:58px;height:58px;border-radius:50%;margin:-28px auto 0;background:linear-gradient(135deg,#1e4fd8,#0f2a5c);color:#fff;box-shadow:0 8px 18px rgba(30,79,216,.4);justify-content:center;padding:0}
 .nav .mic svg{width:26px;height:26px}
 .sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
@@ -322,7 +322,7 @@ html.tt,html.tt *,html.tt *::before,html.tt *::after{transition:background-color
 [data-theme="dark"] .hit.sel{fill:rgba(111,140,255,.16)}
 [data-theme="dark"] #tip{background:#18243f;border:1px solid #2a3b66;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 [data-theme="dark"] .ttl{background:linear-gradient(135deg,#101b3a,#1a2f66);border:1px solid #243459;box-shadow:0 12px 30px rgba(18,40,110,.28)}
-[data-theme="dark"] .nav{background:rgba(12,19,36,.94);border-color:#1e2a45;box-shadow:0 -8px 24px rgba(0,0,0,.5)}
+[data-theme="dark"] .nav{background:rgba(12,19,36,.72);border-color:#1e2a45;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 [data-theme="dark"] .nav button{color:#7d8aa8}
 [data-theme="dark"] .nav button[aria-current="true"]{color:#8fb0ff}
 [data-theme="dark"] .nav .mic{background:linear-gradient(135deg,#4f7dff,#2447c9);box-shadow:0 8px 22px rgba(79,125,255,.45)}
@@ -1835,6 +1835,9 @@ html[data-theme="dark"] .nav,html[data-theme="dark"].nt .nav,html[data-style][da
 
 html[data-style="warna"] .nav,html[data-style="warna"].nt .nav{box-shadow:0 10px 28px color-mix(in srgb,var(--p1) 22%,transparent)!important}
 html[data-style="warna"][data-theme="dark"] .nav{box-shadow:0 10px 28px rgba(0,0,0,.6)!important}
+/* tab bar pill mengambang (mockup disetujui 10-12) */
+html[data-style] .nav.nav{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(340px,calc(100% - 32px))!important;max-width:none!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;border-radius:32px!important;padding:6px 8px!important;background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(15,42,92,.12)!important}
+html[data-style][data-theme="dark"] .nav{background:rgba(12,19,36,.72)!important}
 .botb{bottom:calc(108px + env(safe-area-inset-bottom,0px))!important}.botq{bottom:calc(122px + env(safe-area-inset-bottom,0px))!important}
 .kbar,.bcart,.kbar2{bottom:calc(102px + env(safe-area-inset-bottom,0px))!important}
 .nav .mic{width:50px!important;height:50px!important;margin:-14px auto 14px!important}
