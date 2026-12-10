@@ -1847,6 +1847,8 @@ html[data-style] .nav.nav.nav button[aria-current="true"]:not(.mic){background:n
 /* kontras ikon & tombol Kasir (disetujui 10-12 sore) */
 html[data-style] .nav.nav.nav button{color:var(--ink)!important;opacity:.72}
 html[data-style] .nav.nav.nav button[aria-current="true"]:not(.mic){color:var(--p1)!important;opacity:1}
+/* tab aktif hanya pakai kapsul pill; ikon tidak lagi diberi lingkaran gradasi (gaya foto) */
+html[data-style] .nav.nav.nav button[aria-current="true"] svg{background:none!important;box-shadow:none!important;translate:none!important;color:var(--p1)!important;border-radius:0!important}
 html[data-style] .nav.nav.nav .mic{animation:none!important;background:#fff!important;opacity:1!important;color:#0a0a0a!important;box-shadow:0 6px 16px rgba(0,0,0,.35)!important}
 html[data-style] .nav.nav.nav .mic svg{color:#0a0a0a}
 html[data-style][data-theme] .nav.nav.nav.nav{background:color-mix(in srgb,var(--surf) 80%,transparent)!important}
