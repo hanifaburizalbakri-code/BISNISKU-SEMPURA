@@ -32,7 +32,7 @@ ul{padding-left:20px}
 <nav class="lang"><a href="#id">Bahasa Indonesia</a><a href="#en">English</a></nav>
 
 <section id="id">
-<div class="card"><p><b>Ringkasnya:</b> semua catatan usahamu disimpan di HP-mu sendiri dalam bentuk terenkripsi. Kami (pembuat aplikasi) tidak punya server yang menyimpan data keuanganmu dan tidak bisa melihatnya. Tidak ada iklan dan tidak ada pelacakan.</p></div>
+<div class="card"><p><b>Ringkasnya:</b> semua catatan usahamu disimpan di HP-mu sendiri dalam bentuk terenkripsi. Kami (pembuat aplikasi) tidak menyimpan data keuanganmu di server, kecuali teks laporan Telegram sementara (lihat poin 3) dan tidak bisa melihatnya selain itu. Tidak ada iklan dan tidak ada pelacakan.</p></div>
 
 <h2>1. Data yang disimpan aplikasi</h2>
 <p>Bisnisku menyimpan data yang kamu masukkan sendiri: omset, pengeluaran, produk, harga, stok bahan, utang-piutang, target, catatan bulanan, aset, nama dan foto profil usaha, serta pengaturan aplikasi. Data ini disimpan <b>hanya di perangkatmu</b> dan dienkripsi dengan kunci yang dibuat oleh Android Keystore di HP-mu.</p>
@@ -44,7 +44,7 @@ ul{padding-left:20px}
 <li><b>Kurs mata uang (pilihan).</b> Jika kamu menampilkan angka dalam mata uang lain, aplikasi mengambil daftar kurs dari open.er-api.com. Permintaan ini tidak berisi data usahamu.</li>
 <li><b>Catat pakai suara (pilihan).</b> Saat kamu menekan tombol mikrofon, suara diolah oleh layanan pengenalan suara bawaan Android (biasanya Google) untuk diubah menjadi teks. Bisnisku tidak merekam atau menyimpan suaramu.</li>
 <li><b>WhatsApp, email, dan berbagi file.</b> Laporan hanya dikirim saat kamu sendiri menekan tombol kirim, lewat aplikasi pilihanmu.</li>
-<li><b>Laporan Telegram (kalau kamu nyalakan).</b> Pada jam yang kamu atur, ringkasan laporan harian (nama usaha, omzet, pengeluaran, laba, jumlah transaksi) dikirim dari HP-mu ke server Bisnisku (dalam bentuk teks atau gambar struk, termasuk rincian belanja bahan kalau kamu nyalakan) lalu langsung diteruskan ke bot Telegram resmi Bisnisku untuk penerima yang kamu pilih (maks. 3 orang). Isi laporan dan gambar struk tidak disimpan di server. Yang disimpan hanya: kode sambungan acak, nama usaha, jam kirim, ID chat Telegram dan nama depan penerima, tanggal laporan terakhir terkirim, dan kode file Telegram untuk gambar laporan hari itu (supaya tombol rincian belanja bisa dipakai). Penerima bisa berhenti kapan saja dengan mengetik /stop, dan kamu bisa menghapus penerima di aplikasi.</li>
+<li><b>Laporan Telegram (kalau kamu nyalakan).</b> Pada jam yang kamu atur, ringkasan laporan harian (nama usaha, omzet, pengeluaran, laba, jumlah transaksi) dikirim dari HP-mu ke server Bisnisku (dalam bentuk teks atau gambar struk, termasuk rincian belanja bahan kalau kamu nyalakan) lalu langsung diteruskan ke bot Telegram resmi Bisnisku untuk penerima yang kamu pilih (maks. 3 orang). Gambar struk tidak disimpan di server. Teks laporan hari ini (tanpa gambar) disimpan sementara di server supaya laporan tetap terkirim walau HP mati, lalu dihapus otomatis paling lama sekitar 2 hari. Yang juga disimpan hanya: kode sambungan acak, nama usaha, jam kirim, ID chat Telegram dan nama depan penerima, tanggal laporan terakhir terkirim, dan kode file Telegram untuk gambar laporan hari itu (supaya tombol rincian belanja bisa dipakai). Penerima bisa berhenti kapan saja dengan mengetik /stop, dan kamu bisa menghapus penerima di aplikasi.</li>
 <li><b>Hubungi tim support.</b> Jika kamu menghubungi kami lewat chat di aplikasi, pesanmu, nama usaha, versi aplikasi, dan jenis paket dikirim ke server Bisnisku lalu diteruskan ke Telegram tim support. Data keuanganmu tidak ikut terkirim. Chat ini sementara: riwayatnya di server dan di HP-mu <b>terhapus otomatis 1 jam setelah tidak ada pesan baru</b>. Foto yang kamu lampirkan langsung diteruskan dan tidak disimpan di server.</li>
 </ul>
 
@@ -61,7 +61,7 @@ ul{padding-left:20px}
 <p>Kami tidak menjual data, tidak memasang iklan, tidak memakai analitik pelacak pihak ketiga, dan tidak mengumpulkan lokasi, kontak, atau ID iklan.</p>
 
 <h2>5. Menghapus data</h2>
-<p>Semua data di HP terhapus saat kamu menghapus aplikasi atau memilih Hapus data di pengaturan aplikasi Android. Backup di Google Drive bisa dihapus seperti dijelaskan di poin 2. Karena kami tidak menyimpan datamu di server, tidak ada data lain yang perlu dihapus dari pihak kami. Pesan yang kamu kirim ke tim support bisa kami hapus jika kamu memintanya.</p>
+<p>Semua data di HP terhapus saat kamu menghapus aplikasi atau memilih Hapus data di pengaturan aplikasi Android. Backup di Google Drive bisa dihapus seperti dijelaskan di poin 2. Teks laporan Telegram yang tersimpan sementara di server dihapus otomatis paling lama sekitar 2 hari. Selain itu, tidak ada data lain yang perlu dihapus dari pihak kami. Pesan yang kamu kirim ke tim support bisa kami hapus jika kamu memintanya.</p>
 
 <h2>6. Anak-anak</h2>
 <p>Bisnisku ditujukan untuk pemilik usaha berusia 18 tahun ke atas dan tidak ditujukan untuk anak-anak.</p>
@@ -78,7 +78,7 @@ ul{padding-left:20px}
 <section id="en" lang="en">
 <h1 style="font-size:1.4rem">Bisnisku Privacy Policy (English)</h1>
 <small>Effective 1 December 2026</small>
-<div class="card"><p><b>In short:</b> all your business records are stored encrypted on your own phone. We (the app developer) run no server that stores your financial data and cannot see it. No ads, no tracking.</p></div>
+<div class="card"><p><b>In short:</b> all your business records are stored encrypted on your own phone. We (the app developer) do not store your financial data on our server, except temporary report text for Telegram reports (see point 3), and cannot see your data otherwise. No ads, no tracking.</p></div>
 <h2>1. Data stored by the app</h2>
 <p>Bisnisku stores only what you enter: revenue, expenses, products, prices, ingredient stock, debts and receivables, targets, monthly notes, assets, your business name and photo, and app settings. This data stays <b>on your device</b>, encrypted with a key created by Android Keystore.</p>
 <h2>2. Data that leaves your phone</h2>
@@ -88,7 +88,7 @@ ul{padding-left:20px}
 <li><b>Exchange rates (optional):</b> when you display another currency, the app downloads rates from open.er-api.com. The request contains none of your business data.</li>
 <li><b>Voice input (optional):</b> when you tap the microphone, speech is converted to text by Android's speech recognition service (usually Google). Bisnisku does not record or store audio.</li>
 <li><b>WhatsApp, email and file sharing:</b> reports are sent only when you tap send, through the app you choose.</li>
-<li><b>Telegram reports (if you turn them on):</b> at the time you set, a daily summary (business name, sales, expenses, profit, number of transactions) is sent from your phone to the Bisnisku server (as text or a receipt image, including ingredient purchase details if you turn them on) and immediately forwarded by the official Bisnisku Telegram bot to the recipients you chose (max 3). Report content and images are not stored. Only a random link code, business name, send time, recipients' Telegram chat ID and first name, the date of the last report, and the Telegram file codes of that day's report images (so the purchase-details button works) are kept. Recipients can stop anytime with /stop, and you can remove them in the app.</li>
+<li><b>Telegram reports (if you turn them on):</b> at the time you set, a daily summary (business name, sales, expenses, profit, number of transactions) is sent from your phone to the Bisnisku server (as text or a receipt image, including ingredient purchase details if you turn them on) and immediately forwarded by the official Bisnisku Telegram bot to the recipients you chose (max 3). Report images are not stored. Today's report text (no images) is kept temporarily on the server so reports still arrive if your phone is off, and is deleted automatically after about 2 days. Also kept: a random link code, business name, send time, recipients' Telegram chat ID and first name, the date of the last report, and the Telegram file codes of that day's report images (so the purchase-details button works) are kept. Recipients can stop anytime with /stop, and you can remove them in the app.</li>
 <li><b>Support:</b> if you contact us through the in-app chat, your message, business name, app version and plan type are sent to the Bisnisku server and forwarded to the support team on Telegram. Your financial data is not included. The chat is temporary: its history on the server and on your phone is <b>deleted automatically 1 hour after the last message</b>. Photos you attach are forwarded immediately and are not stored on the server.</li>
 </ul>
 <h2>3. Permissions</h2>
