@@ -2606,9 +2606,9 @@ if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator
 var rvIO=null;
 function rv(list){if(!('IntersectionObserver' in window))return;
  if(!rvIO)rvIO=new IntersectionObserver(function(es){var vis=es.filter(function(e){return e.isIntersecting}).sort(function(a,b){return a.target.compareDocumentPosition(b.target)&4?-1:1});vis.forEach(function(e,n){var el=e.target;rvIO.unobserve(el);
-  el.style.setProperty('--d',(Math.min(+el.dataset.rvi>=0&&el.dataset.rvi!==''?+el.dataset.rvi:n,8)*0.05)+'s');el.classList.add('in');
+  el.style.setProperty('--d',(Math.min(n,8)*0.05)+'s');el.classList.add('in');
   setTimeout(function(){el.classList.remove('rv','in');el.style.removeProperty('--d')},2200)})},{threshold:0.1,rootMargin:'0px 0px -5% 0px'});
- [].forEach.call(list,function(el,idx){if(el.classList.contains('rv'))return;el.classList.add('rv');el.dataset.rvi=String(idx);rvIO.observe(el)})}
+ [].forEach.call(list,function(el){if(el.classList.contains('rv'))return;el.classList.add('rv');rvIO.observe(el)})}
 try{var aiEl=$('ai');if(aiEl&&window.MutationObserver)new MutationObserver(function(){rv(aiEl.querySelectorAll('.ai-c'))}).observe(aiEl,{childList:true})}catch(e){}
 rv(document.querySelectorAll('section h2,section .lg,section .note'));
 var LBK='bisnisku-lb',bkSkip=false;
