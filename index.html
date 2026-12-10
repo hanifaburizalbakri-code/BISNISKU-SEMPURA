@@ -3800,7 +3800,11 @@ $('sp-tg').addEventListener('click',function(ev){var b=ev.target.closest('button
  if(b.id==='tgtc'){ownGate('Mengganti jam laporan',function(){TGS.ed=true;tgUI();var i=$('tgt');i.focus();try{i.showPicker&&i.showPicker()}catch(e){}},true);return}
  if(b.id==='tgtx'){TGS.ed=false;tgUI();return}
  if(b.id==='tgts'){var v=$('tgt').value;if(!/^\d\d:\d\d$/.test(v)){toast('Pilih jam dulu');return}var r=tgR();r.t=v;TGS.ed=false;if(r.last!==todayK())delete r.last;save();tgSync();tgUI();toast('Laporan dikirim tiap hari jam '+v);return}
- if(b.dataset.tf||b.dataset.thc){var r=tgR();if(b.dataset.tf)r.fmt=b.dataset.tf;if(b.dataset.thc)r.hc=b.dataset.thc;save();tgNative();tgUI();return}
+ if(b.dataset.tf||b.dataset.thc){var r=tgR();var fmtBefore=r.fmt;if(b.dataset.tf)r.fmt=b.dataset.tf;if(b.dataset.thc)r.hc=b.dataset.thc;save();tgNative();
+  if(b.dataset.tf&&fmtBefore!==r.fmt){tgUI();return}
+  /* warna saja: ubah tanda tekan di tempat, jangan bangun ulang DOM (mencegah klik nyasar ke tombol Gambar struk) */
+  var sp=$('sp-tg');if(b.dataset.thc&&sp)sp.querySelectorAll('[data-thc]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.thc===r.hc))});
+  tgPrev();return}
  if(b.id==='tgxa'){try{BisnisAndroid.alarmExactAsk()}catch(e){}return}if(b.id==='tgxb'){try{BisnisAndroid.alarmBattery()}catch(e){}return}
  if(b.id==='tgtest'){b.disabled=true;tgSend(true).then(function(j){b.disabled=false;if(j&&j.ok)toast('Laporan tes terkirim ke '+j.sent+' penerima');else say('Tes belum terkirim',tgErr(j&&j.code),'warn')});return}});
 $('sp-tg').addEventListener('change',function(ev){var c=ev.target;if(c.id==='tgdt'){var r=tgR();r.det=c.checked;save();tgNative();tgUI();return}if(c.id==='tghn'){var r2=tgR();r2.hn=c.value.trim().slice(0,40);save();tgNative();tgPrev();return}if(c.id!=='tgon')return;var want=c.checked;c.checked=!want;
