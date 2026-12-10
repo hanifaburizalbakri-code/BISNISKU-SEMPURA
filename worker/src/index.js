@@ -164,6 +164,7 @@ export async function tgHandle(tg, req, env) {
     if (p === '/v1/tg/del') return json(await tg.del(b));
     if (p === '/v1/tg/cfg') return json(tg.cfg(b));
     if (p === '/v1/tg/send') return json(await tg.send(b, pub));
+    if (p === '/v1/tg/simpan') return json(tg.simpan(b));
     if (p === '/v1/tg/note') return json(await tg.note(b, pub));
     if (p === '/v1/sup/send') return json(await tg.sup.send(b));
     if (p === '/v1/sup/list') return json(tg.sup.list(b));

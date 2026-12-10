@@ -43,6 +43,8 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS chat(id TEXT NOT NULL, chat INTEGER NOT NULL, fname TEXT DEFAULT '', at INTEGER DEFAULT 0, PRIMARY KEY(id, chat))`,
   `CREATE TABLE IF NOT EXISTS kode(code TEXT PRIMARY KEY, id TEXT NOT NULL, exp INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS trial(acct TEXT PRIMARY KEY, first INTEGER NOT NULL)`,
+  // teks laporan terakhir per usaha (hanya teks, tanpa gambar), dipakai kalau HP mati saat jam kirim
+  `CREATE TABLE IF NOT EXISTS rep(id TEXT PRIMARY KEY, date TEXT NOT NULL, text TEXT NOT NULL, html INTEGER DEFAULT 0, ver INTEGER DEFAULT 0, sub INTEGER DEFAULT 0, det INTEGER DEFAULT 1, at INTEGER DEFAULT 0)`,
 ];
 
 export class Tg {
@@ -204,6 +206,20 @@ export class Tg {
     this.q('UPDATE link SET on_=?, hh=?, mm=?, tz=?, name=?, alerted=? WHERE id=?', b.on ? 1 : 0, hh, mm, tz, String(b.name || row.name).slice(0, 40), alerted, row.id);
     return { ok: true };
   }
+  // aplikasi menyimpan teks laporan hari ini (tanpa gambar) supaya server bisa mengirimnya saat HP mati
+  simpan(b) {
+    const { row, err } = this.auth(b, false); if (err) return { ok: false, code: err };
+    const date = String(b.date || '');
+    if (!/^\d{4}-\d\d-\d\d$/.test(date)) return { ok: false, code: 'format_salah' };
+    let text = String(b.text || '').trim();
+    if (!text) return { ok: false, code: 'kosong' };
+    let html = !!b.html && htmlAman(text);
+    if (!html && b.html) text = text.replace(/<[^>]*>/g, '');
+    if (text.length > 3500) { text = text.slice(0, 3500) + '…'; if (html && !htmlAman(text)) { html = false; text = text.replace(/<[^>]*>/g, ''); } }
+    const ver = Math.max(0, Math.floor(+b.ver || 0));
+    this.q('INSERT OR REPLACE INTO rep(id, date, text, html, ver, sub, det, at) VALUES(?,?,?,?,?,?,?,?)', row.id, date, text, html ? 1 : 0, ver, b.sub ? 1 : 0, b.det == null ? 1 : (+!!+b.det), this.now());
+    return { ok: true };
+  }
   // Kirim laporan otomatis dengan kunci per usaha+tanggal: permintaan paralel (HP asli + WebView) tidak pernah
   // mengirim 2 laporan kembar. Yang kalah diminta mencoba lagi ('sibuk'); setelah itu ia melihat laporan hari ini sudah ada.
   async send(b, pub) {
@@ -214,9 +230,16 @@ export class Tg {
     this.kunci.set(k, this.now());
     try { return await this._send(b, pub); } finally { this.kunci.delete(k); }
   }
-  async _send(b, pub) {
-    const { row, err } = this.auth(b, false); if (err) return { ok: false, code: err };
-    if (!this.bolehMax(b, pub, row)) return { ok: false, code: 'perlu_max' };
+  async kirimTersimpan(row, rp) {
+    const k = row.id + '|' + rp.date, t0 = this.kunci.get(k);
+    if (t0 && this.now() - t0 < 90000) return;
+    this.kunci.set(k, this.now());
+    try { return await this._send({ date: rp.date, text: rp.text, html: rp.html, ver: rp.ver, sub: rp.sub, det: rp.det, fmt: 'txt' }, undefined, row); }
+    finally { this.kunci.delete(k); }
+  }
+  async _send(b, pub, row0) {
+    const { row, err } = row0 ? { row: row0 } : this.auth(b, false); if (err) return { ok: false, code: err };
+    if (!row0 && !this.bolehMax(b, pub, row)) return { ok: false, code: 'perlu_max' };
     const date = String(b.date || ''), test = !!b.test;
     if (!/^\d{4}-\d\d-\d\d$/.test(date)) return { ok: false, code: 'format_salah' };
     let text = String(b.text || '').trim();
@@ -242,30 +265,23 @@ export class Tg {
     // laporan hari ini sudah terkirim: kalau datanya lebih baru (mis. HP kasir baru menyimpan), pesan yang sama diperbarui, ditandai jamnya
     if (!test && row.last === date) {
       if (!(ver > row.lastver)) return { ok: true, dup: true, sent: 0 };
-      let ms = []; try { ms = JSON.parse(row.msgs || '[]'); } catch (e) { }
-      let n = 0;
-      if (fmt === 'img' && row.fmt === 'img') {
-        const ids = { f1: '', f2: '' };
-        for (const [c, mid] of ms) {
-          const tampil = det || !sub;
-          const r = await this.gambarEdit(c, mid, ids, img, img2, tampil, cap('') + '\nDiperbarui ' + jm, tombol(tampil));
-          if (r) n++;
+      let ms0 = []; try { ms0 = JSON.parse(row.msgs || '[]'); } catch (e) { }
+      // data berubah setelah laporan terkirim: kirim PESAN BARU dengan keterangan jamnya; pesan lama tetap ada
+      if (fmt === row.fmt) {
+        const tampil0 = det || !sub, note = 'Ada perubahan data pada hari ini jam ' + jm;
+        const ids = { f1: row.f1 || '', f2: row.f2 || '' }, baru = [];
+        for (const c of this.chats(row.id)) {
+          let mid = 0;
+          if (fmt === 'img') mid = await this.gambarBaru(c.c, ids, img, img2, tampil0, cap('') + '\n' + note, tombol(tampil0));
+          else mid = await this.kirim(c.c, html ? text + '\n\n<i>' + note + '</i>' : text + '\n\n' + note, html, undefined);
+          if (mid) baru.push([c.c, mid]);
         }
-        this.q('UPDATE link SET lastver=?, nedit=nedit+1, f1=?, f2=?, sub=?, det=? WHERE id=?', ver, ids.f1 || row.f1, ids.f2 || '', sub ? 1 : 0, det ? 1 : 0, row.id);
-        return { ok: true, edited: n, sent: 0 };
-      }
-      if (fmt === 'txt' && row.fmt !== 'img') {
-        for (const [c, mid] of ms) {
-          const body = { chat_id: c, message_id: mid, text: text + (html ? '\n\n<i>Diperbarui ' + jm + '</i>' : '\n\nDiperbarui ' + jm), disable_web_page_preview: true };
-          if (html) body.parse_mode = 'HTML';
-          const r = await this.api('editMessageText', body);
-          if (r.ok || /not modified/i.test((r.j && r.j.description) || '')) n++;
-        }
-        this.q('UPDATE link SET lastver=?, nedit=nedit+1 WHERE id=?', ver, row.id);
-        return { ok: true, edited: n, sent: 0 };
+        if (!baru.length) return { ok: false, code: 'gagal_kirim' };
+        this.q('UPDATE link SET lastver=?, nedit=nedit+1, msgs=?, f1=?, f2=?, sub=?, det=? WHERE id=?', ver, JSON.stringify(ms0.concat(baru)), ids.f1, ids.f2, sub ? 1 : 0, det ? 1 : 0, row.id);
+        return { ok: true, sent: baru.length, changed: true };
       }
       // bentuk laporan diganti (teks <-> gambar) di hari yang sama: pesan lama dihapus, dikirim ulang dalam bentuk baru
-      for (const [c, mid] of ms) { try { await this.api('deleteMessage', { chat_id: c, message_id: mid }); } catch (e) { } }
+      for (const [c, mid] of ms0) { try { await this.api('deleteMessage', { chat_id: c, message_id: mid }); } catch (e) { } }
       this.q("UPDATE link SET last='', msgs='[]', nedit=nedit+1 WHERE id=?", row.id); row.last = '';
     }
     const cs = this.chats(row.id);
@@ -382,13 +398,21 @@ export class Tg {
     try { if (this.sup) await this.sup.cron(); } catch (e) { }
     // kumpulkan yang perlu diperingatkan, maks 300 per putaran (sisanya 5 menit lagi), kirim 5 sekaligus
     const due = [];
+    const kirimAuto = [];
     for (const r of this.q('SELECT * FROM link WHERE on_=1')) {
       const today = tglLokal(now, r.tz), lm = menitLokal(now, r.tz), at = r.hh * 60 + r.mm;
-      if (r.last === today || r.alerted === today) continue;
-      if (lm < at + TELAT_MENIT || lm > at + 6 * 60) continue;
+      if (r.last === today) continue;
       if (this.env.TG_OPEN !== '1' && !(r.ok_until > now)) continue;
+      const rp = this.one('SELECT * FROM rep WHERE id=?', r.id);
+      if (rp && rp.date === today && lm >= at && lm <= at + 6 * 60) { kirimAuto.push({ r, rp }); continue; }
+      if (r.alerted === today) continue;
+      if (lm < at + TELAT_MENIT || lm > at + 6 * 60) continue;
       due.push({ r, today }); if (due.length >= 300) break;
     }
+    for (const { r, rp } of kirimAuto.slice(0, 300)) { try { const j = await this.kirimTersimpan(r, rp); if (j && j.ok && j.sent) n++; } catch (e) { } }
+    // buang teks laporan yang sudah lewat (simpan paling lama 2 hari)
+    const lusa = tglLokal(now - 2 * DAY, 0);
+    this.q('DELETE FROM rep WHERE date<?', lusa);
     for (let i = 0; i < due.length; i += 5) {
       await Promise.all(due.slice(i, i + 5).map(async ({ r, today }) => {
         const cs = this.chats(r.id); if (!cs.length) return;
