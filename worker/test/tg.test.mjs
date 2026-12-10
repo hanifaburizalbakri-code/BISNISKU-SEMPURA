@@ -355,3 +355,14 @@ test('akun masa coba: laporan tersimpan tetap terkirim walau aplikasi belum pern
   x.clock.t = Date.parse('2026-12-27T14:02:00Z'); await x.tg.cron();
   assert.equal(x.sent.filter(m => m.text && /omzet 5/.test(m.text)).length, 1, 'harus terkirim dari server');
 });
+
+test('sudah terkirim lalu data berubah saat HP tertutup: server kirim pesan baru bertanda perubahan, sekali', async () => {
+  const x = mk(); const l = await x.call('/v1/tg/link', base); await x.start(91, l.code);
+  await x.call('/v1/tg/cfg', { id: ID, k: K, on: 1, hh: 21, mm: 0, tz: 420 });
+  await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 1', ver: 100 });
+  x.clock.t = Date.parse('2026-12-27T14:10:00Z');
+  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'omzet 2', ver: 200 });
+  x.sent.length = 0; x.clock.t += 120000; await x.tg.cron();
+  assert.equal(x.sent.filter(m => m.text && /omzet 2/.test(m.text) && /Ada perubahan data pada hari ini jam 21:12/.test(m.text)).length, 1);
+  x.sent.length = 0; await x.tg.cron(); assert.equal(x.sent.length, 0, 'tidak berulang');
+});

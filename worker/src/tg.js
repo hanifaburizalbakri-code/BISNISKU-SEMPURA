@@ -239,6 +239,21 @@ export class Tg {
     try { return await this._send({ date: rp.date, text: rp.text, html: rp.html, ver: rp.ver, sub: rp.sub, det: rp.det, fmt: 'txt' }, undefined, row); }
     finally { this.kunci.delete(k); }
   }
+  // data berubah setelah laporan terkirim dan HP tertutup: pesan baru teks bertanda jam perubahan (laporan lama, termasuk gambar, tidak disentuh)
+  async kirimUbah(row, rp) {
+    const k = row.id + '|' + rp.date, t0 = this.kunci.get(k);
+    if (t0 && this.now() - t0 < 90000) return 0;
+    this.kunci.set(k, this.now());
+    try {
+      const d0 = new Date(this.now() + row.tz * 60000), note = 'Ada perubahan data pada hari ini jam ' + jam(d0.getUTCHours(), d0.getUTCMinutes());
+      let ms = []; try { ms = JSON.parse(row.msgs || '[]'); } catch (e) { }
+      const baru = [];
+      for (const c of this.chats(row.id)) { const mid = await this.kirim(c.c, rp.html ? rp.text + '\n\n<i>' + note + '</i>' : rp.text + '\n\n' + note, !!rp.html, undefined); if (mid) baru.push([c.c, mid]); }
+      if (!baru.length) return 0;
+      this.q('UPDATE link SET lastver=?, nedit=nedit+1, msgs=? WHERE id=?', rp.ver, JSON.stringify(ms.concat(baru)), row.id);
+      return baru.length;
+    } finally { this.kunci.delete(k); }
+  }
   async _send(b, pub, row0) {
     const { row, err } = row0 ? { row: row0 } : this.auth(b, false); if (err) return { ok: false, code: err };
     if (!row0 && !this.bolehMax(b, pub, row)) return { ok: false, code: 'perlu_max' };
@@ -400,18 +415,20 @@ export class Tg {
     try { if (this.sup) await this.sup.cron(); } catch (e) { }
     // kumpulkan yang perlu diperingatkan, maks 300 per putaran (sisanya 5 menit lagi), kirim 5 sekaligus
     const due = [];
-    const kirimAuto = [];
+    const kirimAuto = [], ubah = [];
     for (const r of this.q('SELECT * FROM link WHERE on_=1')) {
       const today = tglLokal(now, r.tz), lm = menitLokal(now, r.tz), at = r.hh * 60 + r.mm;
-      if (r.last === today) continue;
       if (this.env.TG_OPEN !== '1' && !(r.ok_until > now)) continue;
       const rp = this.one('SELECT * FROM rep WHERE id=?', r.id);
+      // sudah terkirim hari ini tapi data di server lebih baru (HP tertutup): kirim pesan baru bertanda perubahan
+      if (r.last === today) { if (rp && rp.date === today && rp.ver > r.lastver && lm >= at && (r.nedit || 0) < 30 && now - rp.at > 60000) ubah.push({ r, rp }); continue; }
       if (rp && rp.date === today && lm >= at && lm <= at + 6 * 60) { kirimAuto.push({ r, rp }); continue; }
       if (r.alerted === today) continue;
       if (lm < at + TELAT_MENIT || lm > at + 6 * 60) continue;
       due.push({ r, today }); if (due.length >= 300) break;
     }
     for (const { r, rp } of kirimAuto.slice(0, 300)) { try { const j = await this.kirimTersimpan(r, rp); if (j && j.ok && j.sent) n++; } catch (e) { } }
+    for (const { r, rp } of ubah.slice(0, 300)) { try { n += await this.kirimUbah(r, rp); } catch (e) { } }
     // buang teks laporan yang sudah lewat (simpan paling lama 2 hari)
     const lusa = tglLokal(now - 2 * DAY, 0);
     this.q('DELETE FROM rep WHERE date<?', lusa);
