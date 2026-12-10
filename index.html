@@ -1850,6 +1850,7 @@ html[data-style] .nav.nav.nav button[aria-current="true"]:not(.mic){color:var(--
 /* tab aktif hanya pakai kapsul pill; ikon tidak lagi diberi lingkaran gradasi (gaya foto) */
 html[data-style] .nav.nav.nav button[aria-current="true"] svg{background:none!important;box-shadow:none!important;translate:none!important;color:var(--p1)!important;border-radius:0!important}
 html[data-style] .nav.nav.nav .mic{animation:none!important;background:#fff!important;opacity:1!important;color:#0a0a0a!important;box-shadow:0 6px 16px rgba(0,0,0,.35)!important}
+html[data-style] .nav.nav.nav .mic svg,html[data-style] .nav.nav.nav .mic[aria-current="true"] svg{color:#0a0a0a!important;stroke:#0a0a0a!important}
 html[data-style] .nav.nav.nav .mic svg{color:#0a0a0a}
 html[data-style][data-theme] .nav.nav.nav.nav{background:color-mix(in srgb,var(--surf) 80%,transparent)!important}
 @media (prefers-reduced-motion:reduce){.nav .navind,.pgin{transition:none!important;animation:none!important}}
@@ -3780,16 +3781,19 @@ function tgDue(){var r=tgC(),t=(r.t||'21:00').split(':'),n=new Date();return tgO
 /* setelah jam kirim: aplikasi dibuka / data berubah -> kirim (atau perbarui kalau sudah terkirim tapi datanya lebih baru) */
 /* anti-dobel: satu pengiriman otomatis per hari dari WebView. Dilewati kalau HP (Android) sudah/sedang mengirim, atau tab lain baru mulai mengirim */
 function tgCatch(){if(!tgDue()||TGS.sending||Date.now()-TGS.lt<60000)return;
- try{var A=window.BisnisAndroid;if(A&&A.tgDone&&A.tgDone()===todayK()){var rr=tgR();if(rr.last!==todayK()){rr.last=todayK();save()}return}
+ var rr=tgR(),vv=tgVer();
+ try{var A=window.BisnisAndroid;if(A&&A.tgDone&&A.tgDone()===todayK()&&rr.last!==todayK()){rr.last=todayK();save()}
   if(A&&A.tgBusy&&A.tgBusy()){TGS.lt=Date.now()-45000;return}}catch(e){}
+ /* sudah terkirim hari ini dan tidak ada data yang lebih baru dari yang terakhir dikirim: tidak perlu menggambar ulang */
+ if(rr.last===todayK()&&rr.sd===todayK()&&String(rr.sv||'')===vv)return;
  var ts=0;try{ts=+lsRead('bisnisku-tgsend')||0}catch(e){}if(Date.now()-ts<60000)return;
  TGS.lt=Date.now();TGS.sending=1;try{lss('bisnisku-tgsend',String(TGS.lt))}catch(e){}
  var fin=function(){TGS.sending=0};
- tgCall('send',tgPayload()).then(function(j){fin();if(j&&j.ok&&j.sent){tgR().last=todayK();save()}},fin)}
+ tgCall('send',tgPayload()).then(function(j){fin();if(j&&j.ok&&(j.sent||j.dup)){var r2=tgR();r2.last=todayK();r2.sd=todayK();r2.sv=vv;save()}},fin)}
 /* laporan hari ini di Telegram masih teks cadangan dari server padahal pilihannya gambar struk: kirim gambar (server menghapus teksnya) */
 function tgGanti(){if(!tgOn()||tgOpt().fmt!=='img'||TGS.sending||Date.now()-(TGS.gt||0)<120000||!tgDue())return;TGS.gt=Date.now();
  tgCall('state').then(function(j){if(!j||!j.ok||j.last!==todayK()||j.fmt==='img'||!tgOn()||TGS.sending)return;TGS.sending=1;var fin=function(){TGS.sending=0};
-  tgCall('send',tgPayload()).then(function(r){fin();if(r&&r.ok&&r.sent){tgR().last=todayK();save()}},fin)},function(){})}
+  tgCall('send',tgPayload()).then(function(r){fin();if(r&&r.ok&&r.sent){var r2=tgR();r2.last=todayK();r2.sd=todayK();r2.sv=tgVer();save()}},fin)},function(){})}
 function tgSend(test){return tgCall('send',Object.assign(tgPayload(),{test:test?1:0}))}
 /* isi laporan di HP diperbarui segera setelah data berubah (bukan menunggu), dan saat aplikasi ditutup/ke latar belakang */
 function tgIdle(fn,ms){var go=function(){if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:2500});else fn()};return setTimeout(go,ms)}

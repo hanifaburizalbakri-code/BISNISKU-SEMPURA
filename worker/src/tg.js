@@ -423,7 +423,7 @@ export class Tg {
       if (this.env.TG_OPEN !== '1' && !(r.ok_until > now)) continue;
       const rp = this.one('SELECT * FROM rep WHERE id=?', r.id);
       // sudah terkirim hari ini tapi data di server lebih baru (HP tertutup): kirim pesan baru bertanda perubahan
-      if (r.last === today) { if (rp && rp.date === today && rp.ver > r.lastver && lm >= at && (r.nedit || 0) < 30 && now - rp.at > 60000) ubah.push({ r, rp }); continue; }
+      if (r.last === today) { if (rp && rp.date === today && rp.ver > r.lastver && lm >= at && (r.nedit || 0) < 30 && now - rp.at > 180000) ubah.push({ r, rp }); continue; }
       if (rp && rp.date === today && lm >= at && lm <= at + 6 * 60) { kirimAuto.push({ r, rp }); continue; }
       if (r.alerted === today) continue;
       if (lm < at + TELAT_MENIT || lm > at + 6 * 60) continue;
