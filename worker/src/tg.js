@@ -214,6 +214,8 @@ export class Tg {
     if (!this.bolehMax(b, undefined, row)) return { ok: false, code: 'perlu_max' };
     const date = String(b.date || '');
     if (!/^\d{4}-\d\d-\d\d$/.test(date)) return { ok: false, code: 'format_salah' };
+    // belum ada catatan hari itu: buang teks yang tersimpan supaya server tidak mengirim laporan kosong
+    if (+b.emp) { this.q('DELETE FROM rep WHERE id=? AND date=?', row.id, date); return { ok: true, kosong: true }; }
     let text = String(b.text || '').trim();
     if (!text) return { ok: false, code: 'kosong' };
     let html = !!b.html && htmlAman(text);
@@ -245,6 +247,8 @@ export class Tg {
     if (!row0 && !this.bolehMax(b, pub, row)) return { ok: false, code: 'perlu_max' };
     const date = String(b.date || ''), test = !!b.test;
     if (!/^\d{4}-\d\d-\d\d$/.test(date)) return { ok: false, code: 'format_salah' };
+    // belum ada catatan: laporan otomatis tidak dikirim dan jatah sehari tidak terpakai (tes manual tetap boleh)
+    if (!test && +b.emp) return { ok: false, code: 'kosong_hari_ini' };
     let text = String(b.text || '').trim();
     if (!text) return { ok: false, code: 'kosong' };
     // teks HTML hanya boleh tag tebal/miring/kutipan; selain itu dikirim sebagai teks biasa
@@ -410,7 +414,7 @@ export class Tg {
       await Promise.all(due.slice(i, i + 5).map(async ({ r, today }) => {
         const cs = this.chats(r.id); if (!cs.length) return;
         this.q('UPDATE link SET alerted=? WHERE id=?', today, r.id);
-        for (const c of cs) { try { await this.kirim(c.c, 'Laporan ' + (r.name || 'Bisnisku') + ' hari ini belum masuk (jadwal ' + jam(r.hh, r.mm) + ').\n\nBisa jadi HP kasir mati, tidak ada internet, atau aplikasinya dibatasi penghemat baterai.'); n++; } catch (e) { } }
+        for (const c of cs) { try { await this.kirim(c.c, 'Laporan ' + (r.name || 'Bisnisku') + ' hari ini belum masuk (jadwal ' + jam(r.hh, r.mm) + ').\n\nBisa jadi belum ada catatan hari ini, HP kasir mati, tidak ada internet, atau aplikasinya dibatasi penghemat baterai.'); n++; } catch (e) { } }
       }));
     }
     return n;

@@ -43,6 +43,17 @@ const sends = p => p.evaluate(() => window.__calls.filter(c => c === 'send').len
   p = await open(b, false);
   await p.evaluate(() => { db.tgr.fmt = 'txt'; window.__calls.length = 0; TGS.gt = 0; tgGanti() }); await p.waitForTimeout(500);
   ok(await p.evaluate(() => window.__calls.length) === 0, 'mode teks biasa: tidak ada pengecekan ganti gambar');
+  await p.close();
+  // 4. belum ada catatan hari ini: laporan kosong tidak dikirim (jatah sehari tidak terpakai); begitu ada catatan, terkirim
+  p = await open(b, false);
+  await p.evaluate(() => { const k = todayK(); db.days[k] = {}; db.tgr.last = ''; db._m = db._m || {}; db._m.at = Date.now() + 5; TGS.lt = 0; localStorage.removeItem('bisnisku-tgsend'); window.__calls.length = 0; tgCatch() }); await p.waitForTimeout(700);
+  ok(await sends(p) === 0, 'belum ada catatan: laporan kosong tidak dikirim');
+  ok(await p.evaluate(() => db.tgr.last !== todayK()), 'belum ada catatan: hari ini tidak dianggap sudah terkirim');
+  await p.evaluate(() => { const k = todayK(), c = dcols().find(x => x.type === 'in'); db.days[k][c.id] = 50000; db._m.at = Date.now() + 9; TGS.lt = 0; localStorage.removeItem('bisnisku-tgsend'); tgCatch() }); await p.waitForTimeout(800);
+  ok(await sends(p) === 1, 'catatan masuk setelah jam kirim: laporan terkirim');
+  ok(await p.evaluate(() => { const x = tgNatEx(todayK()); return x.text.length > 0 }), 'ada catatan: isi laporan untuk HP terisi');
+  ok(await p.evaluate(() => { db.days[todayK()] = {}; const x = tgNatEx(todayK()); return x.text === '' && !x.o1 }), 'belum ada catatan: HP tidak punya isi laporan untuk dikirim');
+  ok(await p.evaluate(() => Object.keys(tgNatEmpty()).length === 0), 'HP tidak lagi menyimpan laporan kosong hari-hari ke depan');
   ok(errors.length === 0, 'tanpa error halaman ' + errors.join(' | '));
   await b.close(); console.log('SEMUA TES TELEGRAM LULUS');
 })().catch(e => { console.error(e.message); process.exit(1) });

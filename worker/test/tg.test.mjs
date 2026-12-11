@@ -188,6 +188,33 @@ test('peringatan "belum masuk" 30 menit setelah jam kirim, sekali saja', async (
   x.clock.t = Date.parse('2026-12-28T14:40:00Z'); await x.tg.cron(); assert.equal(x.sent.at(-1).text, 'lap');
 });
 
+test('belum ada catatan: tidak dikirim, jatah sehari utuh; catatan masuk kemudian terkirim; tes manual tetap boleh', async () => {
+  const x = mk();
+  const l = await x.call('/v1/tg/link', base); await x.start(61, l.code);
+  await x.call('/v1/tg/cfg', { id: ID, k: K, on: 1, hh: 21, mm: 0, tz: 420, name: 'Kopi Senja' });
+  x.sent.length = 0;
+  // aplikasi/HP mencoba kirim laporan kosong: ditolak, tidak ada pesan, hari tidak ditandai terkirim
+  const e = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'Belum ada catatan hari ini.', emp: 1, ver: 1 });
+  assert.equal(e.ok, false); assert.equal(e.code, 'kosong_hari_ini'); assert.equal(x.sent.length, 0);
+  assert.equal((await x.call('/v1/tg/state', { id: ID, k: K })).last || '', '');
+  // teks kosong yang tersimpan di server (versi lama) dibuang
+  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'Belum ada catatan hari ini.', ver: 1 });
+  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'Belum ada catatan hari ini.', ver: 2, emp: 1 });
+  x.clock.t = Date.parse('2026-12-27T14:00:30Z'); await x.tg.cron(); assert.equal(x.sent.length, 0, 'jam kirim: tidak ada laporan kosong');
+  // 30 menit kemudian: penerima diberi tahu belum masuk
+  x.clock.t = Date.parse('2026-12-27T14:31:00Z'); await x.tg.cron(); assert.equal(x.sent.length, 1);
+  assert.match(x.sent[0].text, /belum masuk \(jadwal 21:00\)/); assert.match(x.sent[0].text, /belum ada catatan/);
+  // catatan masuk setelah itu (masih dalam 6 jam): laporan asli terkirim otomatis dari server
+  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'Omzet Rp50.000', ver: 3 });
+  x.clock.t = Date.parse('2026-12-27T14:32:30Z'); await x.tg.cron();
+  assert.equal(x.sent.length, 2); assert.equal(x.sent[1].text, 'Omzet Rp50.000');
+  assert.equal((await x.call('/v1/tg/state', { id: ID, k: K })).last, '2026-12-27');
+  // tes manual di hari kosong tetap terkirim
+  const y = mk(); const l2 = await y.call('/v1/tg/link', base); await y.start(62, l2.code); y.sent.length = 0;
+  const t = await y.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'Belum ada catatan hari ini.', emp: 1, test: 1 });
+  assert.equal(t.ok, true); assert.equal(y.sent.length, 1); assert.match(y.sent[0].text, /^Tes kirim laporan/);
+});
+
 test('ubah jam ke waktu yang sudah lewat: tidak langsung diperingatkan', async () => {
   const x = mk();
   const l = await x.call('/v1/tg/link', base); await x.start(41, l.code);

@@ -158,7 +158,7 @@ function tgFake(route) {
   ok(ns && ns[1].on === true && ns[1].h === 21 && ns[1].m === 0 && ns[1].auth.id === idk[0] && /\/v1\/tg\/$/.test(ns[1].url), 'jadwal Android dipasang (jalan walau aplikasi tertutup)');
   ok(await p.evaluate(() => window.__nat.some(x => x[0] === 'msg' && x[1] === todayK() && /Omzet: \+Rp850\.000/.test(x[2]))), 'isi laporan hari ini disiapkan di HP');
   ok(await p.evaluate(() => window.__nat.some(x => x[0] === 'msg' && x[4] && /Omzet: \+Rp850\.000/.test(x[4].text) && 'sub' in x[4])) && await p.evaluate(() => { const s = window.__nat.filter(x => x[0] === 'set').pop(); return s && (s[1].fmt === 'txt' || s[1].fmt === 'img') }), 'isi laporan lengkap (teks + format) disimpan langsung di HP');
-  ok(await p.evaluate(() => window.__nat.some(x => x[0] === 'empty' && x[1])), 'laporan "belum ada catatan" disiapkan di HP untuk hari tanpa catatan');
+  ok(await p.evaluate(() => window.__nat.some(x => x[0] === 'empty' && x[1] && Object.keys(x[1]).length === 0)), 'hari tanpa catatan: HP tidak menyiapkan laporan kosong (tidak dikirim)');
 
   // ganti jam
   ok(await p.evaluate(() => document.getElementById('tgt').readOnly), 'jam terkunci sebelum Ganti');

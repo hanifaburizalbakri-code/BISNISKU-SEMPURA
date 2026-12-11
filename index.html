@@ -3768,11 +3768,12 @@ function tgPng(spec){return tgDraw(spec).toDataURL('image/png').split(',')[1]}
 /* yang dikirim ke server: teks (+ 2 gambar kalau bentuk Gambar struk) */
 /* sidik angka laporan: revisi hanya dikirim kalau angkanya berubah dari yang terakhir terkirim */
 function tgFp(R){var t=JSON.stringify([R.ins.map(function(r){return [r.n,r.v]}),R.outs.map(function(r){return [r.n,r.v]}),R.kas?R.kas.n:0,R.inc,R.out]),h=5381;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+t.length.toString(36)}
-function tgPayload(k){k=k||todayK();var o=tgOpt(),R=tgRep(k),p={date:k,ver:tgVer(),fp:tgFp(R),text:tgHtml(R,o.det),html:1,fmt:o.fmt,det:o.det?1:0,sub:R.sub?1:0};
+function tgPayload(k){k=k||todayK();var o=tgOpt(),R=tgRep(k),p={date:k,ver:tgVer(),fp:tgFp(R),text:tgHtml(R,o.det),html:1,fmt:o.fmt,det:o.det?1:0,sub:R.sub?1:0,emp:R.empty?1:0};
  if(o.fmt==='img'){p.img=tgPng(tgOps(R,true,o.hc));if(R.sub)p.img2=tgPng(tgOps(R,false,o.hc))}return p}
 /* untuk Android: isi laporan hari ini + bahan gambarnya (digambar ulang oleh HP saat aplikasi tertutup) */
-function tgNatEx(k){var o=tgOpt(),R=tgRep(k),x={text:tgHtml(R,o.det),sub:R.sub?1:0};if(o.fmt==='img'){x.o1=tgOps(R,true,o.hc);if(R.sub)x.o2=tgOps(R,false,o.hc)}return x}
-function tgNatEmpty(){var o=tgOpt(),E={};for(var i=1;i<=7;i++){var d=new Date();d.setDate(d.getDate()+i);var k=dk2(d),R=tgRep(k);R.ins=R.ins.map(function(r){return {n:r.n,v:0}});R.outs=[];R.inc=R.out=R.laba=0;R.kas=null;R.sub=false;R.empty=true;E[k]={text:tgHtml(R,o.det),sub:0};if(o.fmt==='img')E[k].o1=tgOps(R,true,o.hc)}return E}
+function tgNatEx(k){var o=tgOpt(),R=tgRep(k),x={text:R.empty?'':tgHtml(R,o.det),sub:R.sub?1:0};if(!R.empty&&o.fmt==='img'){x.o1=tgOps(R,true,o.hc);if(R.sub)x.o2=tgOps(R,false,o.hc)}return x}
+/* belum ada catatan = laporan tidak dikirim (jatah sehari tidak terpakai); HP tidak lagi menyimpan laporan kosong untuk hari-hari ke depan */
+function tgNatEmpty(){return {}}
 function tgPush(){var A=window.BisnisAndroid;if(!A||!tgOn())return;try{var k=todayK(),x=tgNatEx(k);if(A.tgMsg2)A.tgMsg2(k,x.text,tgVer(),JSON.stringify(x));else if(A.tgMsg)A.tgMsg(k,x.text,tgVer())}catch(e){}}
 function tgVer(){return String((db._m&&db._m.at)||Date.now())}
 /* jadwal di HP (Android): tetap jalan walau aplikasi tertutup */
@@ -3788,6 +3789,8 @@ function tgCatch(){if(!tgDue()||TGS.sending||Date.now()-TGS.lt<60000)return;
   if(A&&A.tgBusy&&A.tgBusy()){TGS.lt=Date.now()-45000;return}}catch(e){}
  /* satu laporan per hari: sudah terkirim = selesai, perubahan data sesudahnya tidak dikirim lagi */
  if(rr.last===todayK())return;
+ /* belum ada catatan hari ini: jangan kirim laporan kosong, tunggu sampai ada catatan */
+ if(tgRep(todayK()).empty)return;
  var fpn=tgFp(tgRep(todayK()));
  var ts=0;try{ts=+lsRead('bisnisku-tgsend')||0}catch(e){}if(Date.now()-ts<60000)return;
  TGS.lt=Date.now();TGS.sending=1;try{lss('bisnisku-tgsend',String(TGS.lt))}catch(e){}
@@ -3801,7 +3804,7 @@ function tgSend(test){return tgCall('send',Object.assign(tgPayload(),{test:test?
 /* isi laporan di HP diperbarui segera setelah data berubah (bukan menunggu), dan saat aplikasi ditutup/ke latar belakang */
 function tgIdle(fn,ms){var go=function(){if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:2500});else fn()};return setTimeout(go,ms)}
 /* teks laporan hari ini (tanpa gambar) disimpan di server supaya tetap terkirim walau HP mati */
-function tgSimpan(){var k=todayK(),o=tgOpt(),R=tgRep(k);return tgCall('simpan',{date:k,ver:tgVer(),fp:tgFp(R),text:tgHtml(R,o.det),html:1,sub:R.sub?1:0,det:o.det?1:0})}
+function tgSimpan(){var k=todayK(),o=tgOpt(),R=tgRep(k);return tgCall('simpan',{date:k,ver:tgVer(),fp:tgFp(R),text:tgHtml(R,o.det),html:1,sub:R.sub?1:0,det:o.det?1:0,emp:R.empty?1:0})}
 function tgAfterSave(){clearTimeout(TGS.mt);clearTimeout(TGS.mt2);clearTimeout(TGS.mt3);TGS.mt=tgIdle(function(){if(!tgOn())return;tgPush()},350);TGS.mt3=tgIdle(function(){if(tgOn())tgSimpan()},600);TGS.mt2=tgIdle(function(){if(tgOn())tgCatch()},1500)}
 document.addEventListener('visibilitychange',function(){if(document.hidden)try{if(TGS.mt){clearTimeout(TGS.mt);TGS.mt=null}if(tgOn())tgPush()}catch(e){}});
 window.addEventListener('pagehide',function(){try{if(tgOn())tgPush()}catch(e){}});
