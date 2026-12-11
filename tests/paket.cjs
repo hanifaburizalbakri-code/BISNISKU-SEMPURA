@@ -184,7 +184,7 @@ function tgFake(route) {
   await p.evaluate(() => { db.tgr.t = '00:00'; TGS.lt = 0; TGS.sending = 0; lss('bisnisku-tgsend', null); tgCatch() }); await p.waitForTimeout(500);
   ok(TG.last === await p.evaluate(() => todayK()), 'lewat jam kirim: laporan hari ini terkirim otomatis');
   await p.evaluate(() => { TGS.lt = 0; TGS.sending = 0; lss('bisnisku-tgsend', null); tgCatch() }); await p.waitForTimeout(300);
-  ok(TG.calls.filter(c => c.ep === 'send' && !c.b.test).length >= 2 && TG.last === await p.evaluate(() => todayK()), 'kirim ulang hari yang sama ditolak server (tidak dobel)');
+  ok(TG.calls.filter(c => c.ep === 'send' && !c.b.test).length === 1 && TG.last === await p.evaluate(() => todayK()), 'angka laporan sama: aplikasi tidak mengirim ulang (tidak dobel)');
 
   // hapus penerima
   await p.evaluate(() => { db.tgr.t = '20:30'; tgUI() });
