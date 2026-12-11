@@ -382,3 +382,50 @@ test('teks cadangan server diganti gambar saat HP kirim versi gambar (versi data
   x.sent.length = 0;
   assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 7', fmt: 'img', img: PNG(1), img2: PNG(2), det: 1, ver: 50 })).dup, true);
 });
+
+test('revisi hanya dikirim kalau angka laporan berubah (sidik angka beda)', async () => {
+  const x = mk(); const l = await x.call('/v1/tg/link', base); await x.start(97, l.code);
+  await x.call('/v1/tg/cfg', { id: ID, k: K, on: 1, hh: 21, mm: 0, tz: 420 });
+  const r1 = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 1', ver: 10, fp: 'aaa' });
+  assert.equal(r1.sent, 1);
+  x.sent.length = 0;
+  const r2 = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 1 (catatan beda)', ver: 11, fp: 'aaa' });
+  assert.equal(r2.dup, true); assert.equal(r2.same, true); assert.equal(x.sent.length, 0, 'angka sama: tidak ada pesan');
+  const r3 = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 2', ver: 12, fp: 'bbb' });
+  assert.equal(r3.changed, true); assert.equal(x.sent.filter(m => m.text && /omzet 2/.test(m.text)).length, 1);
+});
+
+test('cron: revisi dari teks tersimpan hanya kalau angka berubah', async () => {
+  const x = mk(); const l = await x.call('/v1/tg/link', base); await x.start(98, l.code);
+  await x.call('/v1/tg/cfg', { id: ID, k: K, on: 1, hh: 21, mm: 0, tz: 420 });
+  await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 1', ver: 10, fp: 'aaa' });
+  x.clock.t = Date.parse('2026-12-27T14:10:00Z');
+  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'omzet 1 nama baru', ver: 20, fp: 'aaa' });
+  x.sent.length = 0; x.clock.t += 200000; await x.tg.cron();
+  assert.equal(x.sent.length, 0, 'angka sama: tidak ada revisi');
+  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'omzet 9', ver: 30, fp: 'ccc' });
+  x.clock.t += 200000; await x.tg.cron();
+  assert.equal(x.sent.filter(m => m.text && /omzet 9/.test(m.text) && /Ada perubahan data/.test(m.text)).length, 1);
+});
+
+test('pergantian hari: sebelum jam kirim tidak ada pesan, mengubah hari lama tidak memicu apa-apa, jam kirim hari baru terkirim', async () => {
+  const x = mk(); const l = await x.call('/v1/tg/link', base); await x.start(99, l.code);
+  await x.call('/v1/tg/cfg', { id: ID, k: K, on: 1, hh: 19, mm: 0, tz: 420 });
+  // hari D (27 Des): terkirim jam 19:00, revisi jam 23:30
+  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'hari D awal', ver: 1, fp: 'a1' });
+  x.clock.t = Date.parse('2026-12-27T12:05:00Z'); await x.tg.cron();   // 19:05 WIB
+  assert.equal(x.sent.filter(m => m.text && /hari D awal/.test(m.text)).length, 1);
+  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'hari D revisi', ver: 2, fp: 'a2' });
+  x.clock.t = Date.parse('2026-12-27T16:35:00Z'); await x.tg.cron();   // 23:35 WIB
+  assert.equal(x.sent.filter(m => m.text && /hari D revisi/.test(m.text)).length, 1, 'revisi sebelum 24:00 terkirim');
+  // lewat tengah malam: hari baru. Mengubah hari lama (teks D lebih baru) dan menulis hari baru sebelum jam kirim: tidak ada pesan
+  x.sent.length = 0;
+  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'hari D diubah lagi', ver: 3, fp: 'a3' });
+  x.clock.t = Date.parse('2026-12-27T17:30:00Z'); await x.tg.cron();   // 00:30 WIB tgl 28
+  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-28', text: 'hari E catatan jam 1', ver: 4, fp: 'e1' });
+  x.clock.t = Date.parse('2026-12-28T05:00:00Z'); await x.tg.cron();   // 12:00 WIB, sebelum 19:00
+  assert.equal(x.sent.length, 0, 'sebelum jam kirim hari baru: tidak ada pesan apa pun');
+  x.clock.t = Date.parse('2026-12-28T12:05:00Z'); await x.tg.cron();   // 19:05 WIB
+  assert.equal(x.sent.filter(m => m.text && /hari E catatan jam 1/.test(m.text)).length, 1, 'jam kirim hari baru: laporan hari baru terkirim');
+  assert.equal(x.sent.some(m => m.text && /hari D diubah lagi/.test(m.text)), false, 'hari lama tidak pernah dikirim ulang');
+});

@@ -55,8 +55,9 @@ export class Tg {
     for (const s of SCHEMA) this.q(s);
     // tabel lama di server: tambahkan kolom baru tanpa menghapus data
     const ada = new Set(this.q('PRAGMA table_info(link)').map(c => c.name));
-    for (const [c, def] of [['lastver', 'INTEGER DEFAULT 0'], ['msgs', "TEXT DEFAULT '[]'"], ['nday', "TEXT DEFAULT ''"], ['pdate', "TEXT DEFAULT ''"], ['pdone', "TEXT DEFAULT '[]'"], ['ntest', 'INTEGER DEFAULT 0'], ['nedit', 'INTEGER DEFAULT 0'], ['nnote', 'INTEGER DEFAULT 0'], ['fmt', "TEXT DEFAULT 'txt'"], ['f1', "TEXT DEFAULT ''"], ['f2', "TEXT DEFAULT ''"], ['sub', 'INTEGER DEFAULT 0'], ['det', 'INTEGER DEFAULT 1']])
+    for (const [c, def] of [['lastfp', "TEXT DEFAULT ''"], ['lastver', 'INTEGER DEFAULT 0'], ['msgs', "TEXT DEFAULT '[]'"], ['nday', "TEXT DEFAULT ''"], ['pdate', "TEXT DEFAULT ''"], ['pdone', "TEXT DEFAULT '[]'"], ['ntest', 'INTEGER DEFAULT 0'], ['nedit', 'INTEGER DEFAULT 0'], ['nnote', 'INTEGER DEFAULT 0'], ['fmt', "TEXT DEFAULT 'txt'"], ['f1', "TEXT DEFAULT ''"], ['f2', "TEXT DEFAULT ''"], ['sub', 'INTEGER DEFAULT 0'], ['det', 'INTEGER DEFAULT 1']])
       if (!ada.has(c)) this.q('ALTER TABLE link ADD COLUMN ' + c + ' ' + def);
+    if (this.opsi.link) { const adaR = new Set(this.q('PRAGMA table_info(rep)').map(c => c.name)); if (!adaR.has('fp')) this.q("ALTER TABLE rep ADD COLUMN fp TEXT DEFAULT ''"); }
     this.sup = this.opsi.sup ? new Sup(this) : null;
   }
   one(q, ...b) { return this.q(q, ...b)[0] || null; }
@@ -219,7 +220,7 @@ export class Tg {
     if (!html && b.html) text = text.replace(/<[^>]*>/g, '');
     if (text.length > 3500) { text = text.slice(0, 3500) + '…'; if (html && !htmlAman(text)) { html = false; text = text.replace(/<[^>]*>/g, ''); } }
     const ver = Math.max(0, Math.floor(+b.ver || 0));
-    this.q('INSERT OR REPLACE INTO rep(id, date, text, html, ver, sub, det, at) VALUES(?,?,?,?,?,?,?,?)', row.id, date, text, html ? 1 : 0, ver, b.sub ? 1 : 0, b.det == null ? 1 : (+!!+b.det), this.now());
+    this.q('INSERT OR REPLACE INTO rep(id, date, text, html, ver, sub, det, at, fp) VALUES(?,?,?,?,?,?,?,?,?)', row.id, date, text, html ? 1 : 0, ver, b.sub ? 1 : 0, b.det == null ? 1 : (+!!+b.det), this.now(), String(b.fp || '').slice(0, 64));
     return { ok: true };
   }
   // Kirim laporan otomatis dengan kunci per usaha+tanggal: permintaan paralel (HP asli + WebView) tidak pernah
@@ -236,7 +237,7 @@ export class Tg {
     const k = row.id + '|' + rp.date, t0 = this.kunci.get(k);
     if (t0 && this.now() - t0 < 90000) return;
     this.kunci.set(k, this.now());
-    try { return await this._send({ date: rp.date, text: rp.text, html: rp.html, ver: rp.ver, sub: rp.sub, det: rp.det, fmt: 'txt' }, undefined, row); }
+    try { return await this._send({ date: rp.date, text: rp.text, html: rp.html, ver: rp.ver, fp: rp.fp, sub: rp.sub, det: rp.det, fmt: 'txt' }, undefined, row); }
     finally { this.kunci.delete(k); }
   }
   // data berubah setelah laporan terkirim dan HP tertutup: pesan baru teks bertanda jam perubahan (laporan lama, termasuk gambar, tidak disentuh)
@@ -250,7 +251,7 @@ export class Tg {
       const baru = [];
       for (const c of this.chats(row.id)) { const mid = await this.kirim(c.c, rp.html ? rp.text + '\n\n<i>' + note + '</i>' : rp.text + '\n\n' + note, !!rp.html, undefined); if (mid) baru.push([c.c, mid]); }
       if (!baru.length) return 0;
-      this.q('UPDATE link SET lastver=?, nedit=nedit+1, msgs=? WHERE id=?', rp.ver, JSON.stringify(ms.concat(baru)), row.id);
+      this.q('UPDATE link SET lastver=?, lastfp=?, nedit=nedit+1, msgs=? WHERE id=?', rp.ver, rp.fp || '', JSON.stringify(ms.concat(baru)), row.id);
       return baru.length;
     } finally { this.kunci.delete(k); }
   }
@@ -265,7 +266,7 @@ export class Tg {
     let html = !!b.html && htmlAman(text);
     if (!html && b.html) text = text.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
     if (text.length > 3500) { text = text.slice(0, 3500) + '…'; if (html && !htmlAman(text)) { html = false; text = text.replace(/<[^>]*>/g, ''); } }
-    const ver = Math.max(0, Math.floor(+b.ver || 0));
+    const ver = Math.max(0, Math.floor(+b.ver || 0)), fp = String(b.fp || '').slice(0, 64);
     // gambar struk: PNG asli, maks 900 KB per gambar; img2 = versi tanpa rincian belanja
     const fmt = b.fmt === 'img' ? 'img' : 'txt';
     let img = null, img2 = null;
@@ -284,6 +285,8 @@ export class Tg {
       // teks cadangan dari server digantikan gambar begitu HP mengirim versi gambar, walau nomor versi datanya sama
       const ganti = fmt === 'img' && row.fmt !== 'img';
       if (!ganti && !(ver > row.lastver)) return { ok: true, dup: true, sent: 0 };
+      // revisi hanya dikirim kalau angka laporan berubah dari yang terakhir terkirim
+      if (!ganti && fp && row.lastfp && fp === row.lastfp) { this.q('UPDATE link SET lastver=? WHERE id=?', ver, row.id); return { ok: true, dup: true, same: true, sent: 0 }; }
       let ms0 = []; try { ms0 = JSON.parse(row.msgs || '[]'); } catch (e) { }
       // data berubah setelah laporan terkirim: kirim PESAN BARU dengan keterangan jamnya; pesan lama tetap ada
       if (fmt === row.fmt) {
@@ -296,7 +299,7 @@ export class Tg {
           if (mid) baru.push([c.c, mid]);
         }
         if (!baru.length) return { ok: false, code: 'gagal_kirim' };
-        this.q('UPDATE link SET lastver=?, nedit=nedit+1, msgs=?, f1=?, f2=?, sub=?, det=? WHERE id=?', ver, JSON.stringify(ms0.concat(baru)), ids.f1, ids.f2, sub ? 1 : 0, det ? 1 : 0, row.id);
+        this.q('UPDATE link SET lastver=?, lastfp=?, nedit=nedit+1, msgs=?, f1=?, f2=?, sub=?, det=? WHERE id=?', ver, fp, JSON.stringify(ms0.concat(baru)), ids.f1, ids.f2, sub ? 1 : 0, det ? 1 : 0, row.id);
         return { ok: true, sent: baru.length, changed: true };
       }
       // bentuk laporan diganti (teks <-> gambar) di hari yang sama: pesan lama dihapus, dikirim ulang dalam bentuk baru
@@ -321,7 +324,7 @@ export class Tg {
     if (test) { this.q('UPDATE link SET ntest=ntest+1 WHERE id=?', row.id); return ms.length ? { ok: true, sent: ms.length } : { ok: false, code: padat ? 'sibuk' : 'gagal_kirim' }; }
     if (padat) { this.q('UPDATE link SET pdate=?, pdone=?, f1=?, f2=? WHERE id=?', date, JSON.stringify(ms), ids.f1 || '', ids.f2 || '', row.id); return { ok: false, code: 'sibuk', sent: ms.length }; }
     if (!ms.length) return { ok: false, code: 'gagal_kirim' };
-    this.q("UPDATE link SET last=?, lastat=?, lastver=?, msgs=?, pdate='', pdone='[]', fmt=?, f1=?, f2=?, sub=?, det=? WHERE id=?", date, this.now(), ver, JSON.stringify(ms), fmt, ids.f1 || '', ids.f2 || '', sub ? 1 : 0, det ? 1 : 0, row.id);
+    this.q("UPDATE link SET last=?, lastat=?, lastver=?, lastfp=?, msgs=?, pdate='', pdone='[]', fmt=?, f1=?, f2=?, sub=?, det=? WHERE id=?", date, this.now(), ver, fp, JSON.stringify(ms), fmt, ids.f1 || '', ids.f2 || '', sub ? 1 : 0, det ? 1 : 0, row.id);
     return { ok: true, sent: ms.length };
   }
   // gambar ke satu penerima. Penerima pertama: unggah gambar; kalau ada versi tanpa rincian, kode file-nya diambil dengan
@@ -423,7 +426,13 @@ export class Tg {
       if (this.env.TG_OPEN !== '1' && !(r.ok_until > now)) continue;
       const rp = this.one('SELECT * FROM rep WHERE id=?', r.id);
       // sudah terkirim hari ini tapi data di server lebih baru (HP tertutup): kirim pesan baru bertanda perubahan
-      if (r.last === today) { if (rp && rp.date === today && rp.ver > r.lastver && lm >= at && (r.nedit || 0) < 30 && now - rp.at > 180000) ubah.push({ r, rp }); continue; }
+      if (r.last === today) {
+        if (rp && rp.date === today && rp.ver > r.lastver && lm >= at && (r.nedit || 0) < 30 && now - rp.at > 180000) {
+          if (rp.fp && r.lastfp && rp.fp === r.lastfp) this.q('UPDATE link SET lastver=? WHERE id=?', rp.ver, r.id); // angka sama: bukan revisi
+          else ubah.push({ r, rp });
+        }
+        continue;
+      }
       if (rp && rp.date === today && lm >= at && lm <= at + 6 * 60) { kirimAuto.push({ r, rp }); continue; }
       if (r.alerted === today) continue;
       if (lm < at + TELAT_MENIT || lm > at + 6 * 60) continue;
