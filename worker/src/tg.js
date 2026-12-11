@@ -240,21 +240,6 @@ export class Tg {
     try { return await this._send({ date: rp.date, text: rp.text, html: rp.html, ver: rp.ver, fp: rp.fp, sub: rp.sub, det: rp.det, fmt: 'txt' }, undefined, row); }
     finally { this.kunci.delete(k); }
   }
-  // data berubah setelah laporan terkirim dan HP tertutup: pesan baru teks bertanda jam perubahan (laporan lama, termasuk gambar, tidak disentuh)
-  async kirimUbah(row, rp) {
-    const k = row.id + '|' + rp.date, t0 = this.kunci.get(k);
-    if (t0 && this.now() - t0 < 90000) return 0;
-    this.kunci.set(k, this.now());
-    try {
-      const d0 = new Date(this.now() + row.tz * 60000), note = 'Ada perubahan data pada hari ini jam ' + jam(d0.getUTCHours(), d0.getUTCMinutes());
-      let ms = []; try { ms = JSON.parse(row.msgs || '[]'); } catch (e) { }
-      const baru = [];
-      for (const c of this.chats(row.id)) { const mid = await this.kirim(c.c, rp.html ? rp.text + '\n\n<i>' + note + '</i>' : rp.text + '\n\n' + note, !!rp.html, undefined); if (mid) baru.push([c.c, mid]); }
-      if (!baru.length) return 0;
-      this.q('UPDATE link SET lastver=?, lastfp=?, nedit=nedit+1, msgs=? WHERE id=?', rp.ver, rp.fp || '', JSON.stringify(ms.concat(baru)), row.id);
-      return baru.length;
-    } finally { this.kunci.delete(k); }
-  }
   async _send(b, pub, row0) {
     const { row, err } = row0 ? { row: row0 } : this.auth(b, false); if (err) return { ok: false, code: err };
     if (!row0 && !this.bolehMax(b, pub, row)) return { ok: false, code: 'perlu_max' };
@@ -280,31 +265,16 @@ export class Tg {
     const d0 = new Date(this.now() + row.tz * 60000), jm = jam(d0.getUTCHours(), d0.getUTCMinutes());
     const cap = (pre) => (pre || '') + 'Laporan ' + (row.name || 'Bisnisku') + ' · ' + date;
     const tombol = (lihat) => sub ? { inline_keyboard: [[{ text: lihat ? 'Sembunyikan rincian belanja' : 'Tampilkan rincian belanja', callback_data: 'rb:' + row.id + ':' + (lihat ? 0 : 1) }]] } : undefined;
-    // laporan hari ini sudah terkirim: kalau datanya lebih baru (mis. HP kasir baru menyimpan), pesan yang sama diperbarui, ditandai jamnya
+    // satu laporan per hari. Satu-satunya kiriman tambahan: laporan sudah terkirim sebagai teks cadangan dari server
+    // (HP tertutup), lalu aplikasi dibuka dan mengirim gambar struk. Teks lama tetap ada, gambar dikirim sebagai pesan tambahan.
     if (!test && row.last === date) {
-      // teks cadangan dari server digantikan gambar begitu HP mengirim versi gambar, walau nomor versi datanya sama
-      const ganti = fmt === 'img' && row.fmt !== 'img';
-      if (!ganti && !(ver > row.lastver)) return { ok: true, dup: true, sent: 0 };
-      // revisi hanya dikirim kalau angka laporan berubah dari yang terakhir terkirim
-      if (!ganti && fp && row.lastfp && fp === row.lastfp) { this.q('UPDATE link SET lastver=? WHERE id=?', ver, row.id); return { ok: true, dup: true, same: true, sent: 0 }; }
+      if (!(fmt === 'img' && row.fmt !== 'img')) return { ok: true, dup: true, sent: 0 };
       let ms0 = []; try { ms0 = JSON.parse(row.msgs || '[]'); } catch (e) { }
-      // data berubah setelah laporan terkirim: kirim PESAN BARU dengan keterangan jamnya; pesan lama tetap ada
-      if (fmt === row.fmt) {
-        const tampil0 = det || !sub, note = 'Ada perubahan data pada hari ini jam ' + jm;
-        const ids = { f1: row.f1 || '', f2: row.f2 || '' }, baru = [];
-        for (const c of this.chats(row.id)) {
-          let mid = 0;
-          if (fmt === 'img') mid = await this.gambarBaru(c.c, ids, img, img2, tampil0, cap('') + '\n' + note, tombol(tampil0));
-          else mid = await this.kirim(c.c, html ? text + '\n\n<i>' + note + '</i>' : text + '\n\n' + note, html, undefined);
-          if (mid) baru.push([c.c, mid]);
-        }
-        if (!baru.length) return { ok: false, code: 'gagal_kirim' };
-        this.q('UPDATE link SET lastver=?, lastfp=?, nedit=nedit+1, msgs=?, f1=?, f2=?, sub=?, det=? WHERE id=?', ver, fp, JSON.stringify(ms0.concat(baru)), ids.f1, ids.f2, sub ? 1 : 0, det ? 1 : 0, row.id);
-        return { ok: true, sent: baru.length, changed: true };
-      }
-      // bentuk laporan diganti (teks <-> gambar) di hari yang sama: pesan lama dihapus, dikirim ulang dalam bentuk baru
-      for (const [c, mid] of ms0) { try { await this.api('deleteMessage', { chat_id: c, message_id: mid }); } catch (e) { } }
-      this.q("UPDATE link SET last='', msgs='[]', nedit=nedit+1 WHERE id=?", row.id); row.last = '';
+      const tampil0 = det || !sub, ids = { f1: row.f1 || '', f2: row.f2 || '' }, baru = [];
+      for (const c of this.chats(row.id)) { const mid = await this.gambarBaru(c.c, ids, img, img2, tampil0, cap(''), tombol(tampil0)); if (mid) baru.push([c.c, mid]); }
+      if (!baru.length) return { ok: false, code: 'gagal_kirim' };
+      this.q("UPDATE link SET lastver=?, lastfp=?, fmt='img', msgs=?, f1=?, f2=?, sub=?, det=? WHERE id=?", ver, fp, JSON.stringify(ms0.concat(baru)), ids.f1, ids.f2, sub ? 1 : 0, det ? 1 : 0, row.id);
+      return { ok: true, sent: baru.length, tambah: true };
     }
     const cs = this.chats(row.id);
     if (!cs.length) return { ok: false, code: 'belum_ada_penerima' };
@@ -420,26 +390,19 @@ export class Tg {
     try { if (this.sup) await this.sup.cron(); } catch (e) { }
     // kumpulkan yang perlu diperingatkan, maks 300 per putaran (sisanya 5 menit lagi), kirim 5 sekaligus
     const due = [];
-    const kirimAuto = [], ubah = [];
+    const kirimAuto = [];
     for (const r of this.q('SELECT * FROM link WHERE on_=1')) {
       const today = tglLokal(now, r.tz), lm = menitLokal(now, r.tz), at = r.hh * 60 + r.mm;
       if (this.env.TG_OPEN !== '1' && !(r.ok_until > now)) continue;
       const rp = this.one('SELECT * FROM rep WHERE id=?', r.id);
-      // sudah terkirim hari ini tapi data di server lebih baru (HP tertutup): kirim pesan baru bertanda perubahan
-      if (r.last === today) {
-        if (rp && rp.date === today && rp.ver > r.lastver && lm >= at && (r.nedit || 0) < 30 && now - rp.at > 180000) {
-          if (rp.fp && r.lastfp && rp.fp === r.lastfp) this.q('UPDATE link SET lastver=? WHERE id=?', rp.ver, r.id); // angka sama: bukan revisi
-          else ubah.push({ r, rp });
-        }
-        continue;
-      }
+      // satu laporan per hari: sudah terkirim = selesai, perubahan data sesudahnya tidak dikirim lagi
+      if (r.last === today) continue;
       if (rp && rp.date === today && lm >= at && lm <= at + 6 * 60) { kirimAuto.push({ r, rp }); continue; }
       if (r.alerted === today) continue;
       if (lm < at + TELAT_MENIT || lm > at + 6 * 60) continue;
       due.push({ r, today }); if (due.length >= 300) break;
     }
     for (const { r, rp } of kirimAuto.slice(0, 300)) { try { const j = await this.kirimTersimpan(r, rp); if (j && j.ok && j.sent) n++; } catch (e) { } }
-    for (const { r, rp } of ubah.slice(0, 300)) { try { n += await this.kirimUbah(r, rp); } catch (e) { } }
     // buang teks laporan yang sudah lewat (simpan paling lama 2 hari)
     const lusa = tglLokal(now - 2 * DAY, 0);
     this.q('DELETE FROM rep WHERE date<?', lusa);

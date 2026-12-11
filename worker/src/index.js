@@ -296,7 +296,7 @@ export async function handle(req, env, fetchFn = fetch) {
 
 export default {
   fetch: (req, env) => handle(req, env),
-  // tiap 5 menit: peringatan laporan belum masuk (per shard, berurutan supaya tidak menabrak batas Telegram) + bersihkan chat support
+  // tiap menit: kirim laporan tersimpan tepat jam kirim, peringatan laporan belum masuk (per shard, berurutan supaya tidak menabrak batas Telegram) + bersihkan chat support
   scheduled: (ev, env, ctx) => {
     if (!env.TELEGRAM_BOT_TOKEN) return;
     if (env.TG) ctx.waitUntil((async () => { for (const st of [...SHARDS.map(c => shardStub(env, c).st), legacy(env)]) { try { await st.fetch('https://do/cron', { method: 'POST' }); } catch (e) { } } })());

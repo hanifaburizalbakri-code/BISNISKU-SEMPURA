@@ -27,16 +27,12 @@ async function open(b, native) {
 const sends = p => p.evaluate(() => window.__calls.filter(c => c === 'send').length);
 (async () => {
   const b = await chromium.launch();
-  // 1. HP sudah mengirim hari ini, lalu data berubah: aplikasi tetap mengirim pembaruan (sebelumnya berhenti begitu saja)
+  // 1. laporan hari ini sudah terkirim (HP/alarm asli sudah kirim): aplikasi tidak mengirim apa pun, sekalipun data berubah
   let p = await open(b, true);
-  await p.evaluate(() => { TGS.lt = 0; tgCatch() }); await p.waitForTimeout(800);
-  ok(await sends(p) === 1, 'HP sudah mengirim hari ini: aplikasi tetap mengirim saat belum pernah mengirim versi ini');
-  await p.evaluate(() => { TGS.lt = 0; localStorage.removeItem('bisnisku-tgsend'); tgCatch() }); await p.waitForTimeout(500);
-  ok(await sends(p) === 1, 'tidak ada data baru: tidak mengirim ulang dan tidak menggambar ulang');
-  await p.evaluate(() => { db._m = db._m || {}; db._m.at = Date.now() + 5; TGS.lt = 0; localStorage.removeItem('bisnisku-tgsend'); tgCatch() }); await p.waitForTimeout(500);
-  ok(await sends(p) === 1, 'waktu simpan berubah tapi angka sama: tidak mengirim');
-  await p.evaluate(() => { const k = todayK(), c = dcols().find(x => x.type === 'in'); (db.days[k] = db.days[k] || {})[c.id] = 12345; db._m = db._m || {}; db._m.at = Date.now() + 9; TGS.lt = 0; localStorage.removeItem('bisnisku-tgsend'); tgCatch() }); await p.waitForTimeout(800);
-  ok(await sends(p) === 2, 'angka berubah setelah terkirim: aplikasi mengirim pembaruan');
+  await p.evaluate(() => { TGS.lt = 0; tgCatch() }); await p.waitForTimeout(600);
+  ok(await sends(p) === 0, 'sudah terkirim hari ini: aplikasi tidak mengirim lagi');
+  await p.evaluate(() => { const k = todayK(), c = dcols().find(x => x.type === 'in'); (db.days[k] = db.days[k] || {})[c.id] = 12345; db._m = db._m || {}; db._m.at = Date.now() + 9; TGS.lt = 0; localStorage.removeItem('bisnisku-tgsend'); tgCatch() }); await p.waitForTimeout(600);
+  ok(await sends(p) === 0, 'angka berubah setelah terkirim: tidak ada kiriman baru');
   // 2. tgGanti: Telegram masih teks cadangan dari server padahal pilihan gambar struk
   await p.evaluate(() => { window.__calls.length = 0; window.__state = { ok: true, chats: [], last: todayK(), fmt: 'txt' }; TGS.gt = 0; TGS.sending = 0; tgGanti() }); await p.waitForTimeout(900);
   ok(await sends(p) === 1, 'teks cadangan di Telegram: aplikasi mengirim gambar struk');

@@ -31,7 +31,7 @@ tag = "sup-v1"
 new_sqlite_classes = ["SupHub"]
 
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["* * * * *"]
 
 # Batas permintaan per IP per menit (gratis, bawaan Cloudflare). Dibuat longgar karena banyak HP di Indonesia berbagi satu IP operator. Webhook Telegram tidak dibatasi.
 [[unsafe.bindings]]

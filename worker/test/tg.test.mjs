@@ -96,7 +96,7 @@ test('kirim laporan ke semua penerima, sekali per hari (tes boleh berulang)', as
   assert.equal(t.sent, 2); assert.match(x.sent.at(-1).text, /^Tes kirim laporan/);
 });
 
-test('data lebih baru di hari yang sama: pesan diperbarui, bukan dikirim ulang', async () => {
+test('data lebih baru di hari yang sama: tidak dikirim lagi', async () => {
   const x = mk();
   for (const c of [71, 72]) { const l = await x.call('/v1/tg/link', base); await x.start(c, l.code); }
   await x.call('/v1/tg/cfg', { id: ID, k: K, on: 1, hh: 21, mm: 0, tz: 420 });
@@ -104,14 +104,10 @@ test('data lebih baru di hari yang sama: pesan diperbarui, bukan dikirim ulang',
   assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 1', ver: 100 })).sent, 2);
   assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 0 (HP lama)', ver: 50 })).dup, true);
   x.clock.t = Date.parse('2026-12-27T14:12:00Z');
+  x.sent.length = 0;
   const e = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 2', ver: 200 });
-  assert.equal(e.sent, 2); assert.equal(e.changed, true);
-  const ed = x.sent.filter(m => m.edit);
-  assert.equal(ed.length, 0, 'tidak ada pesan yang diedit');
-  const nw = x.sent.filter(m => m.text && /omzet 2/.test(m.text));
-  assert.equal(nw.length, 2); assert.equal(nw[0].text, 'omzet 2\n\nAda perubahan data pada hari ini jam 21:12');
-  assert.equal(JSON.parse(x.tg.one('SELECT msgs FROM link WHERE id=?', ID).msgs).length, 4, 'pesan lama tetap, pesan baru ditambah');
-  assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 2', ver: 200 })).dup, true);
+  assert.equal(e.dup, true); assert.equal(e.sent, 0); assert.equal(x.sent.length, 0, 'satu laporan per hari: data baru tidak dikirim lagi');
+  assert.equal(JSON.parse(x.tg.one('SELECT msgs FROM link WHERE id=?', ID).msgs).length, 2);
 });
 
 test('tabel lama di server mendapat kolom baru tanpa kehilangan data', () => {
@@ -269,11 +265,10 @@ test('laporan gambar struk: unggah sekali, penerima lain pakai kode file, tombol
   x.sent.length = 0;
   await x.call('/v1/tg/hook', { callback_query: { id: 'q2', data: 'rb:' + ID + ':1', message: { chat: { id: 999 }, message_id: m42 } } }, { 'x-telegram-bot-api-secret-token': hookSecret(TOK) });
   assert.ok(!x.sent.some(m => m.edit_media)); assert.match(x.sent.at(-1).text, /tidak bisa diubah/);
-  // data berubah: gambar diperbarui (bukan pesan baru), keterangan "Diperbarui"
+  // data berubah sesudah terkirim: tidak ada kiriman baru
   x.sent.length = 0; x.clock.t = Date.parse('2026-12-27T14:05:00Z');
   const u = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'Laporan', fmt: 'img', img: PNG(3), img2: PNG(4), det: 1, ver: 20 });
-  assert.equal(u.sent, 2); assert.equal(u.changed, true); assert.ok(!x.sent.some(m => m.edit_media));
-  assert.match(x.sent.filter(m => m.photo_ok).at(-1).caption, /Ada perubahan data pada hari ini jam 21:05/);
+  assert.equal(u.dup, true); assert.equal(x.sent.length, 0);
 });
 
 test('gambar palsu ditolak; tanpa rincian belanja tidak ada tombol', async () => {
@@ -284,12 +279,12 @@ test('gambar palsu ditolak; tanpa rincian belanja tidak ada tombol', async () =>
   assert.equal(r.sent, 1); assert.equal(x.sent[0].reply_markup, undefined); assert.ok(!x.sent.some(m => m.edit_media));
 });
 
-test('ganti bentuk laporan di hari yang sama: pesan lama dihapus, dikirim ulang', async () => {
+test('teks lalu gambar di hari yang sama: gambar ditambahkan, teks tetap ada', async () => {
   const x = mk();
   const l = await x.call('/v1/tg/link', base); await x.start(61, l.code); x.sent.length = 0;
   await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'teks', ver: 1 });
   const r = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'gbr', fmt: 'img', img: PNG(6), ver: 2 });
-  assert.equal(r.sent, 1); assert.ok(x.sent.some(m => m.m === 'deleteMessage')); assert.ok(x.sent.some(m => m.photo_ok));
+  assert.equal(r.sent, 1); assert.ok(!x.sent.some(m => m.m === 'deleteMessage')); assert.ok(x.sent.some(m => m.photo_ok));
 });
 
 test('kirim belanja ke Telegram (note): ke semua penerima, maks 30 per hari', async () => {
@@ -319,11 +314,9 @@ test('anti-dobel: 2 permintaan paralel (HP + WebView) hanya mengirim 1 laporan',
   // percobaan ulang setelah itu: sudah terkirim, tidak dikirim lagi
   const r2 = await x.call('/v1/tg/send', b);
   assert.equal(r2.dup, true); assert.equal(x.sent.length - n0, 1);
-  // data lebih baru di hari yang sama: pesan lama diedit, bukan kirim baru
+  // data lebih baru di hari yang sama: tidak dikirim lagi
   const r3 = await x.call('/v1/tg/send', { ...b, text: 'Laporan Kopi Senja\nOmzet Rp2', ver: 6 });
-  assert.equal(r3.sent, 1); assert.equal(r3.changed, true);
-  assert.equal(x.sent.slice(n0).filter(m => !m.edit && m.text && /Omzet Rp2/.test(m.text)).length, 1);
-  assert.match(x.sent.at(-1).text, /Ada perubahan data pada hari ini jam/);
+  assert.equal(r3.dup, true); assert.equal(x.sent.length - n0, 1);
 });
 
 test('HP mati: teks laporan tersimpan dikirim server tepat setelah jam kirim, sekali saja', async () => {
@@ -338,12 +331,12 @@ test('HP mati: teks laporan tersimpan dikirim server tepat setelah jam kirim, se
   assert.equal(x.sent.filter(m => m.text && /omzet 9/.test(m.text)).length, 1);
   assert.equal(x.tg.one('SELECT last, lastver FROM link WHERE id=?', ID).last, '2026-12-27');
   x.sent.length = 0; await x.tg.cron(); assert.equal(x.sent.length, 0, 'tidak berulang');
-  // HP kembali dan kirim versi gambar: pesan teks dihapus, gambar dikirim
+  // HP kembali dan kirim versi gambar: teks tetap, gambar dikirim sebagai tambahan
   const msgTeks = JSON.parse(x.tg.one('SELECT msgs FROM link WHERE id=?', ID).msgs);
   x.sent.length = 0;
   const r = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 9', fmt: 'img', img: PNG(1), img2: PNG(2), det: 1, ver: 8 });
   assert.equal(r.sent, 1);
-  assert.ok(x.sent.some(m => m.m === 'deleteMessage' && m.message_id === msgTeks[0][1]), 'teks cadangan dihapus');
+  assert.ok(!x.sent.some(m => m.m === 'deleteMessage'), 'teks cadangan tidak dihapus'); assert.equal(JSON.parse(x.tg.one('SELECT msgs FROM link WHERE id=?', ID).msgs).length, 2);
   assert.ok(x.sent.some(m => m.photo_ok));
 });
 
@@ -356,18 +349,7 @@ test('akun masa coba: laporan tersimpan tetap terkirim walau aplikasi belum pern
   assert.equal(x.sent.filter(m => m.text && /omzet 5/.test(m.text)).length, 1, 'harus terkirim dari server');
 });
 
-test('sudah terkirim lalu data berubah saat HP tertutup: server kirim pesan baru bertanda perubahan, sekali', async () => {
-  const x = mk(); const l = await x.call('/v1/tg/link', base); await x.start(91, l.code);
-  await x.call('/v1/tg/cfg', { id: ID, k: K, on: 1, hh: 21, mm: 0, tz: 420 });
-  await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 1', ver: 100 });
-  x.clock.t = Date.parse('2026-12-27T14:10:00Z');
-  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'omzet 2', ver: 200 });
-  x.sent.length = 0; x.clock.t += 200000; await x.tg.cron();
-  assert.equal(x.sent.filter(m => m.text && /omzet 2/.test(m.text) && /Ada perubahan data pada hari ini jam 21:13/.test(m.text)).length, 1);
-  x.sent.length = 0; await x.tg.cron(); assert.equal(x.sent.length, 0, 'tidak berulang');
-});
-
-test('teks cadangan server diganti gambar saat HP kirim versi gambar (versi data sama)', async () => {
+test('teks cadangan server + gambar dari HP (versi data sama): gambar ditambahkan sekali', async () => {
   const x = mk(); const l = await x.call('/v1/tg/link', base); await x.start(95, l.code);
   await x.call('/v1/tg/cfg', { id: ID, k: K, on: 1, hh: 21, mm: 0, tz: 420 });
   await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'omzet 7', ver: 50 });
@@ -376,36 +358,11 @@ test('teks cadangan server diganti gambar saat HP kirim versi gambar (versi data
   x.sent.length = 0;
   const r = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 7', fmt: 'img', img: PNG(1), img2: PNG(2), det: 1, ver: 50 });
   assert.equal(r.sent, 1);
-  assert.ok(x.sent.some(m => m.m === 'deleteMessage' && m.message_id === mid));
+  assert.ok(!x.sent.some(m => m.m === 'deleteMessage' && m.message_id === mid));
   assert.ok(x.sent.some(m => m.photo_ok));
   assert.equal(x.tg.one('SELECT fmt FROM link WHERE id=?', ID).fmt, 'img');
   x.sent.length = 0;
   assert.equal((await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 7', fmt: 'img', img: PNG(1), img2: PNG(2), det: 1, ver: 50 })).dup, true);
-});
-
-test('revisi hanya dikirim kalau angka laporan berubah (sidik angka beda)', async () => {
-  const x = mk(); const l = await x.call('/v1/tg/link', base); await x.start(97, l.code);
-  await x.call('/v1/tg/cfg', { id: ID, k: K, on: 1, hh: 21, mm: 0, tz: 420 });
-  const r1 = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 1', ver: 10, fp: 'aaa' });
-  assert.equal(r1.sent, 1);
-  x.sent.length = 0;
-  const r2 = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 1 (catatan beda)', ver: 11, fp: 'aaa' });
-  assert.equal(r2.dup, true); assert.equal(r2.same, true); assert.equal(x.sent.length, 0, 'angka sama: tidak ada pesan');
-  const r3 = await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 2', ver: 12, fp: 'bbb' });
-  assert.equal(r3.changed, true); assert.equal(x.sent.filter(m => m.text && /omzet 2/.test(m.text)).length, 1);
-});
-
-test('cron: revisi dari teks tersimpan hanya kalau angka berubah', async () => {
-  const x = mk(); const l = await x.call('/v1/tg/link', base); await x.start(98, l.code);
-  await x.call('/v1/tg/cfg', { id: ID, k: K, on: 1, hh: 21, mm: 0, tz: 420 });
-  await x.call('/v1/tg/send', { ...base, date: '2026-12-27', text: 'omzet 1', ver: 10, fp: 'aaa' });
-  x.clock.t = Date.parse('2026-12-27T14:10:00Z');
-  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'omzet 1 nama baru', ver: 20, fp: 'aaa' });
-  x.sent.length = 0; x.clock.t += 200000; await x.tg.cron();
-  assert.equal(x.sent.length, 0, 'angka sama: tidak ada revisi');
-  await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'omzet 9', ver: 30, fp: 'ccc' });
-  x.clock.t += 200000; await x.tg.cron();
-  assert.equal(x.sent.filter(m => m.text && /omzet 9/.test(m.text) && /Ada perubahan data/.test(m.text)).length, 1);
 });
 
 test('pergantian hari: sebelum jam kirim tidak ada pesan, mengubah hari lama tidak memicu apa-apa, jam kirim hari baru terkirim', async () => {
@@ -417,7 +374,7 @@ test('pergantian hari: sebelum jam kirim tidak ada pesan, mengubah hari lama tid
   assert.equal(x.sent.filter(m => m.text && /hari D awal/.test(m.text)).length, 1);
   await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'hari D revisi', ver: 2, fp: 'a2' });
   x.clock.t = Date.parse('2026-12-27T16:35:00Z'); await x.tg.cron();   // 23:35 WIB
-  assert.equal(x.sent.filter(m => m.text && /hari D revisi/.test(m.text)).length, 1, 'revisi sebelum 24:00 terkirim');
+  assert.equal(x.sent.filter(m => m.text && /hari D revisi/.test(m.text)).length, 0, 'revisi sesudah terkirim tidak dikirim');
   // lewat tengah malam: hari baru. Mengubah hari lama (teks D lebih baru) dan menulis hari baru sebelum jam kirim: tidak ada pesan
   x.sent.length = 0;
   await x.call('/v1/tg/simpan', { ...base, date: '2026-12-27', text: 'hari D diubah lagi', ver: 3, fp: 'a3' });
