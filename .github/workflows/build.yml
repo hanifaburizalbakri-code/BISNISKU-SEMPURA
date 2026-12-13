@@ -1716,11 +1716,13 @@ jobs:
           track: internal
           status: draft
       - name: Upload APK dev (Bisnisku-dev.apk)
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: Bisnisku-dev-apk
           path: app_project/keluaran/Bisnisku-dev.apk
       - name: Upload paket audit (Bisnisku-audit.zip)
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: Bisnisku-audit
