@@ -3492,7 +3492,10 @@ function entRaw(){var r='',e=null;try{r=lsRead('bisnisku-ent')||'';e=JSON.parse(
 function entStale(){var e=entRaw();if(!e)return false;var n=nowSafe();return n-e.t>ENT_MAX||e.t>Date.now()+864e5||(e.e>0&&n>e.e+864e5)}
 function ent(){var e=entRaw();return e&&!entStale()?e:null}
 function entPend(){return lsg('bisnisku-pend')==='1'}
-function plan(){var e=ent();if(e)return e.p;return trialLeft()>0?'trial':'free'}
+/* tester gratis sampai 14 Des 2027 (janji untuk yang bantu tes): statusnya dicek ke server pakai token Google, hasilnya disimpan di HP untuk dipakai saat offline */
+var TESTER_URL='https://bisnisku-billing.bisnisku-support.workers.dev/v1/tester';function testerOn(){try{var c=JSON.parse(lsg('bisnisku-tester')||'null');return !!(c&&c.u&&c.e&&c.e===accEmail()&&Date.parse(c.u)>Date.now())}catch(x){return false}}
+function testerCheck(){if(!gdAvail()||!accEmail())return;var c=null;try{c=JSON.parse(lsg('bisnisku-tester')||'null')}catch(x){}if(c&&c.e===accEmail()&&Date.now()-c.t<3*864e5)return;gdTok().then(function(tok){return fetch(TESTER_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok})}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)return;lss('bisnisku-tester',JSON.stringify({e:accEmail(),u:j.tester?j.until:null,t:Date.now()}));planUI()})}).catch(function(){})}
+function plan(){var e=ent();if(e)return e.p;if(testerOn())return 'max';return trialLeft()>0?'trial':'free'}
 function isPro(){return !PAY_ENFORCE||plan()!=='free'}
 function isMax(){var p=plan();return !PAY_ENFORCE||p==='max'||p==='trial'}
 function planLabel(){var p=plan();return p==='max'?'Max':p==='pro'?'Pro':p==='trial'?'Coba gratis · sisa '+trialLeft()+' hari':'Free'}
@@ -4854,6 +4857,7 @@ function kHist(){var k=todayK(),L=(((db.klog||{})[k])||[]).slice().reverse(),P={
  gsOpen('<h3>Riwayat ketukan hari ini</h3><p class="muted2" style="margin:-4px 0 10px">'+L.length+' ketukan. Salah pencet? Batalkan yang terakhir.</p><div class="khl">'+L.slice(0,120).map(function(e,i){var d=new Date(e.t),x=P[e.id];return '<div class="brw"><div><b>'+(x?esc(x.name):'Produk dihapus')+'</b><small>'+String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0')+'.'+String(d.getSeconds()).padStart(2,'0')+'</small></div><span class="brp '+(e.d>0?'pos':'neg')+'">'+(e.d>0?'+':'')+e.d+'</span></div>'}).join('')+'</div><div class="pr"><button class="lnk" data-gx="1">Tutup</button>'+(L.length?'<button class="zbt" data-a="un">Batalkan terakhir</button>':'')+'</div>',function(ev,t){if(t&&t.dataset.a==='un'){kUndo();kHist()}})}
 
 /* akun di sisi Android harus selalu sama dengan akun yang dipakai aplikasi */
+setTimeout(function(){try{testerCheck()}catch(x){}},2500);
 (function(){try{var a=accEmail(),n=window.BisnisAndroid&&BisnisAndroid.gdAccount?BisnisAndroid.gdAccount():null;if(a&&n!==null&&n!==a)BisnisAndroid.gdSetAccount(a)}catch(e){}})();
 __step('prof');prof();__step('tema');applyTheme();__step('tabel');build();__step('simpan');save();__step('cadangan');bkInfo();__step('fitur');xInit();__step('dasbor');tab(0);if(LOADERR)setTimeout(lerrShow,800);else{try{encLegacy()}catch(e){}}if(MIGERR)toast('Pembaruan format data dibatalkan, data lama tetap dipakai');setTimeout(botHint,1600);onbCheck();planUI();renGate();setTimeout(function(){billRefresh(false)},2500);__step('ok');setTimeout(function(){snapSave();gdAuto()},4000);
 

@@ -102,6 +102,67 @@ export async function integritasOk(req, env, fetchFn) {
   } catch (e) { return false; }
 }
 
+// Tester gratis sampai 14 Des 2027. Daftar email tester ada di secret TESTER_EMAILS (dipisah koma), tidak pernah di repo.
+// App kirim token Google milik akun di HP; server pastikan token itu untuk aplikasi Bisnisku, lalu cocokkan emailnya.
+const TESTER_UNTIL = '2027-12-14T23:59:59+07:00';
+const TESTER_CLIENT_IDS = ['647227162060-ectviu389glb4r7jdc6qg6hkoretcc0o.apps.googleusercontent.com'];
+
+// Gmail mengabaikan titik dan +tambahan di nama akun, jadi dinormalkan sebelum dibandingkan.
+export function normEmail(s) {
+  const e = String(s || '').trim().toLowerCase();
+  const at = e.lastIndexOf('@');
+  if (at < 1) return '';
+  let local = e.slice(0, at), dom = e.slice(at + 1);
+  if (dom === 'googlemail.com') dom = 'gmail.com';
+  if (dom === 'gmail.com') local = local.split('+')[0].replace(/\./g, '');
+  return local + '@' + dom;
+}
+
+function daftarTester(env) {
+  return new Set(String(env.TESTER_EMAILS || '').split(/[,;\s]+/).map(normEmail).filter(Boolean));
+}
+
+// Pemilik aplikasi: Max tanpa batas waktu praktis (sampai 2099). Bisa diganti lewat secret OWNER_EMAILS.
+const OWNER_UNTIL = '2099-12-31T23:59:59+07:00';
+const OWNER_EMAILS = ['bisnisku.support@gmail.com'];
+function daftarOwner(env) {
+  const L = env.OWNER_EMAILS ? String(env.OWNER_EMAILS).split(/[,;\s]+/) : OWNER_EMAILS;
+  return new Set(L.map(normEmail).filter(Boolean));
+}
+
+async function cekTester(req, env, fetchFn) {
+  let body;
+  try { body = await req.json(); } catch (e) { return json({ ok: false, code: 'format_salah' }, 400); }
+  const token = String(body.token || '');
+  if (token.length < 20 || token.length > 2048 || /[^A-Za-z0-9._\-\/]/.test(token)) return json({ ok: false, code: 'token_tidak_valid' }, 400);
+  const ids = env.TESTER_CLIENT_IDS ? String(env.TESTER_CLIENT_IDS).split(',').map(s => s.trim()) : TESTER_CLIENT_IDS;
+
+  // 1. Token harus masih berlaku dan dikeluarkan untuk aplikasi Bisnisku, bukan aplikasi lain.
+  let info;
+  try {
+    const r = await fetchFn('https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=' + encodeURIComponent(token));
+    if (!r.ok) return json({ ok: false, code: 'token_ditolak' }, 401);
+    info = await r.json();
+  } catch (e) { return json({ ok: false, code: 'google_tidak_bisa' }, 502); }
+  if (![info.aud, info.azp, info.issued_to].some(x => ids.includes(x))) return json({ ok: false, code: 'token_ditolak' }, 401);
+
+  // 2. Email akun. tokeninfo hanya memuat email kalau izin email ikut; kalau tidak, minta ke Drive (izin Drive sudah dipakai app).
+  let email = '';
+  if (info.email && String(info.email_verified) === 'true') email = info.email;
+  else {
+    try {
+      const r = await fetchFn('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', { headers: { authorization: 'Bearer ' + token } });
+      if (r.ok) { const j = await r.json(); email = (j.user && j.user.emailAddress) || ''; }
+    } catch (e) { }
+  }
+  if (!normEmail(email)) return json({ ok: false, code: 'email_tidak_ketemu' }, 502);
+
+  // 3. Hanya jawaban untuk akun pemilik token ini yang dikirim balik. Token dan email tidak disimpan.
+  if (daftarOwner(env).has(normEmail(email))) return json({ ok: true, tester: true, owner: true, until: OWNER_UNTIL });
+  if (daftarTester(env).has(normEmail(email))) return json({ ok: true, tester: true, until: TESTER_UNTIL });
+  return json({ ok: true, tester: false });
+}
+
 async function verify(req, env, fetchFn) {
   let body;
   try { body = await req.json(); } catch (e) { return json({ ok: false, code: 'format_salah' }, 400); }
@@ -255,7 +316,7 @@ async function hookRoute(req, env) {
 }
 
 // batas permintaan per alamat IP (Cloudflare Rate Limiting): cegah orang membanjiri server / menghabiskan kuota Google
-const BATAS = { '/v1/verify': 'RL_VERIFY', '/v1/tg/': 'RL_TG', '/v1/sup/': 'RL_SUP' };
+const BATAS = { '/v1/verify': 'RL_VERIFY', '/v1/tester': 'RL_VERIFY', '/v1/tg/': 'RL_TG', '/v1/sup/': 'RL_SUP' };
 // Banyak HP di Indonesia berbagi satu IP operator (CGNAT): batas utama dihitung per IP + id sambungan/akun,
 // ditambah batas kasar per IP (jauh lebih longgar) supaya satu sumber tidak bisa membanjiri dengan id acak.
 async function kebanyakan(req, env, path) {
@@ -285,6 +346,7 @@ export async function handle(req, env, fetchFn = fetch) {
       return await keShard(env, /^[0-9a-f]{32}$/.test(id) ? id[0] : '0', req);
     }
     if (url.pathname === '/v1/verify' && req.method === 'POST') return await verify(req, env, fetchFn);
+    if (url.pathname === '/v1/tester' && req.method === 'POST') return await cekTester(req, env, fetchFn);
     if (url.pathname === '/v1/pubkey' && req.method === 'GET') { const L = pubList(env); return json({ pub: L[0], pubs: L }); }
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, app: 'bisnisku-billing' });
     return json({ ok: false, code: 'tidak_ada' }, 404);
