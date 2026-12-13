@@ -6,7 +6,7 @@ on:
       mode:
         description: 'Mode AAB: tes (semua fitur gratis) atau rilis (kunci paket aktif, untuk uji langganan)'
         required: false
-        default: 'tes'
+        default: 'rilis'
         type: choice
         options: [tes, rilis]
   push:
