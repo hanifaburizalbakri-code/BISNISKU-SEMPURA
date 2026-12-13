@@ -1639,6 +1639,24 @@ jobs:
           # ---- selesai ----
 
           npx capacitor-assets generate --android || true
+          # ---- splash native: warna sama dengan layar buka app (tanpa kedip biru-hitam) ----
+          python3 - <<'PY'
+          import os, re
+          r = 'android/app/src/main/res'
+          os.makedirs(r + '/values', exist_ok=True); os.makedirs(r + '/values-night', exist_ok=True)
+          for d, c in (('values', '#F5F7FB'), ('values-night', '#000000')):
+              open(r + '/' + d + '/bisnisku_splash.xml', 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="bisnisku_splash">' + c + '</color></resources>\n')
+          p = r + '/values/styles.xml'
+          if os.path.exists(p):
+              s = open(p).read()
+              s = s.replace('<item name="android:background">@drawable/splash</item>', '<item name="android:background">@color/bisnisku_splash</item>')
+              if 'windowSplashScreenBackground' not in s:
+                  s = re.sub(r'(<style name="AppTheme.NoActionBarLaunch"[^>]*>)', r'\1\n        <item name="windowSplashScreenBackground">@color/bisnisku_splash</item>', s, count=1)
+              open(p, 'w').write(s)
+              print('splash native diselaraskan')
+          else:
+              print('PERINGATAN: styles.xml tidak ada')
+          PY
           npx cap sync android
           # ---- 3 ikon aplikasi (satu per tema) ----
           mkdir -p android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/mipmap-anydpi-v26
