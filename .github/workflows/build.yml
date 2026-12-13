@@ -1706,11 +1706,15 @@ jobs:
           mkdir -p app_project/keluaran
           (cd audit_tmp && zip -rq ../app_project/keluaran/Bisnisku-audit.zip .)
           unzip -l app_project/keluaran/Bisnisku-audit.zip | tail -5
-      - name: Upload AAB (Bisnisku.aab, Play Store)
-        uses: actions/upload-artifact@v4
+      - name: Kirim AAB ke Play Console (internal, status draft)
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        uses: r0adkll/upload-google-play@v1
         with:
-          name: Bisnisku-aab
-          path: app_project/keluaran/Bisnisku.aab
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SA_JSON }}
+          packageName: com.bisnisku.sempura
+          releaseFiles: app_project/keluaran/Bisnisku.aab
+          track: internal
+          status: draft
       - name: Upload APK dev (Bisnisku-dev.apk)
         uses: actions/upload-artifact@v4
         with:
