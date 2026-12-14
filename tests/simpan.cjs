@@ -55,6 +55,7 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
   p.on('dialog', d => d.accept()); await require('./_dlg.cjs').autoYes(p);
   await p.route('https://www.googleapis.com/**', drive);
   await p.route('https://bisnisku.test/**', serve);
+  await p.route('https://bisnisku-billing.bisnisku-support.workers.dev/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"tester":false}' }));
   await p.addInitScript(fakeNative);
   const reload = async () => { await p.reload(); await p.waitForFunction(() => typeof db === 'object' && !!db, null, { timeout: 30000 }); await p.waitForTimeout(3600) };
   const omset = () => p.evaluate(() => (db.days[todayK()] || {}).omset || 0);

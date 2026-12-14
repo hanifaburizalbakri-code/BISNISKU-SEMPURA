@@ -85,17 +85,21 @@ const vis = (p, s) => p.evaluate(s => { const e = document.querySelector(s); ret
   ok(await p.evaluate(() => db.days[todayK()].modal === 50000 && db.buy.length === 2), 'Catat ke tabel saja: masuk Modal belanja hari ini');
   ok(await p.evaluate(() => { const L = buyLines(todayK()); return L.length === 2 && L[0].n === 'Tepung' && L[0].q === 2 && L[0].u === 'kg' && L[0].t === 30000 }), 'rincian belanja hari ini tersimpan (nama, jumlah, satuan, subtotal)');
 
-  // ===== Kartu target: tiang vertikal + isi angka bebas =====
+  // ===== Target: tidak ada di Dasbor; hanya di Pembukuan kalau fitur dinyalakan =====
   await p.evaluate(() => { const n = new Date(), k2 = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'); db.tgm[k2] = { m: 2000000, d: 0 }; save(); tab(0) }); await p.waitForTimeout(600);
-  ok(await p.evaluate(() => !!document.querySelector('#dtgt .tgp i') && /25% tercapai/.test($('dtgt').innerText) && /dari target Rp2\.000\.000/.test($('dtgt').innerText)), 'depan: tiang vertikal, omset berjalan, dari target, persen');
-  await p.click('#dtgt [data-q="tg"]'); await p.waitForTimeout(600);
-  ok(await p.evaluate(() => !document.querySelector('#dtgt .knob') && !!$('dtv') && !!document.querySelector('#dtgt [data-tby="d"]')), 'belakang: tanpa kenop, ada pilihan Bulanan/Harian & kolom angka');
-  await p.fill('#dtv', '250000000'); await p.click('#dtgt [data-q="tgs"]'); await p.waitForTimeout(700);
-  ok(await p.evaluate(() => { const n = new Date(), k2 = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'); return db.tgm[k2].m === 250000000 }), 'target bebas tanpa batas atas (Rp250 juta tersimpan)');
-  await p.click('#dtgt [data-q="tg"]'); await p.waitForTimeout(500); await p.click('#dtgt [data-tby="d"]'); await p.fill('#dtv', '200000'); await p.click('#dtgt [data-tst="+"]');
-  ok(await p.evaluate(() => /Setara/.test($('tgcv').innerText) && /bulan/.test($('tgcv').innerText) && n($('dtv').value) > 200000), 'harian: konversi otomatis ke per bulan, tombol + menambah');
-  await p.click('#dtgt [data-q="tgs"]'); await p.waitForTimeout(700);
-  ok(await p.evaluate(() => { const n0 = new Date(), k2 = n0.getFullYear() + '-' + String(n0.getMonth() + 1).padStart(2, '0'), t = db.tgm[k2]; return t.by === 'd' && t.d > 200000 && t.m === t.d * new Date(n0.getFullYear(), n0.getMonth() + 1, 0).getDate() }), 'simpan harian: target bulan ikut dihitung');
+  ok(await p.evaluate(() => !document.querySelector('#dtgt')), 'Dasbor: tidak ada kartu target');
+  await p.evaluate(() => { tab(1); renTarD() }); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => { const e = document.getElementById('ptarD'); return e.hidden && e.innerHTML === '' }), 'fitur target mati (bawaan): Pembukuan tidak menampilkan target');
+  await p.evaluate(() => { tab(4); openSub('fit') }); await p.waitForTimeout(500);
+  await p.evaluate(() => document.getElementById('fttg').click()); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => db.feat && db.feat.target === true), 'saklar Fitur tambahan menyalakan target');
+  await p.evaluate(() => { document.querySelectorAll('.subp').forEach(e => { e.hidden = true }); tab(1); renTarD() }); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => !!document.querySelector('#ptarD svg.tgch') && /Target/.test(document.getElementById('ptarD').innerText)), 'Pembukuan: grafik omset dengan garis target tampil');
+  await p.click('[data-tv="B"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => /dari target Rp2\.000\.000/.test(document.getElementById('ptarD').innerText) && !!document.querySelector('#ptarD line[stroke-dasharray]')), 'tampilan bulanan: omset terkumpul dari target, garis putus-putus');
+  await p.click('#tgat'); await p.waitForTimeout(300);
+  await p.fill('#xtd', '200000'); await p.fill('#xtm', '250000000'); await p.click('#tgsD'); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => { const n = new Date(), k2 = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'); return db.tgm[k2].m === 250000000 && db.tgm[k2].d === 200000 }), 'atur target harian dan bulanan (Rp250 juta tersimpan)');
 
   console.log('— Riwayat nota: data lama tetap aman');
   await p.evaluate(() => { const k = todayK(); db.kords = db.kords || {}; db.kords[k] = (db.kords[k] || []).concat([{ no: 99, tot: 12000, m: 'tunai' }, { no: 100, tot: 5000, m: 'qris', L: [{ n: 'Molen', q: 1, p: 5000 }] }]); save(); tab(0); notaHist() });

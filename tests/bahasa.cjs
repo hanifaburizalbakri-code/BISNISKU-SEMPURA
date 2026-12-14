@@ -46,7 +46,7 @@ const SKIP = /^(Es Kopi Susu Aren|Cafe Latte|Matcha Latte|Croissant Butter|Molen
   ['tg-add',"dlg({t:'Tambah penerima',k:'info',m:'Penerima membuka link ini di Telegram lalu menekan Start. Link berlaku 30 menit dan hanya untuk satu orang.',y:'Buka Telegram di HP ini',n:'Kirim link ke orang lain',n2:true});0"],['rl',"db.rl={nama:[Date.now()]};rlOk('nama')"],['kasir-list',"db.kv='l';tab(5)"],['analisis',"tab(5);proHub('all')"],
   ['nota-hist',"var t=todayK();db.nota=[{no:1,at:Date.now(),st:'ok',m:'tunai',tot:15000,L:[{n:db.prod[0].name,q:1,p:15000}]},{no:'G1',at:Date.now()-6e4,st:'gagal',why:'batal',m:'qris',tot:15000,L:[{n:db.prod[0].name,q:1,p:15000}]}];tab(0);notaHist()"],
   ['belanja-cf',"db.bahan=[{id:'bx1',name:'Molen',price:13000,unit:'kg'}];save();tab(3);BC={};BC.bx1=2;bConfirm()"],
-  ['target-front',"db.tgt={m:3000000,d:100000,by:'d'};save();tab(0);renDash()"],['target-back',"tab(0);renDash();document.querySelector('[data-q=tg]').click()"],['target-back-m',"tab(0);renDash();document.querySelector('[data-q=tg]').click();document.querySelector('[data-tby=m]').click()"],
+  ['pembukuan-target',"db.feat={target:true};const n0=new Date(),k0=n0.getFullYear()+'-'+String(n0.getMonth()+1).padStart(2,'0');db.tgm[k0]={d:100000,m:3000000};db.days[k0+'-01']={omset:150000};save();tab(1);renTarD()"],['pembukuan-target-atur',"db.feat={target:true};tab(1);renTarD();document.getElementById('tgat').click()"],['pembukuan-target-bulanan',"db.feat={target:true};tab(1);renTarD();document.querySelector('[data-tv=B]').click()"],['sub-fit',"tab(4);openSub('fit')"],
   ['sub-tg-img',"TG_API='https://bisnisku.test/tgapi/';db.tgr={on:true,t:'21:00',fmt:'img',chats:[{c:'1',n:'Hanif',at:Date.now()}]};save();tab(4);openSub('tg')"],
   ];
   for (const [tag, js] of S) {

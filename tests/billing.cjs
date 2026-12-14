@@ -170,6 +170,7 @@ const fakeNative = () => {
   SRV.tok['T-MAX'] = { mode: 'ok' };
 
   step = 'ganti paket';
+  await p.evaluate(() => { const _bb = billBuy; billBuy = function () { const b = document.getElementById('pwbuy'); if (b) delete b.dataset.ld; return _bb.apply(this, arguments) } }); /* penjaga ketuk ganda (tombol 'Membuka Google Play') tidak ikut diuji di sini */
   await refresh([PRO]);
   await p.evaluate(() => { __play.buys = []; __play.acct = ''; billBuy('max', 'bulanan'); billBuy('pro', 'tahunan') });
   let buys = await p.evaluate(() => __play.buys);

@@ -114,11 +114,11 @@ const day = i => { const d = new Date(Date.now() - i * 864e5); return d.getFullY
   await p.evaluate(() => { const k = Object.keys(localStorage).filter(x => x !== 'laporan-lapak-v2' && !/akun/.test(x)); localStorage.removeItem('bisnisku-gacc'); localStorage.removeItem('__native_akun') }); await go();
   ok(await p.evaluate(() => !!document.getElementById('glog') && localCount() > 0), 'HP masih punya data, belum masuk');
   await p.evaluate(() => { window.__pick = 'andi@gmail.com' }); await p.click('#glbtn'); await p.waitForTimeout(800);
-  ok(await p.evaluate(() => !!document.getElementById('gch')), 'HP dan Drive sama-sama punya data: diminta memilih');
   const id0 = store['andi@gmail.com'].at(-1).id;
-  await p.click('#gch [data-c="hp"]'); await p.waitForTimeout(2600);
-  ok(await p.evaluate(() => accEmail() === 'andi@gmail.com' && !document.getElementById('glog')), 'pilih data HP: masuk');
-  ok(store['andi@gmail.com'].at(-1).id !== id0 && store['andi@gmail.com'].length >= 2, 'data HP disimpan sebagai versi terbaru, versi lama tetap ada');
+  await p.waitForTimeout(3200);
+  ok(await p.evaluate(() => !document.getElementById('gch')), 'HP dan Drive sama-sama punya data: tidak ada pilihan, digabung otomatis');
+  ok(await p.evaluate(() => accEmail() === 'andi@gmail.com' && !document.getElementById('glog')), 'masuk otomatis dengan data gabungan');
+  ok(store['andi@gmail.com'].at(-1).id !== id0 && store['andi@gmail.com'].length >= 2, 'data gabungan disimpan sebagai versi terbaru, versi lama tetap ada');
 
   step = 'ganti akun';
   await p.evaluate(() => { window.__pick = 'budi@gmail.com' });
