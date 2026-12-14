@@ -54,6 +54,14 @@ jobs:
             node -e "const c=require('crypto'),n=BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');let h;do{h=c.randomBytes(32).toString('hex')}while(BigInt('0x'+h)===0n||BigInt('0x'+h)>=n);process.stdout.write(h)" | npx wrangler secret put ENT_SIGNING_KEY >/dev/null
             echo "kunci tanda tangan: dibuat baru sekali (tersimpan hanya di Cloudflare)"
           fi
+      - name: Pasang daftar tester (TESTER_EMAILS, tidak pernah ditampilkan)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          TESTER_EMAILS: ${{ secrets.TESTER_EMAILS }}
+        run: |
+          if [ -z "$TESTER_EMAILS" ]; then echo "::warning::TESTER_EMAILS belum diisi di GitHub Secrets, tester belum dapat Max (pemilik tetap)"; exit 0; fi
+          printf '%s' "$TESTER_EMAILS" | npx wrangler secret put TESTER_EMAILS >/dev/null && echo "daftar tester: terpasang"
       - name: Pasang bot Telegram (token dari GitHub Secrets) & sambungkan webhook
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
