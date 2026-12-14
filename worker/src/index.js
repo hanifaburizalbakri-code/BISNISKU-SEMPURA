@@ -105,7 +105,8 @@ export async function integritasOk(req, env, fetchFn) {
 // Tester gratis sampai 14 Des 2027. Daftar email tester ada di secret TESTER_EMAILS (dipisah koma), tidak pernah di repo.
 // App kirim token Google milik akun di HP; server pastikan token itu untuk aplikasi Bisnisku, lalu cocokkan emailnya.
 const TESTER_UNTIL = '2027-12-14T23:59:59+07:00';
-const TESTER_CLIENT_IDS = ['647227162060-ectviu389glb4r7jdc6qg6hkoretcc0o.apps.googleusercontent.com'];
+// Token Android dibuat untuk client ID Android (paket + sidik jari), bukan client ID web. Semua client ID proyek Google Cloud Bisnisku berawalan nomor proyek yang sama.
+const TESTER_PROJECT = '647227162060-';
 
 // Gmail mengabaikan titik dan +tambahan di nama akun, jadi dinormalkan sebelum dibandingkan.
 export function normEmail(s) {
@@ -135,7 +136,6 @@ async function cekTester(req, env, fetchFn) {
   try { body = await req.json(); } catch (e) { return json({ ok: false, code: 'format_salah' }, 400); }
   const token = String(body.token || '');
   if (token.length < 20 || token.length > 2048 || /[^A-Za-z0-9._\-\/]/.test(token)) return json({ ok: false, code: 'token_tidak_valid' }, 400);
-  const ids = env.TESTER_CLIENT_IDS ? String(env.TESTER_CLIENT_IDS).split(',').map(s => s.trim()) : TESTER_CLIENT_IDS;
 
   // 1. Token harus masih berlaku dan dikeluarkan untuk aplikasi Bisnisku, bukan aplikasi lain.
   let info;
@@ -144,7 +144,8 @@ async function cekTester(req, env, fetchFn) {
     if (!r.ok) return json({ ok: false, code: 'token_ditolak' }, 401);
     info = await r.json();
   } catch (e) { return json({ ok: false, code: 'google_tidak_bisa' }, 502); }
-  if (![info.aud, info.azp, info.issued_to].some(x => ids.includes(x))) return json({ ok: false, code: 'token_ditolak' }, 401);
+  const dariAppKita = [info.aud, info.azp, info.issued_to].some(x => typeof x === 'string' && x.startsWith(TESTER_PROJECT) && x.endsWith('.apps.googleusercontent.com'));
+  if (!dariAppKita || !String(info.scope || '').split(' ').includes('https://www.googleapis.com/auth/drive.appdata')) return json({ ok: false, code: 'token_ditolak' }, 401);
 
   // 2. Email akun. tokeninfo hanya memuat email kalau izin email ikut; kalau tidak, minta ke Drive (izin Drive sudah dipakai app).
   let email = '';
