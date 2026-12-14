@@ -1988,6 +1988,13 @@ html[data-theme="dark"] #toast{background:#2b2d33!important;border-color:rgba(25
 .rmd{margin:6px 0 8px}.rmd button{flex:1}
 </style>
 <style id="fit">
+.dhero .big,.dtrio b,.kpi b{max-width:100%;white-space:nowrap;overflow:hidden}.dtrio b{display:block}.dhero,.dtrio div,.kpi>div{min-width:0}
+.gtm{margin:0 12px 10px;border-radius:18px;box-shadow:var(--sh)}
+/* ringan: tanpa animasi yang menggambar ulang layar terus-menerus */
+body::before{animation:none!important}
+.ttl,.btn2,.zbt,.logo,.nav .mic,.sm{animation:none!important;background-position:0% 50%}
+#coach .coh{box-shadow:0 0 0 130vmax rgba(6,10,22,.66),0 0 0 3px rgba(255,255,255,.95);transition:left .42s cubic-bezier(.2,.8,.2,1),top .42s cubic-bezier(.2,.8,.2,1),width .42s cubic-bezier(.2,.8,.2,1),height .42s cubic-bezier(.2,.8,.2,1),border-radius .42s}
+.drx strong{flex:0 1 auto;min-width:0;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dsum{gap:8px}.dsum>span{min-width:0;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body{overflow-x:hidden}
 .ksr{min-width:0}.ksq{min-width:0}.ksq input{width:100%;min-width:0}
 .wrap{overscroll-behavior-x:contain}
@@ -2173,7 +2180,7 @@ function shrinkPhotos(){var before=JSON.stringify(db).length,P=[];(db.prod||[]).
  return Promise.all(P).then(function(){var saved=before-JSON.stringify(db).length;var ok=save();toast(ok?'Foto dikecilkan, hemat '+storeFmt(Math.max(0,saved)):'Masih belum muat. Hapus beberapa foto produk.');try{if(!$('p3').hidden)seg(SEG)}catch(e){}return ok})}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-stb]');if(!b)return;if(b.dataset.stb==='shrink')shrinkPhotos();else{if(save())toast('Tersimpan')}});
 function $(i){return document.getElementById(i)}
-function n(v){return parseInt(String(v).replace(/,\d+$/,"").replace(/\D/g,""),10)||0}
+function n(v){var d=String(v).replace(/,\d+$/,"").replace(/\D/g,"");if(d.length>15)d=d.slice(0,15);return parseInt(d,10)||0}
 var CURL={IDR:['Rp',0,'Rupiah Indonesia'],USD:['$',2,'Dolar Amerika'],MYR:['RM',2,'Ringgit Malaysia'],SGD:['S$',2,'Dolar Singapura'],BND:['B$',2,'Dolar Brunei'],EUR:['€',2,'Euro'],GBP:['£',2,'Pound Inggris'],JPY:['¥',0,'Yen Jepang'],CNY:['CN¥',2,'Yuan Tiongkok'],KRW:['₩',0,'Won Korea'],SAR:['SR ',2,'Riyal Saudi'],AED:['AED ',2,'Dirham Uni Emirat Arab'],AUD:['A$',2,'Dolar Australia'],THB:['฿',2,'Baht Thailand'],PHP:['₱',2,'Peso Filipina'],INR:['₹',2,'Rupee India'],HKD:['HK$',2,'Dolar Hong Kong'],TWD:['NT$',0,'Dolar Taiwan'],CHF:['CHF ',2,'Franc Swiss'],VND:['₫',0,'Dong Vietnam']};
 var CUR=(function(){try{return JSON.parse(localStorage.getItem('bisnisku-cur'))||{}}catch(e){return {}}})();if(!CURL[CUR.b])CUR.b='IDR';if(!CURL[CUR.v])CUR.v=CUR.b;
 function curSave(){try{localStorage.setItem('bisnisku-cur',JSON.stringify(CUR))}catch(e){}}
@@ -2185,9 +2192,10 @@ function csym(){return CURL[CUR.b][0]}
 function grp(x){return Math.abs(x).toLocaleString(numLoc())}
 function rpf(x){var r=curRate();return (x<0?"-":"")+(r&&r!==1?cfmt(x*r,CUR.v):cfmt(x,CUR.b,0))}
 function rpb(x){return (x<0?"-":"")+csym()+grp(Math.round(x))}
-function shortC(x,long){var r=curRate()||1,k=curK(),v=x*r,a=Math.abs(v),s=x<0?'-':'',y=CURL[k][0];if(k==='IDR'&&numLoc()==='id-ID'){if(a>=1e9)return s+y+(a/1e9).toFixed(1).replace('.',',')+' M';if(a>=1e6)return s+y+(a/1e6).toFixed(1).replace('.',',')+(long?' juta':' jt');if(a>=1e3&&!long)return s+y+Math.round(a/1e3)+' rb';return rpf(x)}
- if(a>=1e9)return s+y+(a/1e9).toFixed(1)+'B';if(a>=1e6)return s+y+(a/1e6).toFixed(1)+'M';if(a>=1e4&&!long)return s+y+(a/1e3).toFixed(a>=1e5?0:1)+'K';return rpf(x)}
+function shortC(x,long){var r=curRate()||1,k=curK(),v=x*r,a=Math.abs(v),s=x<0?'-':'',y=CURL[k][0];if(k==='IDR'&&numLoc()==='id-ID'){if(a>=1e12)return s+y+(a>=1e14?Math.round(a/1e12).toLocaleString('id-ID'):(a/1e12).toFixed(1).replace('.',','))+' T';if(a>=1e9)return s+y+(a/1e9).toFixed(1).replace('.',',')+' M';if(a>=1e6)return s+y+(a/1e6).toFixed(1).replace('.',',')+(long?' juta':' jt');if(a>=1e3&&!long)return s+y+Math.round(a/1e3)+' rb';return rpf(x)}
+ if(a>=1e12)return s+y+(a>=1e14?Math.round(a/1e12).toLocaleString('en-US'):(a/1e12).toFixed(1))+'T';if(a>=1e9)return s+y+(a/1e9).toFixed(1)+'B';if(a>=1e6)return s+y+(a/1e6).toFixed(1)+'M';if(a>=1e4&&!long)return s+y+(a/1e3).toFixed(a>=1e5?0:1)+'K';return rpf(x)}
 function rps(x){return (x>0?"+":"")+rpf(x)}
+function fitNum(root){try{[].forEach.call((root||document).querySelectorAll('.dhero .big,.dtrio b,.kpi b'),function(e){if(!e.clientWidth)return;e.style.fontSize='';var fs=parseFloat(getComputedStyle(e).fontSize),g=0,m=e;if(e.dataset&&e.dataset.v){m=e.cloneNode(false);m.removeAttribute('id');m.innerHTML=bigRp(+e.dataset.v);m.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;overflow:visible;width:auto;max-width:none;left:0;top:0';e.parentNode.appendChild(m)}while((m===e?e.scrollWidth>e.clientWidth+1:m.scrollWidth>e.clientWidth+1)&&fs>9&&g++<40){fs-=1;m.style.fontSize=fs+'px';if(m!==e)e.style.fontSize=fs+'px'}if(m!==e)e.parentNode.removeChild(m)})}catch(x){}}
 function cls(x){return x<0?"neg":x>0?"pos":""}
 function live(i){i.value=csym()+grp(n(i.value))}
 function jt(v){var r=curRate()||1,k=curK();if(k==="IDR"&&numLoc()==="id-ID")return (v>0?"+":v<0?"-":"")+"Rp"+(Math.abs(v)/1e6).toFixed(1).replace(".",",")+" jt";return (v>0?"+":"")+shortC(v)}
@@ -2262,7 +2270,7 @@ function calcAll(){
  C.forEach(function(c,i){f[i+1].textContent=rpf(T[c.id]||0)});
  f[n0+1].textContent=rpf(tt);if(LH){f[n0+2].textContent='••••';f[n0+2].className='m'}else{f[n0+2].textContent=rps(tm);f[n0+2].className='m '+cls(tm)}
  var se=[{n:'Omset',c:AMB,v:a},{n:'Total pengeluaran',c:NEG,v:b}];if(!LH)se.push({n:'Margin',c:POS,v:c2});
- legend('lg1',se);$('k1').innerHTML=kpi([['Omset',to,0],['Pengeluaran',tt,0],['Margin',tm,1,LH]]);
+ legend('lg1',se);$('k1').innerHTML=kpi([['Omset',to,0],['Pengeluaran',tt,0],['Margin',tm,1,LH]]);fitNum($('k1'));
  $('c1').innerHTML=chart('line',lab,se,Math.max(340,lab.length*26),ttl)}
 var SVT=0;function saveSoon(){clearTimeout(SVT);SVT=setTimeout(function(){SVT=0;save()},400)}
 function saveFlush(){if(SVT){clearTimeout(SVT);SVT=0;save()}}
@@ -2312,7 +2320,7 @@ function upd(){
  var f=$('ds').querySelector('tfoot tr').children,inc=0;
  C.forEach(function(cc,i){f[i+1].textContent=rpf(T[cc.id]);if(cc.type==='in')inc+=T[cc.id]});
  if(LH){f[n0+1].textContent='••••';f[n0+1].className='m'}else{f[n0+1].textContent=rps(TN);f[n0+1].className='m '+cls(TN)}
- $('k2').innerHTML=kpi([['Total omset',inc,0],['Total net profit',TN,1,LH]]);
+ $('k2').innerHTML=kpi([['Total omset',inc,0],['Total net profit',TN,1,LH]]);fitNum($('k2'));
 }
 $('ds').addEventListener('input',function(ev){var i=ev.target;if(!i.dataset.c||i.readOnly)return;live(i);
  var p=i.closest('tr').dataset.p;db.mv[p]=db.mv[p]||{};db.mv[p][i.dataset.c]=n(i.value);saveSoon();upd()});
@@ -2672,7 +2680,7 @@ function todayK(){return dk(new Date())}
 function incOf(e){var t=0;if(!e)return 0;dcols().forEach(function(c){if(c.type==='in')t+=e[c.id]||0});return t}
 function pbar(p,cls){p=Math.max(0,Math.min(100,p||0));return '<div class="zpb"><i class="'+(cls||'')+'" style="width:'+p.toFixed(0)+'%"></i></div>'}
 function fld(id,label,ph,money){return '<label class="zfl" for="'+id+'">'+label+'</label><input class="zfi" id="'+id+'" '+(money?'inputmode="numeric" ':'')+'placeholder="'+(ph==='Rp0'?csym()+'0':ph)+'" autocomplete="off">'}
-function lv(i){var v=n(i.value);i.value=v?csym()+grp(v):''}
+function lv(i){var raw=String(i.value).replace(/,\d+$/,'').replace(/\D/g,'');if(raw.length>15&&!lv.t){lv.t=1;setTimeout(function(){lv.t=0},1500);toast('Angka terlalu besar (maksimal 15 digit)')}var v=n(i.value);i.value=v?csym()+grp(v):''}
 function money(ids){ids.forEach(function(id){var e=$(id);if(e)e.oninput=function(){lv(this)}})}
 function setv(id,v,isMoney){var e=$(id);if(e)e.value=v?(isMoney?csym()+grp(v):v):''}
 var ANIMF=false;
@@ -2914,7 +2922,7 @@ function renDash(){ensureX();var el=$('dash');if(!el)return;var n=new Date(),nm=
  var LY=dLay();h+=LY.o.filter(function(id){return LY.h.indexOf(id)<0}).map(function(id){return W[id]||''}).join('');
  if(pFree())h+='<div class="dsec dr dfree"><b>Paket Free</b><p>Catat harian & bulanan gratis selamanya. Buka grafik, target, Kasir, dan Stok dengan Pro.</p><button class="zbt" data-pwo="1">Lihat paket Pro</button></div>';
  h+='<button class="dedit dr" data-q="dlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"/><path d="M17 15l3 3-3 3"/></svg>Atur tampilan dasbor</button><div style="height:8px"></div>';
- el.innerHTML=h;rv(el.querySelectorAll('.dr,.dqa button'));dAnim(el);pieAnim(el);bigRun();money(['dtd','dtm']);try{renGate()}catch(e){}}
+ el.innerHTML=h;rv(el.querySelectorAll('.dr,.dqa button'));dAnim(el);pieAnim(el);bigRun();money(['dtd','dtm']);try{renGate()}catch(e){}fitNum(el);setTimeout(function(){fitNum($('dash'))},350);setTimeout(function(){fitNum($('dash'))},1700)}
 function dPer(){[].forEach.call($('dash').querySelectorAll('.dper button'),function(b){b.setAttribute('aria-pressed',String(b.dataset.p===DPER))});dSet('dhero',dHero());bigRun();dSet('dxp',dXp());var pe=$('dpie');if(pe){pe.innerHTML=dPie();pieAnim(pe)}if(DXP)$('dxp').classList.add('in')}
 $('dash').onclick=function(ev){var b=ev.target.closest('button');if(!b)return;
  if(b.dataset.p){DPER=b.dataset.p;dPer();return}
@@ -3514,6 +3522,7 @@ function pwRender(msg){var p=plan(),h='<div class="pwh"><div class="pwi">B</div>
  var TD=pwTrial(PW_SEL),AE=ent(),same=!!(AE&&AE.p===PW_SEL&&(AE.b||'bulanan')===(PW_CYC==='y'?'tahunan':'bulanan'));
  if(same){var tg=AE.e?new Date(AE.e):null,tgs=tg?tg.getDate()+' '+BL[tg.getMonth()]+' '+tg.getFullYear():'';
   h+='</div><button class="pwb" id="pwbuy" disabled aria-disabled="true">✓ Kamu sudah berlangganan '+PLANS[PW_SEL].nm+' '+(PW_CYC==='y'?'tahunan':'bulanan')+'<small>'+(AE.auto!==false?(tgs?'Aktif sampai '+tgs+', lalu otomatis diperpanjang '+pwPrice(PW_SEL)+'/'+(PW_CYC==='y'?'tahun':'bulan')+'. Tidak perlu beli lagi.':'Diperpanjang otomatis. Tidak perlu beli lagi.'):'Aktif sampai '+tgs+' · perpanjangan otomatis mati. Nyalakan lagi lewat Play Store.')+'</small></button><div class="pwf"><button id="pwmg">Kelola di Play Store</button><button id="pwx">Tutup</button></div>'}
+ else if(!AE&&testerOn()){var tc={};try{tc=JSON.parse(lsg('bisnisku-tester')||'{}')}catch(x){}var tu=tc.u?new Date(tc.u):null,tus=tu?(tu.getFullYear()>=2090?'tanpa batas waktu':'sampai '+tu.getDate()+' '+BL[tu.getMonth()]+' '+tu.getFullYear()):'';h+='</div><button class="pwb" id="pwbuy" disabled aria-disabled="true">✓ Paket Max sudah aktif gratis<small>'+(tus?'Berlaku '+tus+'. ':'')+'Max sudah mencakup semua fitur Pro, jadi tidak perlu berlangganan lagi.</small></button><div class="pwf"><button id="pwx">Tutup</button></div>'}
  else h+='</div><button class="pwb" id="pwbuy">'+(TD?'Coba gratis '+TD+' hari<small>lalu '+pwPrice(PW_SEL)+'/'+(PW_CYC==='y'?'tahun':'bulan')+' · Paket '+PLANS[PW_SEL].nm+'</small>':(AE&&AE.p===PW_SEL?'Ganti ke '+PLANS[PW_SEL].nm+' '+(PW_CYC==='y'?'tahunan':'bulanan')+' · '+pwPrice(PW_SEL):'Langganan '+PLANS[PW_SEL].nm+' · '+pwPrice(PW_SEL)))+'</button><div class="pwf"><button id="pwres">Pulihkan pembelian</button><button id="pwx">Nanti</button></div>';
  h+='<p class="pwn">'+(TD?'Tidak ditagih selama '+TD+' hari. Kalau tidak mau lanjut, batalkan sebelum masa coba habis di Play Store → Langganan. Masa coba hanya sekali untuk tiap akun Google.<br>':'')+'Pembayaran dan perpanjangan otomatis diurus Google Play (bisa GoPay, DANA, OVO, pulsa, atau kartu). Batalkan kapan saja di Play Store → Langganan.'+(PAY_ENFORCE?'':'<br><b>Mode pengembang:</b> kunci paket belum aktif sampai aplikasi rilis di Play Store.')+'</p>';
  $('pwv').innerHTML=h}
@@ -3531,7 +3540,7 @@ $('pw').addEventListener('click',function(ev){var t=ev.target;if(t.dataset&&t.da
 /* jembatan Google Play Billing (native) */
 function billOK(){return !!(window.BisnisAndroid&&BisnisAndroid.billBuy)}
 function btnLd(b,txt,ms){if(!b||b.dataset.ld)return false;b.dataset.ld='1';var h=b.innerHTML;b.classList.add('ldb');b.innerHTML='<span class="typ"><i></i><i></i><i></i></span>'+txt;setTimeout(function(){if(!b.dataset.ld)return;delete b.dataset.ld;b.classList.remove('ldb');b.innerHTML=h},ms||5000);return true}
-function billBuy(k,base){if(!billOK()){toast('Pembayaran aktif setelah Bisnisku tersedia di Play Store');return}
+function billBuy(k,base){if(!ent()&&testerOn()){toast('Paket Max kamu sudah aktif gratis, tidak perlu berlangganan');return}if(!billOK()){toast('Pembayaran aktif setelah Bisnisku tersedia di Play Store');return}
  var ac=acctId();if(!ac){ask('Masuk Google dulu ya','Langganan disimpan di akun Google kamu, jadi tetap aktif kalau ganti HP. Catatan di HP ini tidak hilang.','Masuk Google','info',function(){try{pwClose()}catch(x){}try{gaccOpen()}catch(x){}});return}var pb=$('pwbuy');if(pb&&pb.dataset.ld)return;btnLd(pb,'Membuka Google Play…',5000);try{BisnisAndroid.billAcct&&BisnisAndroid.billAcct(ac)}catch(x){}
  var e=entRaw(),tok='',mode='';if(e&&e.tok&&!entStale()){tok=e.tok;mode=(k==='max'&&e.p==='pro')?'up':(k==='pro'&&e.p==='max')?'down':'same'}
  var go=function(){try{if(BisnisAndroid.billBuy2)BisnisAndroid.billBuy2('bisnisku_'+k,base,tok,mode);else BisnisAndroid.billBuy('bisnisku_'+k,base)}catch(x){toast('Halaman pembayaran Google Play belum bisa dibuka. Periksa internet, lalu coba lagi.')}};
@@ -3627,7 +3636,7 @@ function calKem(){var t=n($('calk').value),p=n($('calp').value),k=p-t,el=$('calk
  if(!t||!p){el.innerHTML='<small>Kembalian</small><b>—</b>';return}
  el.innerHTML=k>=0?'<small>Kembalian</small><b>'+rpb(k)+'</b>':'<small>Uang kurang</small><b class="neg">'+rpb(-k)+'</b>'}
 (function(){var c=$('calc');if(!c)return;
- c.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.ck){calKey(b.dataset.ck);return}if(b.dataset.m){calMode(b.dataset.m);return}if(b.dataset.cp){var v=n($('calp').value)+(+b.dataset.cp);$('calp').value=grp(v);calKem();return}if(b.id==='calx'||b.dataset.calx){c.hidden=true;return}if(b.id==='calu'){var v2=calEval(CAL.e);if(!isNaN(v2)&&v2>0){$('calk').value=grp(Math.round(v2));calMode('k')}return}});
+ c.addEventListener('click',function(e){var b=e.target.closest('button,.sbg');if(!b)return;if(b.dataset.ck){calKey(b.dataset.ck);return}if(b.dataset.m){calMode(b.dataset.m);return}if(b.dataset.cp){var v=n($('calp').value)+(+b.dataset.cp);$('calp').value=grp(v);calKem();return}if(b.id==='calx'||b.dataset.calx){c.hidden=true;return}if(b.id==='calu'){var v2=calEval(CAL.e);if(!isNaN(v2)&&v2>0){$('calk').value=grp(Math.round(v2));calMode('k')}return}});
  $('calk').oninput=calKem;$('calp').oninput=calKem})();
 
 /* ===== Tim support ===== */
@@ -5155,7 +5164,7 @@ window.__imp={gridSource:gridSource,tableRecs:tableRecs,findDate:findDate,cellAm
 </script>
 <script>
 (function(){var D=null;
-document.addEventListener('touchstart',function(e){var g=e.target.closest&&e.target.closest('.gr');if(!g)return;var sp=g.closest('.sp');if(!sp)return;D={sp:sp,y0:e.touches[0].clientY,t0:Date.now(),dy:0};sp.style.transition='none'},{passive:true});
+document.addEventListener('touchstart',function(e){var t=e.target,sp=t.closest&&t.closest('.sp');if(!sp||!sp.querySelector(':scope>.gr'))return;if(!t.closest('.gr')){if(t.closest('button,input,select,textarea,a,label'))return;var y=e.touches[0].clientY-sp.getBoundingClientRect().top;if(y>64)return}D={sp:sp,y0:e.touches[0].clientY,t0:Date.now(),dy:0};sp.style.transition='none'},{passive:true});
 document.addEventListener('touchmove',function(e){if(!D)return;var dy=e.touches[0].clientY-D.y0;D.dy=dy>0?dy:dy/4;D.sp.style.transform='translateY('+D.dy+'px)';if(e.cancelable)e.preventDefault()},{passive:false});
 function fin(){if(!D)return;var d=D;D=null;var dt=Math.max(1,Date.now()-d.t0),v=d.dy/dt,tap=Math.abs(d.dy)<6&&dt<350,sp=d.sp;
  function back(){sp.style.transition='transform .2s ease';sp.style.transform='';setTimeout(function(){sp.style.transition=''},230)}
