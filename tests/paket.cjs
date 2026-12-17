@@ -181,7 +181,8 @@ function tgFake(route) {
   ok(sc && sc.b.test === 1 && /Omzet: \+Rp900\.000/.test(sc.b.text) && TG.last === '', 'kirim tes: terkirim tanpa menandai laporan hari ini');
 
   // lewat jam kirim & belum terkirim -> aplikasi mengirim sendiri saat dibuka
-  await p.evaluate(() => { db.tgr.t = '00:00'; TGS.lt = 0; TGS.sending = 0; lss('bisnisku-tgsend', null); tgCatch() }); await p.waitForTimeout(500);
+  // jam kirim = 1 jam yang lalu (atau 00:00 kalau baru lewat tengah malam): selalu "sudah lewat" tapi masih di dalam jendela kirim, di jam berapa pun tes dijalankan
+  await p.evaluate(() => { const n = new Date(), h = n.getHours() >= 1 ? n.getHours() - 1 : 0, m = n.getHours() >= 1 ? n.getMinutes() : 0; db.tgr.t = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); TGS.lt = 0; TGS.sending = 0; lss('bisnisku-tgsend', null); tgCatch() }); await p.waitForTimeout(500);
   ok(TG.last === await p.evaluate(() => todayK()), 'lewat jam kirim: laporan hari ini terkirim otomatis');
   await p.evaluate(() => { TGS.lt = 0; TGS.sending = 0; lss('bisnisku-tgsend', null); tgCatch() }); await p.waitForTimeout(300);
   ok(TG.calls.filter(c => c.ep === 'send' && !c.b.test).length === 1 && TG.last === await p.evaluate(() => todayK()), 'angka laporan sama: aplikasi tidak mengirim ulang (tidak dobel)');
