@@ -393,7 +393,21 @@ export async function handle(req, env, fetchFn = fetch) {
       if (url.pathname === '/v1/tg/hook') { if (!env.TG) return json({ ok: false, code: 'bot_belum_siap' }, 503); return await hookRoute(req, env); }
       if (url.pathname.startsWith('/v1/sup/')) { if (!env.SUP) return json({ ok: false, code: 'bot_belum_siap' }, 503); return await supStub(env).fetch(req); }
       if (!env.TG) return json({ ok: false, code: 'bot_belum_siap' }, 503);
-      let id = ''; try { id = String((await req.clone().json()).id || ''); } catch (e) { }
+      // Pemilik / tester gratis dikenali lewat token Google (tok). Server mengisi `tu`; kiriman `tu` dari klien selalu dibuang.
+      let id = '';
+      try {
+        const b = await req.clone().json();
+        if (b && typeof b === 'object' && !Array.isArray(b)) {
+          const tok = b.tok; delete b.tok; delete b.tu;
+          if (typeof tok === 'string' && tok) {
+            const g = await emailDariToken({ token: tok }, fetchFn);
+            if (!g.res) { const em = normEmail(g.email); if (daftarOwner(env).has(em)) b.tu = Date.parse(OWNER_UNTIL); else if (daftarTester(env).has(em)) b.tu = Date.parse(TESTER_UNTIL); }
+          }
+          id = String(b.id || '');
+          const h = new Headers(req.headers); h.delete('content-length');
+          req = new Request(req.url, { method: 'POST', headers: h, body: JSON.stringify(b) });
+        }
+      } catch (e) { }
       return await keShard(env, /^[0-9a-f]{32}$/.test(id) ? id[0] : '0', req);
     }
     if (url.pathname === '/v1/verify' && req.method === 'POST') return await verify(req, env, fetchFn);

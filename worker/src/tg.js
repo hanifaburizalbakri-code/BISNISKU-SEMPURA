@@ -116,6 +116,9 @@ export class Tg {
   bolehMax(b, pub, row) {
     const now = this.now();
     if (this.env.TG_OPEN === '1') return true;
+    // pemilik / tester gratis: `tu` (batas waktu) hanya diisi oleh worker setelah token Google diperiksa, tidak pernah dari klien
+    const tu = +b.tu;
+    if (tu > now && tu < now + 4 * 366 * DAY) { if (row) this.q('UPDATE link SET ok_until=? WHERE id=?', tu, row.id); return true; }
     const acct = String(b.acct || '');
     if (b.ent && b.sig && pub) {
       try {

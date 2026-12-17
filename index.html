@@ -3839,8 +3839,13 @@ function tgR(){ensureX();if(!db.tgr||typeof db.tgr!=='object')db.tgr={on:false,t
 function tgAuth(){var r=tgR(),e=null;try{e=entRaw()}catch(x){}return {id:r.id,k:r.k,acct:acctId(),name:(db.prof&&db.prof.name)||'Bisnisku',ent:(e&&e.ent)||'',sig:(e&&e.sig)||''}}
 // Play Integrity (cadangan): token hanya dikirim kalau sisi Android menyediakannya; server mengeceknya hanya bila INTEGRITY_CHECK=1
 function itgHd(on){var h={'content-type':'application/json'};if(!on)return h;try{var t=window.BisnisAndroid&&BisnisAndroid.itgToken&&BisnisAndroid.itgToken();if(t&&typeof t==='string'&&t.length<8000)h['x-itg']=t}catch(e){}return h}
+/* pemilik / tester gratis: server Telegram mengenali lewat token Google (dicache, dipakai bersama supaya tidak bentrok) */
+var TGTK=null,TGTKP=null;
+function tgTok(p){if(!/^(link|simpan|send|note)$/.test(p)||!testerOn())return Promise.resolve('');if(TGTK&&Date.now()-TGTK.t<40*6e4)return Promise.resolve(TGTK.k);
+ if(!TGTKP)TGTKP=gdTok().then(function(k){TGTK={k:k,t:Date.now()};TGTKP=null;return k},function(){TGTKP=null;return ''});
+ return Promise.race([TGTKP,new Promise(function(r){setTimeout(function(){r('')},8000)})])}
 function tgCall(p,b){var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},15000);
- return fetch(TG_API+p,{method:'POST',headers:itgHd(p==='link'),body:JSON.stringify(Object.assign(tgAuth(),b||{})),signal:ctl?ctl.signal:undefined}).then(function(r){return r.json()}).then(function(j){clearTimeout(to);return j||{}},function(){clearTimeout(to);return {ok:false,code:'offline'}})}
+ return tgTok(p).then(function(tk){var body=Object.assign(tgAuth(),b||{});if(tk)body.tok=tk;return fetch(TG_API+p,{method:'POST',headers:itgHd(p==='link'),body:JSON.stringify(body),signal:ctl?ctl.signal:undefined})}).then(function(r){return r.json()}).then(function(j){clearTimeout(to);return j||{}},function(){clearTimeout(to);return {ok:false,code:'offline'}})}
 function tgErr(c){return c==='offline'?'Tidak ada internet. Coba lagi setelah tersambung.':c==='bot_belum_siap'?'Bot Telegram Bisnisku sedang disiapkan. Coba lagi nanti.':c==='perlu_max'?'Laporan Telegram ada di paket Max.':c==='penuh'?'Penerima sudah 3 orang. Hapus salah satu dulu.':c==='belum_ada_penerima'?'Tambah penerima dulu.':c==='kunci_salah'?'Sambungan Telegram usaha ini dipakai di HP lain. Hubungi tim support.':c==='batas_usaha'?'Satu akun maksimal 10 usaha yang tersambung Telegram.':'Belum berhasil ('+(c||'error')+'). Coba lagi.'}
 function tgC(){var r=db.tgr;return r&&typeof r==='object'?r:{on:false,t:'21:00'}}
 function tgOn(){return !!tgC().on&&isMax()}

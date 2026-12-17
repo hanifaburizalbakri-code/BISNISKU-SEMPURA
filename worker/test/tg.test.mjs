@@ -413,3 +413,36 @@ test('pergantian hari: sebelum jam kirim tidak ada pesan, mengubah hari lama tid
   assert.equal(x.sent.filter(m => m.text && /hari E catatan jam 1/.test(m.text)).length, 1, 'jam kirim hari baru: laporan hari baru terkirim');
   assert.equal(x.sent.some(m => m.text && /hari D diubah lagi/.test(m.text)), false, 'hari lama tidak pernah dikirim ulang');
 });
+
+test('pemilik/tester gratis (tu dari server): lolos izin Max walau masa coba habis, dan ok_until ikut diperpanjang', async () => {
+  const x = mk({ TG_OPEN: '0' });
+  const l = await x.call('/v1/tg/link', base); await x.start(71, l.code);
+  x.clock.t += 8 * 864e5;
+  assert.equal((await x.call('/v1/tg/send', { ...base, date: '2027-01-04', text: 'a' })).code, 'perlu_max');
+  const tu = x.clock.t + 300 * 864e5;
+  assert.equal((await x.call('/v1/tg/send', { ...base, tu, date: '2027-01-04', text: 'a' })).sent, 1);
+  assert.equal(x.db.prepare('SELECT ok_until FROM link WHERE id=?').get(ID).ok_until, tu);
+  // tu yang sudah lewat atau terlalu jauh ke depan ditolak
+  assert.equal((await x.call('/v1/tg/send', { ...base, tu: x.clock.t - 1, date: '2027-01-05', text: 'a' })).code, 'perlu_max');
+  assert.equal((await x.call('/v1/tg/send', { ...base, tu: x.clock.t + 9000 * 864e5, date: '2027-01-05', text: 'a' })).code, 'perlu_max');
+});
+
+test('worker: tu dari klien dibuang; hanya token Google milik pemilik/tester yang mengisi tu', async () => {
+  const APPID = '647227162060-ectviu389glb4r7jdc6qg6hkoretcc0o.apps.googleusercontent.com';
+  let masuk = null;
+  const env = { TESTER_EMAILS: 'tester1@gmail.com', OWNER_EMAILS: 'pemilik@gmail.com', TG: { idFromName: n => n, get: () => ({ fetch: async r => { masuk = await r.json(); return new Response(JSON.stringify({ ok: true }), { headers: { 'content-type': 'application/json' } }); } }) } };
+  const google = email => async url => {
+    if (url.startsWith('https://www.googleapis.com/oauth2/v3/tokeninfo')) return new Response(JSON.stringify({ scope: 'https://www.googleapis.com/auth/drive.appdata', aud: APPID, azp: APPID, email, email_verified: 'true' }), { status: 200 });
+    throw new Error('url tak terduga');
+  };
+  const kirim = (b, f) => handle(new Request('https://w.test/v1/tg/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: ID, k: K, ...b }) }), env, f);
+  // tanpa token, tu palsu dari klien dibuang
+  await kirim({ tu: 9e15 }, google('orang@gmail.com')); assert.equal(masuk.tu, undefined); assert.equal(masuk.tok, undefined);
+  // token orang asing: tidak ada tu
+  await kirim({ tok: 'ya29.token_orang_asing_12345', tu: 9e15 }, google('orang@gmail.com')); assert.equal(masuk.tu, undefined); assert.equal(masuk.tok, undefined);
+  // token tester: tu = batas tester
+  await kirim({ tok: 'ya29.token_tester_satu_12345' }, google('Tester1@gmail.com')); assert.equal(masuk.tu, Date.parse('2027-12-14T23:59:59+07:00')); assert.equal(masuk.tok, undefined);
+  // token pemilik: tu = batas pemilik
+  await kirim({ tok: 'ya29.token_pemilik_12345678' }, google('pemilik@gmail.com')); assert.equal(masuk.tu, Date.parse('2099-12-31T23:59:59+07:00'));
+  assert.equal(masuk.id, ID);
+});
