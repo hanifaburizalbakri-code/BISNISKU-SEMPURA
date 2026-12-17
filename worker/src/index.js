@@ -279,6 +279,7 @@ export async function tgHandle(tg, req, env) {
     if (p === '/v1/tg/simpan') return json(tg.simpan(b));
     if (p === '/v1/tg/note') return json(await tg.note(b, pub));
     if (p === '/v1/sup/send') return json(await tg.sup.send(b));
+    if (p === '/v1/sup/alarm') return json(await tg.sup.alarm(b));
     if (p === '/v1/sup/list') return json(tg.sup.list(b));
     if (p === '/v1/sup/img') return json(tg.sup.img(b));
     return json({ ok: false, code: 'tidak_ada' }, 404);
@@ -322,6 +323,7 @@ export async function supHandle(tg, req) {
     let b; try { const raw = await req.text(); if (raw.length > 1600000) return json({ ok: false, code: 'terlalu_besar' }, 413); b = JSON.parse(raw); } catch (e) { return json({ ok: false, code: 'format_salah' }, 400); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return json({ ok: false, code: 'format_salah' }, 400);
     if (p === '/v1/sup/send') return json(await tg.sup.send(b));
+    if (p === '/v1/sup/alarm') return json(await tg.sup.alarm(b));
     if (p === '/v1/sup/list') return json(tg.sup.list(b));
     if (p === '/v1/sup/img') return json(tg.sup.img(b));
     return json({ ok: false, code: 'tidak_ada' }, 404);

@@ -1433,7 +1433,7 @@ html[data-theme="dark"] #coach .cob small{color:var(--mut)}
 .nav button[aria-current="true"] svg{animation:navpop .55s cubic-bezier(.34,1.56,.64,1)}
 @keyframes navpop{0%{transform:scale(.72) translateY(3px)}55%{transform:scale(1.14) translateY(-2px)}100%{transform:none}}
 .dper button,.drg button,.dpm button,.zseg button,.tabs button,#tsel button,.zst button{transition:background-color .35s cubic-bezier(.22,1,.36,1),color .35s,box-shadow .35s,border-color .35s,scale .32s cubic-bezier(.34,1.56,.64,1)}
-html.sgp .dper button[aria-pressed="true"],html.sgp .drg button[aria-pressed="true"],html.sgp .dpm button[aria-pressed="true"],html.sgp .zseg button[aria-pressed="true"],html.sgp #tsel button[aria-pressed="true"]{animation:segon .42s cubic-bezier(.34,1.56,.64,1)}
+html.sgp[data-sg="dper"] .dper button[aria-pressed="true"],html.sgp[data-sg="drg"] .drg button[aria-pressed="true"],html.sgp[data-sg="dpm"] .dpm button[aria-pressed="true"],html.sgp[data-sg="zseg"] .zseg button[aria-pressed="true"],html.sgp[data-sg="tsel"] #tsel button[aria-pressed="true"]{animation:segon .42s cubic-bezier(.34,1.56,.64,1)}
 @keyframes segon{0%{scale:.92}100%{scale:1}}
 .rz{animation:rise .55s cubic-bezier(.22,1,.36,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -3099,7 +3099,7 @@ $('qe').addEventListener('click',function(ev){var t=ev.target;if(t.dataset&&t.da
  else if(b.id==='qes'){var k=$('qed').value||todayK(),e=db.days[k];if(!e){e={};db.days[k]=e}dcols().forEach(function(c){var i=$('qe_'+c.id);if(i)e[c.id]=n(i.value)});save();qeClose();toast('Tersimpan untuk '+k);if(!$('p0').hidden)renDash();else build()}});
 /* ===== halaman pengaturan (sub) ===== */
 var SPS=[];
-document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.dper button,.drg button,.dpm button,.zseg button,#tsel button')){var h=document.documentElement;h.classList.add('sgp');clearTimeout(window.__sgt);window.__sgt=setTimeout(function(){h.classList.remove('sgp')},700)}},true);
+document.addEventListener('click',function(e){var sgb=e.target.closest&&e.target.closest('.dper button,.drg button,.dpm button,.zseg button,#tsel button');if(sgb){var h=document.documentElement,sgg=sgb.closest('.dper')?'dper':sgb.closest('.drg')?'drg':sgb.closest('.dpm')?'dpm':sgb.closest('.zseg')?'zseg':'tsel';h.setAttribute('data-sg',sgg);h.classList.add('sgp');clearTimeout(window.__sgt);window.__sgt=setTimeout(function(){h.classList.remove('sgp')},700)}},true);
 function histPush(k){try{history.pushState({k:k},'')}catch(e){}}
 function openSub(n){if(n==='gacc'){gaccOpen();return}if(n==='acc'){openAcc();return}if(n==='plan'){pwOpen();return}var el=$('sp-'+n);if(!el)return;clearTimeout(el._t);el.classList.remove('out');el.hidden=false;el.scrollTop=0;SPS.push(n);histPush('sp');
  if(n==='bot')renBsel();if(n==='tema')applyTheme();if(n==='pin')pinUI();if(n==='own')ownUI();if(n==='rem')remFill();if(n==='gd')gdInfo();if(n==='bk'){snapUI();var hb=$('hisb');if(hb)hb.hidden=!histOK()}if(n==='bk'){$('bk').value=ownIs()?JSON.stringify(db):''}if(n==='prof'){$('pnm').value=(db.prof&&db.prof.name)||''}if(n==='wa'){try{$('wan')._edit=false;waNumUI()}catch(e){}waFill()}if(n==='prof'){ppUpd();pLockUI()}}

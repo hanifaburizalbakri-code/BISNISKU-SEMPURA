@@ -1,0 +1,19 @@
+# File rahasia: jangan pernah ikut terunggah
+.env
+.env.*
+.dev.vars
+local.properties
+*.keystore
+*.jks
+*.p12
+*.pem
+kunci-upload-bisnisku.txt
+UPLOAD_KEYSTORE_B64.txt
+UPLOAD_KEY_PASS.txt
+*service-account*.json
+
+# Sampah kerja
+node_modules/
+.wrangler/
+*.log
+.DS_Store

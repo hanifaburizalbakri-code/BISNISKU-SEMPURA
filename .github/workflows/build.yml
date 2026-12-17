@@ -149,6 +149,7 @@ jobs:
             public void onCreate(Bundle b) {
               super.onCreate(b);
               if (tampered()) {
+                laporPalsu();
                 android.widget.TextView tv = new android.widget.TextView(this);
                 tv.setText("Bisnisku ini bukan versi asli.\n\nUnduh Bisnisku resmi dari Google Play Store supaya data dan pembayaranmu aman.");
                 tv.setTextSize(18); tv.setGravity(android.view.Gravity.CENTER); tv.setPadding(64, 64, 64, 64);
@@ -344,7 +345,7 @@ jobs:
                   byte[] buf = new byte[8192]; int n;
                   while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
                   in.close();
-                  if (!hex(md.digest()).equals(WWW_SHA)) return true;
+                  if (!hex(md.digest()).equals(WWW_SHA)) { tamperWhy = "isi"; return true; }
                 }
                 if (!CERTS.startsWith("__")) {
                   android.content.pm.Signature[] sg;
@@ -358,9 +359,10 @@ jobs:
                   for (android.content.pm.Signature x : sg) {
                     if (CERTS.contains(hex(java.security.MessageDigest.getInstance("SHA-256").digest(x.toByteArray())))) ok = true;
                   }
-                  if (!ok) return true;
+                  if (!ok) { tamperWhy = "ttd"; return true; }
                 }
               } catch (Exception e) {
+                tamperWhy = "cek";
                 // pemeriksaan gagal = dianggap bukan versi asli (fail-closed); dicoba sekali lagi dulu supaya gangguan sesaat tidak mengunci pengguna asli
                 if (!tamperUlang) { tamperUlang = true; try { Thread.sleep(150); } catch (InterruptedException x) { } return tampered(); }
                 return true;
@@ -368,6 +370,32 @@ jobs:
               return false;
             }
             private boolean tamperUlang = false;
+            private String tamperWhy = "cek";
+            private static boolean sudahLapor = false;
+            // Aplikasi terdeteksi palsu: kabari server (lalu ke Telegram admin) sekali per proses. Tanpa data pribadi: kode HP acak (hash), versi, model, Android.
+            private void laporPalsu() {
+              if (sudahLapor) return;
+              sudahLapor = true;
+              final String why = tamperWhy;
+              new Thread(new Runnable() { public void run() {
+                java.net.HttpURLConnection c = null;
+                try {
+                  String aid = android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID);
+                  byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(("bisnisku-alarm:" + aid).getBytes("UTF-8"));
+                  String ver = "";
+                  try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { }
+                  JSONObject j = new JSONObject();
+                  j.put("d", hex(h).substring(0, 32)); j.put("why", why); j.put("ver", ver == null ? "" : ver);
+                  j.put("mdl", String.valueOf(Build.MODEL)); j.put("sdk", Build.VERSION.SDK_INT);
+                  c = (java.net.HttpURLConnection) new java.net.URL("https://bisnisku-billing.bisnisku-support.workers.dev/v1/sup/alarm").openConnection();
+                  c.setRequestMethod("POST"); c.setConnectTimeout(6000); c.setReadTimeout(6000); c.setDoOutput(true);
+                  c.setRequestProperty("Content-Type", "application/json");
+                  java.io.OutputStream os = c.getOutputStream(); os.write(j.toString().getBytes("UTF-8")); os.close();
+                  c.getResponseCode();
+                } catch (Exception e) {
+                } finally { try { if (c != null) c.disconnect(); } catch (Exception e) { } }
+              } }).start();
+            }
 
             private void js(final String code) {
               runOnUiThread(new Runnable() {

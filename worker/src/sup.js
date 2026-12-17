@@ -16,6 +16,7 @@ const MAX_FOTO = 1024 * 1024;          // 1 MB setelah dikompres di HP
 const BATAS_PESAN_JAM = 20;            // per pengguna
 const BATAS_FOTO_HARI = 5;             // per pengguna
 const BATAS_GLOBAL_JAM = 1500;         // semua pengguna -> Telegram admin tidak kebanjiran
+const BATAS_ALARM_JAM = 20;             // alarm aplikasi palsu: semua HP, per jam (cegah banjir Telegram)
 const BATAS_DAFTAR_JAM = 1000;          // pengguna baru per jam
 
 export const SUP_SCHEMA = [
@@ -24,6 +25,7 @@ export const SUP_SCHEMA = [
   `CREATE INDEX IF NOT EXISTS sup_msg_uid ON sup_msg(uid, mid)`,
   `CREATE INDEX IF NOT EXISTS sup_msg_tg ON sup_msg(tgmid)`,
   `CREATE TABLE IF NOT EXISTS sup_map(tgmid INTEGER PRIMARY KEY, uid TEXT NOT NULL, at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS sup_alarm(dev TEXT PRIMARY KEY, at INTEGER NOT NULL)`,
 ];
 
 // teks bersih: buang karakter kontrol & karakter arah teks yang bisa menipu tampilan, batasi panjang
@@ -98,6 +100,26 @@ export class Sup {
     // topik terhapus manual oleh admin -> buat topik baru sekali
     if (!r.ok && th && /thread not found|TOPIC_(DELETED|CLOSED)|topic/i.test((r.j && r.j.description) || '')) { const th2 = await this.topik(u, true); if (th2) r = await coba(th2); }
     return r;
+  }
+
+  // Alarm aplikasi palsu: dikirim dari kode asli Android saat pengecekan keaslian gagal (isi diubah / tanda tangan beda).
+  // Tanpa data pribadi: hanya kode HP (hash acak), versi, model, Android. Satu alarm per HP per hari, dan batas per jam untuk semua HP.
+  async alarm(b) {
+    if (!this.admin() || !this.env.TELEGRAM_BOT_TOKEN) return { ok: false, code: 'support_belum_siap' };
+    const dev = String(b.d || '');
+    if (!/^[0-9a-f]{16,64}$/.test(dev)) return { ok: false, code: 'format_salah' };
+    const ALASAN = { ttd: 'tanda tangan aplikasi berbeda', isi: 'isi aplikasi diubah', cek: 'pengecekan keaslian gagal' };
+    const why = ALASAN[b.why] ? b.why : 'cek';
+    const now = this.now();
+    this.q('DELETE FROM sup_alarm WHERE at<?', now - 7 * DAY);
+    const r = this.one('SELECT at FROM sup_alarm WHERE dev=?', dev);
+    if (r && now - r.at < DAY) return { ok: true, skip: 'sudah_hari_ini' };
+    if ((this.one('SELECT COUNT(*) AS n FROM sup_alarm WHERE at>?', now - JAM).n || 0) >= BATAS_ALARM_JAM) return { ok: true, skip: 'terlalu_banyak' };
+    this.q('INSERT OR REPLACE INTO sup_alarm(dev, at) VALUES(?,?)', dev, now);
+    const ver = bersih(b.ver, 16).replace(/[^0-9A-Za-z._-]/g, ''), mdl = bersih(b.mdl, 40), sdk = Math.max(0, Math.min(99, parseInt(b.sdk, 10) || 0));
+    const text = '⚠️ Aplikasi Bisnisku palsu terdeteksi\nAlasan: ' + ALASAN[why] + '\nVersi: ' + (ver || '?') + '\nHP: ' + (mdl || '?') + ' (Android API ' + (sdk || '?') + ')\nKode HP: ' + dev.slice(0, 8);
+    const k = await this.tg.api('sendMessage', { chat_id: this.admin(), text, disable_web_page_preview: true });
+    return { ok: !!k.ok };
   }
 
   async send(b) {
