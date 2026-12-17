@@ -3298,7 +3298,8 @@ $('watest').onclick=waAuto;
 /* ===== Google Drive ===== */
 var GDF='bisnisku-cadangan.json',GDCB=null;
 function gdAvail(){return !!(window.BisnisAndroid&&BisnisAndroid.gdToken)}
-function gdTok(){return new Promise(function(res,rej){if(!gdAvail()){rej(new Error('Backup Google Drive hanya ada di aplikasi Android.'));return}GDCB={res:res,rej:rej};try{BisnisAndroid.gdToken()}catch(e){GDCB=null;rej(e)}setTimeout(function(){if(GDCB&&GDCB.res===res){GDCB=null;rej(new Error('Tidak ada jawaban dari Google.'))}},120000)})}
+var GDTP=null;
+function gdTok(){if(GDTP)return GDTP;var p=new Promise(function(res,rej){if(!gdAvail()){rej(new Error('Backup Google Drive hanya ada di aplikasi Android.'));return}GDCB={res:res,rej:rej};try{BisnisAndroid.gdToken()}catch(e){GDCB=null;rej(e)}setTimeout(function(){if(GDCB&&GDCB.res===res){GDCB=null;rej(new Error('Tidak ada jawaban dari Google.'))}},120000)});GDTP=p;var fin=function(){if(GDTP===p)GDTP=null};p.then(fin,fin);return p}
 window.onGd=function(t,err){var c=GDCB;GDCB=null;if(!c)return;if(t&&t!=='null')c.res(t);else c.rej(new Error(err||'Gagal masuk Google'))};
 function gdMsg(e){var m=String(e&&e.message||e);if(/10:|DEVELOPER|developer/i.test(m))return 'Backup Google Drive belum diaktifkan oleh pembuat aplikasi (pendaftaran Google belum selesai).';if(/^batal$/i.test(m))return 'Dibatalkan.';if(/12501|16:|cancel/i.test(m))return 'Login Google dibatalkan atau ditolak ('+m.slice(0,60)+'). Pastikan pendaftaran Google Cloud sudah selesai dan Gmail-mu ada di daftar Test users.';if(/network|7:|Failed to fetch/i.test(m))return 'Tidak ada internet. Coba lagi nanti.';return 'Gagal: '+m.slice(0,120)}
 /* ===== Google Drive backup v2: 3 generasi, checksum, pemulihan aman dengan pembatalan ===== */

@@ -30,6 +30,7 @@ jobs:
           node tests/billing.cjs
           node tests/pinkunci.cjs
           node tests/telegramtester.cjs
+          node tests/gdtok.cjs
           node tests/kedut.cjs
           node tests/alarmandroid.cjs
           node tests/trial.cjs
