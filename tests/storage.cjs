@@ -90,7 +90,8 @@ async function page(b, init) {
   await p.evaluate(() => lockShow('unlock'));
   for (let i = 0; i < 5; i++) { for (const d of '0000') await p.click(`#lock [data-d="${d}"]`); await p.waitForTimeout(900); }
   ok(await p.evaluate(() => pinLockLeft() > 0), 'salah 5 kali -> dikunci sementara');
-  for (const d of '1357') await p.click(`#lock [data-d="${d}"]`); await p.waitForTimeout(900);
+  // saat masa tunggu tombol angka sengaja tidak bisa disentuh: ketukan lewat DOM tetap harus diabaikan
+  await p.evaluate(() => { for (const d of '1357') document.querySelector('#lock .pad button[data-d="' + d + '"]').click() }); await p.waitForTimeout(900);
   ok(await p.evaluate(() => !document.getElementById('lock').hidden), 'PIN benar pun ditolak selama masa tunggu');
   await p.evaluate(() => { localStorage.removeItem('bisnisku-pinf'); lockShow('unlock') });
   for (const d of '1357') await p.click(`#lock [data-d="${d}"]`); await p.waitForTimeout(1500);

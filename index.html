@@ -728,6 +728,7 @@ html.nt .zst button{width:34px;height:34px;border-radius:50%}
 .pad button.nb{border:0;background:transparent}.pad button svg{width:28px;height:28px}
 .pad button[hidden]{visibility:hidden;display:grid!important}
 #lkx{margin-top:16px}
+#lock.lkcd .pad button[data-d],#lock.lkcd #lkdel{opacity:.14;pointer-events:none}#lock.lkcd #lkd{opacity:.2}#lock.lkcd #lkm{color:var(--neg,#d93f3f);font-weight:700}
 /* kasir kartu foto */
 .kgrid{gap:12px}
 .kt{padding:0;overflow:hidden;min-height:0;display:flex;flex-direction:column}
@@ -3111,7 +3112,7 @@ function setInfo(){try{accUI()}catch(e){}try{kSetInfo()}catch(e){}try{if(db.tgr)
  $('spbot').textContent=BOTS[botKey()][0];$('sprem').textContent=(db.rem&&db.rem.on?'Aktif jam '+db.rem.t:'Mati');gdInfo();try{$('spwa').textContent='Kirim manual'}catch(e){}
  try{$('spown').textContent=!ownOn()?'Kunci fitur penting dari karyawan':lsg(OWNM)==='1'?'Mode pemilik · terbuka':'Mode karyawan · terkunci'}catch(e){}$('sppin').textContent=pinOn()?'Aktif'+(bioOn()?' · sidik jari':''):'Mati';$('spbk').textContent=(document.getElementById('lbinfo')||{}).textContent||'Simpan ke file atau salin teks'}catch(e){}}
 /* ===== Kunci PIN + sidik jari ===== */
-var PINK='bisnisku-pin',BIOK='bisnisku-bio',LK={m:'',buf:'',first:''},LT=0;
+var PINK='bisnisku-pin',BIOK='bisnisku-bio',LK={m:'',buf:'',first:''},LT=0,LKT=null;
 function lsg(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lss(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 function pinOn(){return !!lsg(PINK)}
@@ -3142,13 +3143,19 @@ function pinLockLeft(){return lkLeft('bisnisku-pinf',LSG0,LSS0)}
 function pinFail(){return lkFail('bisnisku-pinf',LSG0,LSS0)}
 function pinGood(){try{localStorage.removeItem('bisnisku-pinf')}catch(e){}}
 function pinHash(p){var str='bisnisku:'+p;if(window.crypto&&crypto.subtle&&window.TextEncoder)return crypto.subtle.digest('SHA-256',new TextEncoder().encode(str)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')});var h=5381;for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return Promise.resolve('d'+h)}
+/* layar PIN saat terkunci karena salah terlalu sering: tombol angka mati dan pesan menghitung mundur tiap detik; hidup lagi otomatis */
+function lkLeftNow(){var m=LK.m;return m==='ogate'?ownLockLeft():(m==='unlock'||m==='gate'||m==='off')?pinLockLeft():0}
+function lkCd(){clearInterval(LKT);LKT=null;var L=$('lock'),lw=lkLeftNow();if(!lw){L.classList.remove('lkcd');return}
+ L.classList.add('lkcd');LK.buf='';lkDots();
+ var tick=function(){var w=lkLeftNow();if(!w||L.hidden){clearInterval(LKT);LKT=null;L.classList.remove('lkcd');if(!L.hidden)lkMsg(LK.w0||'');return}lkMsg('Terlalu sering salah. Coba lagi dalam '+w+' detik')};
+ tick();LKT=setInterval(tick,1000)}
 function lkDots(){[].forEach.call($('lkd').children,function(d,i){d.classList.toggle('f',i<LK.buf.length)})}
 function lkMsg(t,bad){$('lkm').textContent=t||'';if(bad){var d=$('lkd');d.classList.remove('bad');void d.offsetWidth;d.classList.add('bad');if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}}
 function pinLen(){return lsg('bisnisku-pinlen')==='6'?6:4}
 function lockShow(m){LK.m=m;LK.buf='';var os=m==='oset1'||m==='oset2';if(m==='set1'&&!LK.len)LK.len=pinLen();if(m==='oset1'&&!LK.len)LK.len=ownLen();if(m==='ogate')LK.len=ownLen();else if(!os&&m!=='set1'&&m!=='set2')LK.len=pinLen();var T={unlock:'Masukkan PIN',set1:'Buat PIN baru',set2:'Ulangi PIN '+LK.len+' angka tadi',off:'Masukkan PIN sekarang',gate:'Masukkan PIN',oset1:'Buat PIN pemilik',oset2:'Ulangi PIN pemilik tadi',ogate:'Masukkan PIN pemilik'};$('lkt').textContent=T[m]||'Masukkan PIN';lkMsg(m==='set1'?'Pilih panjang PIN. PIN disimpan teracak (tidak bisa dibaca siapa pun).':m==='oset1'?'PIN khusus pemilik, harus beda dengan PIN buka aplikasi. Jangan beri tahu karyawan.':'');$('lkfg').hidden=m!=='ogate';$('lock').classList.toggle('lkown',m==='ogate'||os);
  var ln=$('lkln');ln.hidden=m!=='set1'&&m!=='oset1';[].forEach.call(ln.children,function(b){b.setAttribute('aria-pressed',String(+b.dataset.pl===LK.len))});$('lkd').innerHTML=new Array(LK.len+1).join('<i></i>');lkDots();
  var ph=db&&db.prof&&db.prof.photo,lg=$('lklg');if(ph){lg.style.backgroundImage='url('+ph+')';lg.textContent=''}else{lg.style.backgroundImage='';lg.textContent=((db&&db.prof&&db.prof.name)||'B').charAt(0).toUpperCase()}
- $('lkbio').hidden=!(m==='unlock'&&bioOn());$('lkx').hidden=m==='unlock';$('lock').hidden=false;if(m==='unlock'&&bioOn()&&!LK.boot)setTimeout(function(){try{BisnisAndroid.bioAuth()}catch(e){}},350)}
+ $('lkbio').hidden=!(m==='unlock'&&bioOn());$('lkx').hidden=m==='unlock';$('lock').hidden=false;if(m==='unlock'&&bioOn()&&!LK.boot)setTimeout(function(){try{BisnisAndroid.bioAuth()}catch(e){}},350);lkCd()}
 /* ===== Akun Google: wajib masuk, data tersimpan otomatis ke Drive milik pengguna ===== */
 var ACC={cb:null,t:null,busy:null,dirty:false};
 var APPV='04-12 o',VCK=false;try{VCK=!!accEmail()}catch(e){}try{lss('bisnisku-gd-shrink',null)}catch(e){}
@@ -3226,17 +3233,17 @@ function gaccOpen(){if(!accCan()){toast('Akun Google hanya ada di aplikasi Andro
    if(t.id==='gaout'){d.hidden=true;accLogout()}})}
  var e=accEmail(),pf={};try{pf=JSON.parse(window.BisnisAndroid&&BisnisAndroid.gdProfile?BisnisAndroid.gdProfile():'{}')||{}}catch(x){}var av=$('gaav');av.textContent=pf.p?'':e.charAt(0).toUpperCase();av.style.backgroundImage=pf.p?'url("'+pf.p+'")':'';av.style.backgroundSize='cover';$('gaem').textContent=pf.n?pf.n:e;var gs=$('gast');if(pf.n&&gs&&gs.textContent.indexOf(e)<0)gs.dataset.em=e;accUI();if(pf.n&&gs)gs.textContent=e+' · '+gs.textContent;$('gacc').hidden=false}
 function introDash(){try{var R=document.documentElement;if($('p0').hidden||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){R.classList.remove('pre');return}dSet('dhero',dHero());bigRun();R.classList.remove('intro');void R.offsetWidth;R.classList.add('intro');R.classList.remove('pre');clearTimeout(introDash.t);introDash.t=setTimeout(function(){R.classList.remove('intro')},1800)}catch(e){}}
-function lockHide(){var wasLk=!$('lock').hidden&&LK.m==='unlock';setTimeout(pwAuto,600);if(wasLk)setTimeout(introDash,30);$('lock').hidden=true;LK.m='';document.documentElement.classList.remove('lk0');clearTimeout(LK.bt)}
+function lockHide(){clearInterval(LKT);LKT=null;$('lock').classList.remove('lkcd');LK.w0='';var wasLk=!$('lock').hidden&&LK.m==='unlock';setTimeout(pwAuto,600);if(wasLk)setTimeout(introDash,30);$('lock').hidden=true;LK.m='';document.documentElement.classList.remove('lk0');clearTimeout(LK.bt)}
 window.onBio=function(ok){if(BIOP){BIOP=false;if(ok){lss(BIOK,'1');$('bioon').checked=true;setInfo();toast('Sidik jari berhasil dites dan aktif')}else{$('bioon').checked=false;toast('Tes sidik jari gagal atau dibatalkan, belum diaktifkan')}return}if(ok&&LK.m==='unlock'){lockHide();toast('Terbuka')}};
 function lkDone(){var v=LK.buf;
  if(LK.m==='oset1'||LK.m==='oset2'||LK.m==='ogate'){ownDone(v);return}
  if(LK.m==='set1'){LK.first=v;lockShow('set2');return}
  if(LK.m==='set2'){if(v!==LK.first){lockShow('set1');lkMsg('PIN tidak sama, ulangi dari awal',true);return}pinMake(v).then(function(h){if(!pinPut(h)){toast('PIN belum tersimpan. Coba sekali lagi ya.');return}lss('bisnisku-pinlen',String(LK.len||4));LK.len=0;pinGood();lockHide();pinUI();setInfo();toast('✓ PIN '+pinLen()+' angka aktif')});return}
- var lw=pinLockLeft();if(lw){LK.buf='';lkDots();lkMsg('Terlalu sering salah. Coba lagi dalam '+lw+' detik',true);return}pinCheck(v).then(function(okp){if(okp){pinGood();if(LK.m==='gate'){var sg=SECG;SECG=null;lockHide();if(sg)setTimeout(sg.ok,60);return}if(LK.m==='off'){lss(PINK,null);lss(BIOK,null);lockHide();pinUI();setInfo();toast('PIN dimatikan')}else lockHide()}else{var nf=pinFail();LK.buf='';lkDots();lkMsg(nf>=5?'PIN salah. Tunggu '+pinLockLeft()+' detik sebelum mencoba lagi':'PIN salah, coba lagi',true)}})}
+ var lw=pinLockLeft();if(lw){LK.buf='';lkDots();lkMsg('Terlalu sering salah. Coba lagi dalam '+lw+' detik',true);return}pinCheck(v).then(function(okp){if(okp){pinGood();if(LK.m==='gate'){var sg=SECG;SECG=null;lockHide();if(sg)setTimeout(sg.ok,60);return}if(LK.m==='off'){lss(PINK,null);lss(BIOK,null);lockHide();pinUI();setInfo();toast('PIN dimatikan')}else lockHide()}else{var nf=pinFail();LK.buf='';lkDots();lkMsg(nf>=5?'PIN salah. Tunggu '+pinLockLeft()+' detik sebelum mencoba lagi':'PIN salah, coba lagi',true);if(nf>=5)lkCd()}})}
 $('lock').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;
  if(b.dataset.pl){LK.len=+b.dataset.pl;lockShow(LK.m==='oset1'?'oset1':'set1');return}
- if(b.dataset.d!=null){var PL=LK.len||4;if(LK.buf.length>=PL)return;LK.buf+=b.dataset.d;lkDots();if(LK.buf.length===PL)setTimeout(lkDone,120)}
- else if(b.id==='lkdel'){LK.buf=LK.buf.slice(0,-1);lkDots()}
+ if(b.dataset.d!=null){if($('lock').classList.contains('lkcd'))return;var PL=LK.len||4;if(LK.buf.length>=PL)return;LK.buf+=b.dataset.d;lkDots();if(LK.buf.length===PL)setTimeout(lkDone,120)}
+ else if(b.id==='lkdel'){if($('lock').classList.contains('lkcd'))return;LK.buf=LK.buf.slice(0,-1);lkDots()}
  else if(b.id==='lkbio'){try{BisnisAndroid.bioAuth()}catch(e){}}
  else if(b.id==='lkfg'){OWN.g=null;lockHide();ownForgot()}
  else if(b.id==='lkx'){SECG=null;OWN.g=null;OWN.next=null;lockHide()}});
@@ -4554,7 +4561,7 @@ function rcNorm(c){return String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
    force='app' → pakai PIN buka aplikasi (kalau ada), selain itu langsung jalan */
 function ownGate(why,fn,force){if(!ownOn()){if(force==='app'){secGate(why,fn);return}if(!force){fn();return}ask('Buat PIN pemilik dulu',why+' hanya boleh dilakukan pemilik. Buat PIN pemilik supaya tidak bisa diganti orang lain. PIN ini beda dengan PIN buka aplikasi.','Buat PIN pemilik','lock',function(){ownSetup(fn)});return}
  var lw=ownLockLeft();if(lw){say('Tunggu sebentar','PIN pemilik salah terlalu sering. Coba lagi dalam '+lw+' detik.','warn');return}
- OWN.g=fn;lockShow('ogate');lkMsg(why)}
+ OWN.g=fn;lockShow('ogate');lkMsg(why);LK.w0=why}
 /* fitur yang terbuka di mode pemilik, terkunci di mode karyawan */
 function ownSoft(why,fn){if(ownIs()){fn();return}ownGate(why,fn)}
 function ownSetup(next,keep){OWN.next=next||null;OWN.keep=!!keep;LK.len=0;LK.first='';lockShow('oset1')}
@@ -4568,7 +4575,7 @@ function ownDone(v){
    dlg({t:'Simpan kode pemulihan',k:'lock',ty:'rc',m:'Kalau lupa PIN pemilik, kode ini satu-satunya cara membuatnya ulang. Tulis atau foto kode ini dan simpan di tempat yang tidak dilihat karyawan.',x:'<div class="rcc" id="rcc">'+code+'</div><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px"><button class="lnk" data-cp="1">Salin kode</button><button class="lnk" data-em="1">Kirim kode ke email saya</button></div>',y:'Sudah saya simpan',n:false,hard:true,on:function(b){if(b.dataset.em){location.href=rcMail(code);return}if(b.dataset.cp){try{navigator.clipboard.writeText(code).then(function(){toast('Kode disalin')},function(){toast('Tulis kodenya di kertas ya')})}catch(e){toast('Tulis kodenya di kertas ya')}}}}).then(fin)})
   .catch(function(){lockHide();say('PIN pemilik belum tersimpan','Coba sekali lagi ya.','warn')});return}
  var lw=ownLockLeft();if(lw){LK.buf='';lkDots();lkMsg('Terlalu sering salah. Coba lagi dalam '+lw+' detik',true);return}
- var o=ownGet();hVerify(o&&o.h,v).then(function(ok){if(ok){lss('bisnisku-ownf',null);var g=OWN.g;OWN.g=null;lockHide();if(g)setTimeout(g,60)}else{var nf=ownFail();LK.buf='';lkDots();lkMsg(nf>=5?'PIN pemilik salah. Tunggu '+ownLockLeft()+' detik sebelum mencoba lagi':'PIN pemilik salah, coba lagi',true)}})}
+ var o=ownGet();hVerify(o&&o.h,v).then(function(ok){if(ok){lss('bisnisku-ownf',null);var g=OWN.g;OWN.g=null;lockHide();if(g)setTimeout(g,60)}else{var nf=ownFail();LK.buf='';lkDots();lkMsg(nf>=5?'PIN pemilik salah. Tunggu '+ownLockLeft()+' detik sebelum mencoba lagi':'PIN pemilik salah, coba lagi',true);if(nf>=5)lkCd()}})}
 function ownForgot(){var o=ownGet();if(!o||!o.rc){say('Kode pemulihan tidak ada','Hubungi tim support lewat Pengaturan → Hubungi tim support.','warn');return}
  dlg({t:'Lupa PIN pemilik?',k:'lock',ty:'rcin',m:'Masukkan kode pemulihan yang muncul saat PIN pemilik dibuat.',x:'<input class="zfi" id="rcin" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="12" style="width:100%;margin-top:12px;text-align:center;letter-spacing:.12em;font-weight:700">',y:'Lanjut'}).then(function(v){if(v!==1)return;var c=($('rcin')||{}).value||'';var lw=ownLockLeft();if(lw){say('Tunggu sebentar','Terlalu sering salah. Coba lagi dalam '+lw+' detik.','warn');return}
   hVerify(o.rc,'rc:'+rcNorm(c)).then(function(ok){if(!ok){ownFail();say('Kode pemulihan salah','Periksa lagi kode 8 huruf dan angka yang kamu simpan.','warn',ownForgot,'Coba lagi');return}lss('bisnisku-ownf',null);toast('Kode benar. Buat PIN pemilik baru');ownSetup(null,false)})})}
