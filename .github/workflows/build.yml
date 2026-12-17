@@ -891,6 +891,19 @@ jobs:
                 try { return String.valueOf(getPackageManager().getPackageInfo(getPackageName(), 0).firstInstallTime); } catch (Exception e) { return "0"; }
               }
 
+              // Kode perangkat untuk masa coba: sidik jari ANDROID_ID (tidak berubah saat uninstall/pasang ulang, hanya saat reset pabrik). ID asli tidak pernah keluar dari HP.
+              @JavascriptInterface
+              public String deviceCode() {
+                try {
+                  String id = android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID);
+                  if (id == null || id.length() < 8 || "9774d56d682e549c".equals(id)) return "";
+                  byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(("bisnisku-dev:" + id).getBytes("UTF-8"));
+                  StringBuilder sb = new StringBuilder();
+                  for (byte b : h) sb.append(String.format("%02x", b));
+                  return sb.toString();
+                } catch (Exception e) { return ""; }
+              }
+
               private com.android.billingclient.api.BillingClient bc;
               private void billRun(final Runnable after) {
                 runOnUiThread(new Runnable() { public void run() {

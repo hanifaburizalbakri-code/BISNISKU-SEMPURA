@@ -131,21 +131,21 @@ function daftarOwner(env) {
   return new Set(L.map(normEmail).filter(Boolean));
 }
 
-async function cekTester(req, env, fetchFn) {
-  let body;
-  try { body = await req.json(); } catch (e) { return json({ ok: false, code: 'format_salah' }, 400); }
+// Memeriksa token Google dari aplikasi dan mengambil email pemiliknya. Dipakai cekTester dan trialAkun.
+// Mengembalikan { email } atau { res } (jawaban galat siap kirim).
+async function emailDariToken(body, fetchFn) {
   const token = String(body.token || '');
-  if (token.length < 20 || token.length > 2048 || /[^A-Za-z0-9._\-\/]/.test(token)) return json({ ok: false, code: 'token_tidak_valid' }, 400);
+  if (token.length < 20 || token.length > 2048 || /[^A-Za-z0-9._\-\/]/.test(token)) return { res: json({ ok: false, code: 'token_tidak_valid' }, 400) };
 
   // 1. Token harus masih berlaku dan dikeluarkan untuk aplikasi Bisnisku, bukan aplikasi lain.
   let info;
   try {
     const r = await fetchFn('https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=' + encodeURIComponent(token));
-    if (!r.ok) return json({ ok: false, code: 'token_ditolak' }, 401);
+    if (!r.ok) return { res: json({ ok: false, code: 'token_ditolak' }, 401) };
     info = await r.json();
-  } catch (e) { return json({ ok: false, code: 'google_tidak_bisa' }, 502); }
+  } catch (e) { return { res: json({ ok: false, code: 'google_tidak_bisa' }, 502) }; }
   const dariAppKita = [info.aud, info.azp, info.issued_to].some(x => typeof x === 'string' && x.startsWith(TESTER_PROJECT) && x.endsWith('.apps.googleusercontent.com'));
-  if (!dariAppKita || !String(info.scope || '').split(' ').includes('https://www.googleapis.com/auth/drive.appdata')) return json({ ok: false, code: 'token_ditolak' }, 401);
+  if (!dariAppKita || !String(info.scope || '').split(' ').includes('https://www.googleapis.com/auth/drive.appdata')) return { res: json({ ok: false, code: 'token_ditolak' }, 401) };
 
   // 2. Email akun. tokeninfo hanya memuat email kalau izin email ikut; kalau tidak, minta ke Drive (izin Drive sudah dipakai app).
   let email = '';
@@ -156,7 +156,16 @@ async function cekTester(req, env, fetchFn) {
       if (r.ok) { const j = await r.json(); email = (j.user && j.user.emailAddress) || ''; }
     } catch (e) { }
   }
-  if (!normEmail(email)) return json({ ok: false, code: 'email_tidak_ketemu' }, 502);
+  if (!normEmail(email)) return { res: json({ ok: false, code: 'email_tidak_ketemu' }, 502), body };
+  return { email, body };
+}
+
+async function cekTester(req, env, fetchFn) {
+  let body;
+  try { body = await req.json(); } catch (e) { return json({ ok: false, code: 'format_salah' }, 400); }
+  const g = await emailDariToken(body, fetchFn);
+  if (g.res) return g.res;
+  const email = g.email;
 
   // 3. Hanya jawaban untuk akun pemilik token ini yang dikirim balik. Token dan email tidak disimpan.
   if (daftarOwner(env).has(normEmail(email))) return json({ ok: true, tester: true, owner: true, until: OWNER_UNTIL });
@@ -199,6 +208,47 @@ async function verify(req, env, fetchFn) {
     b: (li.offerDetails && li.offerDetails.basePlanId) || '', tp: !!s.testPurchase, h: hashHex(token).slice(0, 16),
   });
   return json({ ok: true, ent, sig: signEnt(signingKey(env).priv, ent) });
+}
+
+
+// Masa coba 7 hari: server hanya mengingat tanggal mulai, per akun Google dan per perangkat (keduanya sidik jari, bukan email atau ID asli).
+// Tujuannya supaya pasang ulang aplikasi (juga untuk mode tamu) tidak memberi masa coba baru. Tanggal terawal yang berlaku.
+async function trialAkun(req, env, fetchFn) {
+  let body;
+  try { body = await req.json(); } catch (e) { return json({ ok: false, code: 'format_salah' }, 400); }
+  if (!body || typeof body !== 'object') return json({ ok: false, code: 'format_salah' }, 400);
+  const d = String(body.d || '').toLowerCase(), adaD = /^[0-9a-f]{64}$/.test(d);
+  if (body.d && !adaD) return json({ ok: false, code: 'format_salah' }, 400);
+  const kunci = [];
+  if (body.token) {
+    const g = await emailDariToken(body, fetchFn);
+    if (g.res) { if (!adaD) return g.res; }
+    else kunci.push(hashHex('bisnisku-trial:' + normEmail(g.email)));
+  }
+  if (adaD) kunci.push(hashHex('bisnisku-trial-dev:' + d));
+  if (!kunci.length) return json({ ok: false, code: 'format_salah' }, 400);
+  if (!env.TRIAL) return json({ ok: false, code: 'belum_siap' }, 503);
+  const l = Number.isFinite(Number(body.l)) ? Number(body.l) : 0;
+  const stub = a => env.TRIAL.get(env.TRIAL.idFromName('t-' + a[0]));
+  const ts = [];
+  for (const a of kunci) ts.push((await kirimDo(stub(a), '/trial', { a, l })).t);
+  if (ts.some(t => !(t > 0))) return json({ ok: false, code: 'server_error' }, 500);
+  const t = Math.min(...ts);
+  // semua kunci disamakan ke tanggal terawal (akun dan perangkat saling mengikat)
+  for (let k = 0; k < kunci.length; k++) if (ts[k] > t) await kirimDo(stub(kunci[k]), '/trial', { a: kunci[k], l: t });
+  return json({ ok: true, t });
+}
+// Satu Durable Object (SQLite) per huruf awal sidik jari: tabel trial(a, t). t = awal masa coba (ms), hanya boleh bergeser lebih awal.
+export class TrialHub {
+  constructor(ctx) { this.sql = (q, ...b) => ctx.storage.sql.exec(q, ...b).toArray(); this.sql('CREATE TABLE IF NOT EXISTS trial (a TEXT PRIMARY KEY, t INTEGER NOT NULL)'); }
+  async fetch(req) {
+    const b = await req.json();
+    if (!/^[0-9a-f]{64}$/.test(String(b.a || ''))) return json({ ok: false, code: 'format_salah' }, 400);
+    const now = Date.now(), l = b.l > 0 ? Math.min(Math.floor(b.l), now) : now, ada = this.sql('SELECT t FROM trial WHERE a = ?', b.a)[0];
+    if (!ada) { this.sql('INSERT INTO trial (a, t) VALUES (?, ?)', b.a, l); return json({ t: l }); }
+    if (l < ada.t) { this.sql('UPDATE trial SET t = ? WHERE a = ?', l, b.a); return json({ t: l }); }
+    return json({ t: ada.t });
+  }
 }
 
 function pubOrNull(env) { const L = pubList(env); return L.length ? L : null; }
@@ -317,7 +367,7 @@ async function hookRoute(req, env) {
 }
 
 // batas permintaan per alamat IP (Cloudflare Rate Limiting): cegah orang membanjiri server / menghabiskan kuota Google
-const BATAS = { '/v1/verify': 'RL_VERIFY', '/v1/tester': 'RL_VERIFY', '/v1/tg/': 'RL_TG', '/v1/sup/': 'RL_SUP' };
+const BATAS = { '/v1/verify': 'RL_VERIFY', '/v1/tester': 'RL_VERIFY', '/v1/trial': 'RL_VERIFY', '/v1/tg/': 'RL_TG', '/v1/sup/': 'RL_SUP' };
 // Banyak HP di Indonesia berbagi satu IP operator (CGNAT): batas utama dihitung per IP + id sambungan/akun,
 // ditambah batas kasar per IP (jauh lebih longgar) supaya satu sumber tidak bisa membanjiri dengan id acak.
 async function kebanyakan(req, env, path) {
@@ -326,7 +376,7 @@ async function kebanyakan(req, env, path) {
   try {
     const ip = req.headers.get('cf-connecting-ip') || 'x';
     let sid = '';
-    try { const b = await req.clone().json(); sid = String((b && (b.id || b.acct || b.token)) || '').replace(/[^0-9a-zA-Z]/g, '').slice(0, 12); } catch (e) { }
+    try { const b = await req.clone().json(); sid = String((b && (b.id || b.acct || b.token || b.d)) || '').replace(/[^0-9a-zA-Z]/g, '').slice(0, 12); } catch (e) { }
     if (env.RL_IP && typeof env.RL_IP.limit === 'function') { const r0 = await env.RL_IP.limit({ key: ip }); if (!r0.success) return true; }
     const r = await rl.limit({ key: ip + ':' + sid }); return !r.success;
   } catch (e) { return false; }
@@ -348,6 +398,7 @@ export async function handle(req, env, fetchFn = fetch) {
     }
     if (url.pathname === '/v1/verify' && req.method === 'POST') return await verify(req, env, fetchFn);
     if (url.pathname === '/v1/tester' && req.method === 'POST') return await cekTester(req, env, fetchFn);
+    if (url.pathname === '/v1/trial' && req.method === 'POST') return await trialAkun(req, env, fetchFn);
     if (url.pathname === '/v1/pubkey' && req.method === 'GET') { const L = pubList(env); return json({ pub: L[0], pubs: L }); }
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, app: 'bisnisku-billing' });
     return json({ ok: false, code: 'tidak_ada' }, 404);
