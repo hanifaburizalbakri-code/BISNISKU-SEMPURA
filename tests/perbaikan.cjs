@@ -26,7 +26,7 @@ const vis = (p, s) => p.evaluate(s => { const e = document.querySelector(s); ret
 
   // ===== Profil usaha =====
   await p.evaluate(() => { db.prof = { name: 'Molen' }; save(); prof(); tab(0) });
-  await p.click('#hd'); await p.waitForTimeout(400); await p.click('#accset'); await p.waitForTimeout(700);
+  await p.click('#nm'); await p.waitForTimeout(400); await p.click('#accset'); await p.waitForTimeout(700);
   ok(await vis(p, '#sp-prof'), 'kartu usaha → "Atur nama & foto usaha ini" langsung membuka Profil usaha');
   await p.click('#pnb'); await p.fill('#pnm', 'Molen Josjis'); await p.click('#pnb'); await p.waitForTimeout(400);
   await p.click('#dlg [data-v="1"]'); await p.waitForTimeout(400);

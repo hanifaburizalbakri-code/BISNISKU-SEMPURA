@@ -37,10 +37,10 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
     // tekan lama di baris PIN: kartu diam, hanya saklar mengecil
     const bx = await p.locator('label[for="pintg"]').boundingBox();
     await p.mouse.move(bx.x + 40, bx.y + bx.height / 2); await p.mouse.down(); await p.waitForTimeout(350);
-    const pr = await ev(p, () => { const r = document.querySelector('label[for="pintg"]'), t = document.querySelector('#pintg'); return { row: getComputedStyle(r).scale, sw: getComputedStyle(t).scale, tf: getComputedStyle(r).transform } });
+    const pr = await ev(p, () => { const r = document.querySelector('label[for="pintg"]'), t = document.querySelector('#pintg'); return { row: getComputedStyle(r).scale, sw: getComputedStyle(t).scale, tf: getComputedStyle(r).transform, knob: getComputedStyle(t, '::after').width } });
     await p.mouse.up(); await p.waitForTimeout(200);
     ok((pr.row === 'none' || pr.row === '1') && (pr.tf === 'none' || pr.tf === 'matrix(1, 0, 0, 1, 0, 0)'), scheme + ': kartu PIN tidak ikut bergerak saat ditekan');
-    ok(pr.sw !== 'none' && parseFloat(pr.sw) < 1, scheme + ': saklarnya sendiri yang beranimasi saat ditekan');
+    ok((pr.sw === 'none' || pr.sw === '1') && parseFloat(pr.knob) > 22, scheme + ': hanya bulatan saklar yang melebar saat ditekan, saklar dan kartu tidak berubah ukuran');
     // nyalakan PIN lewat saklar: masuk alur buat PIN
     await ev(p, () => { document.querySelector('label[for="pintg"]').click() }); await p.waitForTimeout(500);
     ok(await ev(p, () => !$('lock').hidden && /Buat PIN/.test($('lkt').textContent)), scheme + ': saklar PIN nyala membuka layar Buat PIN');

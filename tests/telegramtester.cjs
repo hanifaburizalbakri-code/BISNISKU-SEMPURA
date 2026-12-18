@@ -34,7 +34,17 @@ const fakeNative = () => {
   await p.evaluate(() => { lsWrite('bisnisku-gacc', 'budi@gmail.com'); lss('bisnisku-tester', null) });
   await p.evaluate(() => tgCall('send', { date: '2027-01-01' })); 
   ok(CALLS.at(-1).path === 'send' && !('tok' in CALLS.at(-1).body), 'bukan tester: tidak ada token dikirim');
-  ok(await p.evaluate(() => window.__gdn) === 0, 'bukan tester: tidak meminta token Google');
+  ok(await p.evaluate(() => window.__gdn) <= 1, 'bukan tester: paling banyak 1x cek ke server (dibatasi), lalu tidak minta lagi');
+  await p.evaluate(() => tgCall('send', { date: '2027-01-01' }));
+  ok(await p.evaluate(() => window.__gdn) <= 1, 'bukan tester: panggilan berikutnya tidak minta token lagi (jeda 2 menit)');
+
+  step = 'tester baru ditambahkan (cache lama bilang bukan tester)';
+  await p.evaluate(() => { TSTAT = 0; window.__gdn = 0; lss('bisnisku-tester', JSON.stringify({ e: 'budi@gmail.com', u: null, t: Date.now() - 3600e3 })) });
+  await p.unroute('**/v1/**');
+  await p.route('**/v1/tester', async route => { if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H }); return route.fulfill({ status: 200, headers: H, body: JSON.stringify({ ok: true, tester: true, until: '2027-12-14T23:59:59+07:00' }) }) });
+  await p.evaluate(() => tgCall('send', { date: '2027-01-01' }));
+  ok(CALLS.at(-1).body.tok === 'ya29.tok-tes-akun-budi-1234567890', 'cache lama "bukan tester" dicek ulang ke server dan token ikut terkirim');
+  await p.evaluate(() => { lss('bisnisku-tester', null); TSTAT = 0 });
 
   step = 'tester';
   await p.evaluate(() => { lss('bisnisku-tester', JSON.stringify({ e: 'budi@gmail.com', u: '2027-12-14T23:59:59+07:00', t: Date.now() })) });
