@@ -36,6 +36,7 @@ jobs:
           node tests/cabang.cjs
           node tests/uibaru.cjs
           node tests/perbaikan2.cjs
+          node tests/versi161.cjs
           node tests/trial.cjs
           node tests/tema.cjs
           node tests/akun.cjs

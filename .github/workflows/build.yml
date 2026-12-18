@@ -942,6 +942,41 @@ jobs:
                 }
               }
 
+              // Buka langsung halaman Notifikasi milik aplikasi ini (bukan beranda Pengaturan HP).
+              @JavascriptInterface
+              public boolean openNotifSettings() {
+                try {
+                  Intent i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                      .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())
+                      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  startActivity(i);
+                  return true;
+                } catch (Throwable e) {
+                  try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    return true;
+                  } catch (Throwable x) { return false; }
+                }
+              }
+
+              // Buka langsung layar mendaftarkan sidik jari (kalau HP mendukung), kalau tidak ke pengaturan keamanan.
+              @JavascriptInterface
+              public boolean openBioSettings() {
+                try {
+                  if (Build.VERSION.SDK_INT >= 30) {
+                    Intent i = new Intent(android.provider.Settings.ACTION_BIOMETRIC_ENROLL)
+                        .putExtra(android.provider.Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED, android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                    return true;
+                  }
+                } catch (Throwable e) {}
+                try {
+                  startActivity(new Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                  return true;
+                } catch (Throwable x) { return false; }
+              }
+
               @JavascriptInterface
               public String installTime() {
                 try { return String.valueOf(getPackageManager().getPackageInfo(getPackageName(), 0).firstInstallTime); } catch (Exception e) { return "0"; }
