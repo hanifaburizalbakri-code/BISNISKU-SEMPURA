@@ -23,7 +23,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   const gs = () => p.evaluate(() => { const d = document.getElementById('dlg'); return d && !d.hidden ? d.innerText : '' });
 
   console.log('— PIN 6 angka');
-  await p.evaluate(() => { tab(4); openSub('pin') }); await p.click('#pinset'); await p.waitForTimeout(200);
+  await p.evaluate(() => { tab(4); openSub('pin') }); await p.click('label[for="pintg"]'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => !document.getElementById('lkln').hidden && document.querySelectorAll('#lkd i').length === 4), 'buat PIN: bisa pilih panjang, bawaan 4 angka');
   await p.click('#lkln [data-pl="6"]');
   ok(await p.evaluate(() => document.querySelectorAll('#lkd i').length === 6), 'pilih 6 angka: titik jadi 6');
@@ -132,7 +132,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   await press('8642'); await press('8642'); await p.waitForTimeout(1500); await p.evaluate(() => dlgEnd(1)); await p.waitForTimeout(300);
   ok(await p.evaluate(async () => ownOn() && await hVerify(ownGet().h, '8642')), 'PIN pemilik baru aktif');
   ok(await p.evaluate(() => { localStorage.removeItem('bisnisku-own'); return ownOn() }), 'hapus catatan di HP tidak menghapus PIN pemilik (ikut data usaha)');
-  await p.evaluate(() => { ownSync(); while (closeSub()); openSub('pin') }); await p.click('#pinset'); await p.waitForTimeout(200);
+  await p.evaluate(() => { ownSync(); while (closeSub()); openSub('pin') }); await p.click('label[for="pintg"]'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => LK.m === 'ogate'), 'ganti PIN buka aplikasi: minta PIN pemilik');
   await p.evaluate(() => { OWN.g = null; lockHide() });
 

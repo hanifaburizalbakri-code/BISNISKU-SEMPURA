@@ -33,6 +33,8 @@ jobs:
           node tests/gdtok.cjs
           node tests/kedut.cjs
           node tests/alarmandroid.cjs
+          node tests/cabang.cjs
+          node tests/uibaru.cjs
           node tests/trial.cjs
           node tests/tema.cjs
           node tests/akun.cjs

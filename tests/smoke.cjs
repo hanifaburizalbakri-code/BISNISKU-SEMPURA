@@ -71,7 +71,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   step = 'tema foto'; await p.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#f5c518'; x.fillRect(0, 0, 64, 64); fotoFrom(c); db.style = 'foto'; applyTheme() });
   ok(await p.evaluate(() => document.documentElement.classList.contains('ft') && db.fotoC.h > 35 && db.fotoC.h < 60), 'tema ikut warna foto (kuning)');
   await p.evaluate(() => { db.style = 'warna'; applyTheme() });
-  step = 'pin'; await p.evaluate(() => { openSub('pin') }); await p.click('#pinset');
+  step = 'pin'; await p.evaluate(() => { openSub('pin') }); await p.click('label[for="pintg"]');
   for (const r of [1, 2]) { for (const d of '2468') await p.click(`#lock [data-d="${d}"]`); await p.waitForTimeout(400) }
   ok(await p.evaluate(() => pinOn()), 'PIN aktif');
   await p.reload(); await p.waitForTimeout(400);

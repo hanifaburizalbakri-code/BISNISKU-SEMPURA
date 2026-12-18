@@ -914,6 +914,34 @@ jobs:
                 } catch (Exception e) { return false; }
               }
 
+              // Minta nilai di Play Store: jendela resmi Google; kalau tidak bisa, buka halaman aplikasi di Play Store
+              @JavascriptInterface
+              public void rateApp() {
+                runOnUiThread(new Runnable() {
+                  @Override public void run() {
+                    try {
+                      final com.google.android.play.core.review.ReviewManager rm = com.google.android.play.core.review.ReviewManagerFactory.create(MainActivity.this);
+                      rm.requestReviewFlow().addOnCompleteListener(new com.google.android.gms.tasks.OnCompleteListener<com.google.android.play.core.review.ReviewInfo>() {
+                        @Override public void onComplete(com.google.android.gms.tasks.Task<com.google.android.play.core.review.ReviewInfo> t) {
+                          try {
+                            if (t.isSuccessful()) rm.launchReviewFlow(MainActivity.this, t.getResult());
+                            else openPlayPage();
+                          } catch (Throwable e) { openPlayPage(); }
+                        }
+                      });
+                    } catch (Throwable e) { openPlayPage(); }
+                  }
+                });
+              }
+
+              private void openPlayPage() {
+                try {
+                  startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Exception e) {
+                  try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception x) {}
+                }
+              }
+
               @JavascriptInterface
               public String installTime() {
                 try { return String.valueOf(getPackageManager().getPackageInfo(getPackageName(), 0).firstInstallTime); } catch (Exception e) { return "0"; }
@@ -1630,7 +1658,7 @@ jobs:
           python3 - <<'PY'
           p = 'android/app/build.gradle'
           s = open(p).read()
-          dep = "    implementation 'com.google.android.gms:play-services-auth:21.2.0'\n    implementation 'com.android.billingclient:billing:8.0.0'\n    implementation 'androidx.credentials:credentials:1.3.0'\n    implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'\n    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'\n"
+          dep = "    implementation 'com.google.android.gms:play-services-auth:21.2.0'\n    implementation 'com.android.billingclient:billing:8.0.0'\n    implementation 'com.google.android.play:review:2.0.2'\n    implementation 'androidx.credentials:credentials:1.3.0'\n    implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'\n    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'\n"
           if 'play-services-auth' not in s:
               i = s.index('dependencies {') + len('dependencies {\n')
               s = s[:i] + dep + s[i:]
