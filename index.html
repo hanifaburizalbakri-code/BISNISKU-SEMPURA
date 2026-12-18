@@ -123,7 +123,7 @@ if(LANG!=='id')document.documentElement.lang=LANG;
 <meta name="application-name" content="Bisnisku"><meta name="apple-mobile-web-app-title" content="Bisnisku"><meta name="theme-color" content="#F3EEE4">
 <style>
 :root{--ink:#1a1200;--amber:#e8a000;--y1:#fde68a;--y2:#fff1a8;--line:#1a1200;--neg:#d32f2f;--pos:#0f8a3c;color-scheme:light;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px);background:#fff}
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -132,7 +132,7 @@ body{margin:0;background:#fff;color:var(--ink);font-family:system-ui,-apple-syst
 .tabs button[aria-selected="true"]{background:var(--amber)}
 .ttl{background:var(--amber);text-align:center;padding:16px 10px 14px}
 .ttl h1{margin:0;font-size:1.45rem;font-weight:900;letter-spacing:-.02em}
-.ttl .r{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:8px}
+.ttl .r{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:8px}#p1 .ttl .r,#p2 .ttl .r{margin-top:0}
 .ttl button{width:40px;height:40px;border:2px solid var(--line);background:#fff;color:var(--ink);font-size:1.2rem;border-radius:8px}
 .dots{width:190px;border:0;border-bottom:3px dotted var(--ink);background:transparent;text-align:center;font:inherit;font-size:1.25rem;font-weight:800;padding:6px 4px;color:var(--ink)}
 .dots::placeholder{color:rgba(26,18,0,.45)}
@@ -275,17 +275,17 @@ body{padding-bottom:108px}
 #dlp .bzc small{display:block;margin-top:4px;font-size:.78rem;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #dlp .bzc p{min-height:0}
 #dlp .bzs i:nth-child(4){animation-delay:.45s}
-.dlk{display:none;width:44px;height:44px;margin:4px auto 2px}
-.dlk circle{fill:var(--hd);transform-origin:center;transform:scale(.4);opacity:0}
-.dlk path{fill:none;stroke:var(--surf,#fff);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24}
-#dlp.ok .dlk{display:block}#dlp.ok .bzs{display:none}
-#dlp.ok .dlk circle{animation:dlpop .38s cubic-bezier(.22,1,.36,1) forwards}
-#dlp.ok .dlk path{animation:dlchk .42s cubic-bezier(.65,0,.35,1) .22s forwards}
+.dlck{display:none;width:44px;height:44px;margin:4px auto 2px}
+.dlck circle{fill:var(--hd);transform-origin:center;transform:scale(.4);opacity:0}
+.dlck path{fill:none;stroke:var(--surf,#fff);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24}
+#dlp.ok .dlck{display:block}#dlp.ok .bzs{display:none}
+#dlp.ok .dlck circle{animation:dlpop .38s cubic-bezier(.22,1,.36,1) forwards}
+#dlp.ok .dlck path{animation:dlchk .42s cubic-bezier(.65,0,.35,1) .22s forwards}
 @keyframes dlpop{to{transform:none;opacity:1}}@keyframes dlchk{to{stroke-dashoffset:0}}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-old(root){z-index:1}::view-transition-new(root){z-index:9999}
 html.tt,html.tt *,html.tt *::before,html.tt *::after{transition:background-color .6s ease,color .6s ease,border-color .6s ease,fill .6s ease,stroke .6s ease,box-shadow .6s ease!important}
-@media (prefers-reduced-motion:reduce){#dlp,#dlp .bzc{transition:none}#dlp.ok .dlk circle,#dlp.ok .dlk path{animation-duration:.01s;animation-delay:0s}}
+@media (prefers-reduced-motion:reduce){#dlp,#dlp .bzc{transition:none}#dlp.ok .dlck circle,#dlp.ok .dlck path{animation-duration:.01s;animation-delay:0s}}
 
 .zseg{display:flex;gap:6px;margin:10px 12px 0;overflow-x:auto}
 .zseg button{flex:1;border:1px solid #cdd7e8;background:#fff;color:#0f2a5c;border-radius:999px;padding:8px 12px;font:inherit;font-size:.85rem;font-weight:700;white-space:nowrap;cursor:pointer}
@@ -2092,7 +2092,7 @@ nav{grid-template-columns:repeat(5,minmax(0,1fr))}nav button{min-width:0}nav but
 </div>
 
 <section id="p1" hidden>
-<div class="ttl"><h1>Laporan harian</h1>
+<div class="ttl">
 <div class="r"><button id="prev" aria-label="Bulan sebelumnya">‹</button><input class="dots" id="bln" placeholder="Ketik bulan" aria-label="Nama bulan laporan"><button id="next" aria-label="Bulan berikutnya">›</button></div></div>
 <div class="bkb" id="rmb" hidden><b id="rmt">Belum catat omset hari ini.</b><button id="rmb1">Catat sekarang</button><button id="rmb2">Nanti</button></div>
 <div class="bkb" id="bkb" hidden><b id="bkt">Data belum dicadangkan.</b><button id="bkb1">Cadangkan sekarang</button><button id="bkb2">Nanti</button></div>
@@ -2105,7 +2105,7 @@ nav{grid-template-columns:repeat(5,minmax(0,1fr))}nav button{min-width:0}nav but
 </section>
 
 <section id="p2" hidden>
-<div class="ttl"><h1>Laporan tahunan</h1><div class="r"><button id="yprev" aria-label="Tahun sebelumnya">‹</button><input class="dots" id="yr" inputmode="numeric" aria-label="Tahun"><button id="ynext" aria-label="Tahun berikutnya">›</button></div></div>
+<div class="ttl"><div class="r"><button id="yprev" aria-label="Tahun sebelumnya">‹</button><input class="dots" id="yr" inputmode="numeric" aria-label="Tahun"><button id="ynext" aria-label="Tahun berikutnya">›</button></div></div>
 <div class="kpi" id="k2"></div>
 <div class="wrap"><table id="ds"></table></div>
 <p class="note">Isi langsung di tabel ini, grafik ikut berubah. Sel abu-abu dihitung otomatis dari catatan harian bulan itu.<br><button class="lnk" id="pen2">✎ Edit nama kolom</button> &nbsp; <button class="lnk" id="exp2">⬇ Unduh laporan</button></p><div class="prof" id="pn2" hidden></div>
@@ -2143,7 +2143,7 @@ nav{grid-template-columns:repeat(5,minmax(0,1fr))}nav button{min-width:0}nav but
 <div class="rgp" id="rgp" hidden><div class="rgh"><button id="rgx" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span></span><button id="rgs" class="rgsv">Simpan</button></div><div class="rgt"><small>Pilih rentang</small><b id="rgl">Pilih tanggal mulai</b></div><div class="rgw"><span>M</span><span>S</span><span>S</span><span>R</span><span>K</span><span>J</span><span>S</span></div><div class="rgb" id="rgb"></div></div>
 <div class="sheet" id="pw" hidden><div class="sbg" data-pwx="1"></div><div class="sp"><div class="gr"></div><div id="pwv"></div></div></div>
 <div class="sheet" id="cus" hidden><div class="sbg" data-cux="1"></div><div class="sp"><div class="gr"></div><h3>Tampilkan dalam mata uang</h3><div id="cusv"></div></div></div><div class="sheet" id="calc" hidden><div class="sbg" data-calx="1"></div><div class="sp"><div class="gr"></div><h3>Kalkulator</h3><div class="zseg" id="calm" style="margin:0 0 10px"><button data-m="c" aria-pressed="true">Hitung</button><button data-m="k" aria-pressed="false">Kembalian</button></div><div id="calA"><div class="cald"><small id="calr"></small><b id="cale">0</b></div><div class="calp"><button data-ck="C" class="op">C</button><button data-ck="⌫" class="op">⌫</button><button data-ck="%" class="op">%</button><button data-ck="÷" class="op">÷</button><button data-ck="7">7</button><button data-ck="8">8</button><button data-ck="9">9</button><button data-ck="×" class="op">×</button><button data-ck="4">4</button><button data-ck="5">5</button><button data-ck="6">6</button><button data-ck="−" class="op">−</button><button data-ck="1">1</button><button data-ck="2">2</button><button data-ck="3">3</button><button data-ck="+" class="op">+</button><button data-ck="000">000</button><button data-ck="0">0</button><button data-ck=",">,</button><button data-ck="=" class="eq">=</button></div><div id="calto" hidden></div><div class="pr" style="justify-content:center"><button class="lnk" id="calu">Pakai hasil untuk hitung kembalian</button></div></div><div id="calB" hidden><label class="zfl" for="calk">Total belanja</label><input class="zfi" id="calk" inputmode="numeric" style="width:100%" placeholder="0"><label class="zfl" for="calp">Uang dari pembeli</label><input class="zfi" id="calp" inputmode="numeric" style="width:100%" placeholder="0"><div class="calq"><button data-cp="2000">+2rb</button><button data-cp="5000">+5rb</button><button data-cp="10000">+10rb</button><button data-cp="20000">+20rb</button><button data-cp="50000">+50rb</button><button data-cp="100000">+100rb</button></div><div class="calkr" id="calkr"></div><p class="muted2">Total belanja otomatis diisi dari kasir hari ini. Bisa diganti.</p></div><div class="pr" style="justify-content:center"><button class="lnk" id="calx">Tutup</button></div></div></div><div id="toast" hidden></div>
-<div id="dlp" role="status" aria-live="polite"><div class="bzc"><div class="bzs" aria-hidden="true"><i></i><i></i><i></i><i></i></div><svg class="dlk" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22"/><path d="M13 23l6.5 6.5L31 16"/></svg><b id="dln">Menyimpan file</b><p id="dlw"></p><small id="dlf"></small></div></div>
+<div id="dlp" role="status" aria-live="polite"><div class="bzc"><div class="bzs" aria-hidden="true"><i></i><i></i><i></i><i></i></div><svg class="dlck" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22"/><path d="M13 23l6.5 6.5L31 16"/></svg><b id="dln">Menyimpan file</b><p id="dlw"></p><small id="dlf"></small></div></div>
 
 
 

@@ -80,6 +80,17 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
     ok(o.habis === false, scheme + ': Max yang masa aktifnya sudah lewat: PIN pemilik tidak aktif');
     ok(o.dimatikan === false, scheme + ': PIN pemilik yang dimatikan pemilik tetap mati');
 
+    step = 'kunci laba ' + scheme;
+    const kl = await ev(p, () => {
+      ownPut({ h: 'x', len: 4, hide: true }); lss('bisnisku-ownm', null);
+      db.hm = 'inc'; renDash();
+      const t = document.querySelector('.dtrio .dtc.dlk'), r = t && t.getBoundingClientRect();
+      const out = { ada: !!t, tampak: !!(r && r.width > 40 && r.height > 20 && getComputedStyle(t).display !== 'none'), teks: t ? t.textContent : '' };
+      ownPut({ off: 1 }); renDash();
+      return out;
+    });
+    ok(kl.ada && kl.tampak, scheme + ': mode karyawan dengan laba disembunyikan: kartu kunci "Laba bersih & margin" tampil (tidak tersembunyi)');
+    ok(/Khusus pemilik/.test(kl.teks), scheme + ': kartu kunci bertuliskan "Khusus pemilik"');
     step = 'file cadangan ' + scheme;
     const f = await ev(p, async () => {
       const keep = db.own; db.own = { h: 'p2$garam$hash', rc: 'p2$g2$h2', len: 4, t: Date.now() };

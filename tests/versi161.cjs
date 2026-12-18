@@ -20,7 +20,7 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
     step = 'unduhan ' + scheme;
     await ev(p, () => { dlSim('laporan.png') });
     await p.waitForTimeout(400);
-    let d = await ev(p, () => ({ on: $('dlp').classList.contains('on'), ok: $('dlp').classList.contains('ok'), t: $('dln').textContent, f: $('dlf').textContent, dots: getComputedStyle(document.querySelector('#dlp .bzs')).display, chk: getComputedStyle(document.querySelector('#dlp .dlk')).display, pe: getComputedStyle($('dlp')).pointerEvents }));
+    let d = await ev(p, () => ({ on: $('dlp').classList.contains('on'), ok: $('dlp').classList.contains('ok'), t: $('dln').textContent, f: $('dlf').textContent, dots: getComputedStyle(document.querySelector('#dlp .bzs')).display, chk: getComputedStyle(document.querySelector('#dlp .dlck')).display, pe: getComputedStyle($('dlp')).pointerEvents }));
     ok(d.on && !d.ok && d.t === 'Menyimpan file' && d.f === 'laporan.png', scheme + ': saat menyimpan, kartu tampil dengan judul dan nama file');
     ok(d.dots === 'flex' && d.chk === 'none', scheme + ': saat menyimpan yang tampil titik, bukan centang');
     ok(d.pe === 'auto', scheme + ': kartu menutupi layar sementara supaya tombol di belakangnya tidak kepencet');
@@ -28,11 +28,11 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
     ok(await ev(p, () => $('dlp').classList.contains('on') && !$('dlp').classList.contains('ok')), scheme + ': kabar kemajuan dari HP tidak membuat kartu salah tampil');
     await ev(p, () => { window.onNativeDone(true, 'laporan.png', 'Galeri, album Bisnisku') });
     await p.waitForTimeout(300);
-    d = await ev(p, () => ({ ok: $('dlp').classList.contains('ok'), t: $('dln').textContent, w: $('dlw').textContent, dots: getComputedStyle(document.querySelector('#dlp .bzs')).display, chk: getComputedStyle(document.querySelector('#dlp .dlk')).display }));
+    d = await ev(p, () => ({ ok: $('dlp').classList.contains('ok'), t: $('dln').textContent, w: $('dlw').textContent, dots: getComputedStyle(document.querySelector('#dlp .bzs')).display, chk: getComputedStyle(document.querySelector('#dlp .dlck')).display }));
     ok(d.ok && d.t === 'Berhasil tersimpan' && /Galeri/.test(d.w), scheme + ': selesai: judul Berhasil tersimpan dan lokasi simpan tampil');
     ok(d.dots === 'none' && d.chk === 'block', scheme + ': titik berubah jadi centang');
     await p.waitForTimeout(700);
-    const dash = await ev(p, () => getComputedStyle(document.querySelector('#dlp .dlk path')).strokeDashoffset);
+    const dash = await ev(p, () => getComputedStyle(document.querySelector('#dlp .dlck path')).strokeDashoffset);
     ok(parseFloat(dash) === 0, scheme + ': garis centang selesai digambar');
     ok(await ev(p, () => $('dlp').classList.contains('on')), scheme + ': kartu diam sebentar setelah berhasil');
     await p.waitForTimeout(1900);

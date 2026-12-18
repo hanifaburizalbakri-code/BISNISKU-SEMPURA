@@ -38,6 +38,7 @@ jobs:
           node tests/perbaikan2.cjs
           node tests/versi161.cjs
           node tests/versi162.cjs
+          node tests/versi163.cjs
           node tests/trial.cjs
           node tests/tema.cjs
           node tests/akun.cjs
