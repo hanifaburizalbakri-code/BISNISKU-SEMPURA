@@ -74,7 +74,8 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   step = 'pin'; await p.evaluate(() => { openSub('pin') }); await p.click('label[for="pintg"]');
   for (const r of [1, 2]) { for (const d of '2468') await p.click(`#lock [data-d="${d}"]`); await p.waitForTimeout(400) }
   ok(await p.evaluate(() => pinOn()), 'PIN aktif');
-  await p.reload(); await p.waitForTimeout(400);
+  await p.reload();
+  await p.waitForFunction(() => getComputedStyle(document.getElementById('lock')).display !== 'none', null, { timeout: 4000 }).catch(() => { });
   ok(await p.evaluate(() => getComputedStyle(document.getElementById('lock')).display !== 'none'), 'kunci sudah menutup dasbor sejak awal'); await p.waitForTimeout(2800);
   ok(await p.evaluate(() => !document.getElementById('lock').hidden), 'terkunci setelah dibuka ulang');
   for (const d of '2468') await p.click(`#lock [data-d="${d}"]`); await p.waitForTimeout(500);

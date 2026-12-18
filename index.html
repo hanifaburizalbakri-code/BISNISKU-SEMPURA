@@ -39,6 +39,7 @@ window.addEventListener('load',function(){setTimeout(function(){var m=(navigator
  P.removeItem=function(k){ri.call(this,k);try{if(this===window.localStorage&&dk(k))A.dsPut(String(k),DEL)}catch(e){}};
  P.clear=function(){var ks=[];try{if(this===window.localStorage)for(var i=0;i<this.length;i++)ks.push(this.key(i))}catch(e){}cl.call(this);ks.forEach(function(k){if(dk(k))try{A.dsPut(k,DEL)}catch(e){}})}})();
 </script>
+<script>/* tema layar buka dipasang paling awal, sebelum layar pertama tergambar (mencegah kedip warna lain saat buka cepat) */try{var _lk=(localStorage.getItem("bisnisku-look")||"modern|auto").split("|"),_r=document.documentElement;if(_lk[0]==="elegan")_lk[0]="warna";if(_lk[0]==="tinta"||_lk[0]==="simple")_lk[0]="modern";_r.setAttribute("data-style",_lk[0]);_r.classList.add("nt");if(_lk[1]==="dark"||(_lk[1]==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))_r.setAttribute("data-theme","dark")}catch(e){}</script>
 <script>try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==="bisnisku-pin"||k.indexOf("bisnisku-pin.")===0){document.documentElement.classList.add("lk0");break}}}catch(e){}</script>
 <script>
 var LANG=(function(){try{var l=localStorage.getItem('bisnisku-lang');return l==='en'||l==='ms'?l:'id'}catch(e){return 'id'}})();
@@ -2067,6 +2068,10 @@ body::before{animation:none!important}
 body{overflow-x:hidden}
 .ksr{min-width:0}.ksq{min-width:0}.ksq input{width:100%;min-width:0}
 .wrap{overscroll-behavior-x:contain}
+/* tabel harian & bulanan: judul kolom dan kolom pertama tetap kelihatan saat digeser; kotak tabel punya geser sendiri dengan tinggi terbatas */
+.wrap:has(>#tb),.wrap:has(>#ds){overflow:auto;max-height:max(220px,calc(100vh - 170px - env(safe-area-inset-top,0px)));max-height:max(220px,calc(100dvh - 170px - env(safe-area-inset-top,0px)));-webkit-overflow-scrolling:touch}
+#tb thead th,#ds thead th{position:sticky;top:0;z-index:3;box-shadow:inset 0 -1px 0 var(--line)}
+#tb thead th.k,#ds thead th.k{left:0;z-index:5}
 .kb4{display:flex!important;flex-wrap:wrap;gap:8px}.kb4 button{flex:1 1 84px;min-width:0}.kb4 .kgo{flex:1.32 1 150px}
 @media(max-width:399px){#k1 small{display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}#k1>div{display:flex;flex-direction:column;justify-content:space-between;gap:8px}#k1 b{white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums;font-size:clamp(.6rem,3.2vw,.95rem)}}
 @media(max-width:359px){#k1 .ic{display:none!important}}
@@ -2471,7 +2476,7 @@ $('acc').addEventListener('click',function(ev){var t=ev.target,b=t.closest&&t.cl
  else if(b.id==='acca'){var nm=($('accn').value||'').trim();if(!nm){toast('Isi nama usahanya dulu');return}var L2=accList();if(L2.length>=10){toast('Batas 10 usaha/cabang per akun');return}var id='a'+Date.now().toString(36);L2.push({id:id,name:nm});accSave(L2);
   if(!Store.write(id,{days:{},sa:{},man:{},prof:{name:nm},theme:db.theme,style:db.style,sv:SV})){accSave(L2.filter(function(z){return z.id!==id}));say('Usaha baru belum dibuat','Ruang penyimpanan aplikasi sepertinya penuh. Coba hapus foto produk yang tidak dipakai, lalu coba lagi.','warn');return}accGo(id)}
  else if(b.id==='accset'){$('acc').hidden=true;tab(4);setTimeout(function(){openSub('prof')},60)}});
-var PLK=3*864e5;
+var PLK_TTL=3*864e5;
 /* batas ganti per 7 hari; dicatat di data usaha (ikut cadangan) dan di HP, dipakai gabungan keduanya */
 var RLM={nama:[1,'Nama usaha','1 kali dalam seminggu',7],foto:[3,'Foto profil','3 kali dalam seminggu',7],wa:[2,'Nomor WhatsApp laporan','2 kali dalam seminggu',7],jam:[1,'Jam pengingat','1 kali dalam 2 hari',2]};
 function rlDay(k){return (RLM[k][3]||7)*864e5}
@@ -2691,13 +2696,13 @@ function pdfFromJpeg(jpg,w,h,dk){
  add(t+'trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF');
  var out=new Uint8Array(len),p=0;parts.forEach(function(u){out.set(u,p);p+=u.length});return out}
 function dl(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500)}
-var DLCB=null,dlH=null,DLT=null;
+var DLCB=null,dlH=null,DLT=null,DLT0=0;
 function dlStop(){clearInterval(DLT);DLT=null}
 function dlOff(){clearTimeout(dlH);dlStop();var b=$('dlp');b.classList.remove('on');setTimeout(function(){if(!b.classList.contains('on'))b.classList.remove('ok')},260)}
 function dlShow(t,w,f,ok){var b=$('dlp');clearTimeout(dlH);$('dln').textContent=t;$('dlw').textContent=w||'';$('dlf').textContent=f||'';b.classList.toggle('ok',!!ok);b.classList.add('on')}
 /* titik naik turun selama menyimpan; pengaman: kalau HP tidak menjawab 20 detik, kartu pasti tertutup */
-function dlSim(n){dlStop();dlShow('Menyimpan file','Sebentar ya, jangan tutup aplikasi dulu',n,false);var t0=Date.now();DLT=setInterval(function(){if(Date.now()-t0>20000){dlOff();toast('Penyimpanan tidak merespons')}},500)}
-window.onNativeProgress=function(p,n){};
+function dlSim(n){dlStop();dlShow('Menyimpan file','Sebentar ya, jangan tutup aplikasi dulu',n,false);DLT0=Date.now();DLT=setInterval(function(){if(Date.now()-DLT0>20000){dlOff();toast('Penyimpanan tidak merespons')}},500)}
+window.onNativeProgress=function(p,n){if(DLT)DLT0=Date.now()};
 function dlDone(n,where,cb){dlStop();if(cb)cb();dlShow('Berhasil tersimpan',where,n,true);clearTimeout(dlH);dlH=setTimeout(dlOff,1900)}
 window.onNativeDone=function(ok,n,where){dlStop();var cb=DLCB;DLCB=null;
  if(ok)dlDone(n,where,cb);
@@ -2745,14 +2750,15 @@ function bkInfo(){var t=lbGet(),has=Object.keys(db.days||{}).length>0,days=t?Mat
  $('lbinfo').textContent=t?'Cadangan file terakhir: '+new Date(t).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'Belum pernah dicadangkan ke file.';
  var show=has&&days>=7&&!bkSkip&&!(typeof accEmail==='function'&&accEmail());$('bkb').hidden=!show;if(show)$('bkt').textContent=t?'Sudah '+days+' hari belum cadangkan data.':'Data belum pernah dicadangkan ke file.'}
 function bkFile(){var d=new Date(),z=function(x){return ('0'+x).slice(-2)};
- saveBlob(new Blob([JSON.stringify(db)],{type:'application/json'}),'bisnisku-cadangan-'+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'.json',function(){lbSet();bkInfo()},true)}
+ var bo=Object.assign({},db);delete bo.own;
+ saveBlob(new Blob([JSON.stringify(bo)],{type:'application/json'}),'bisnisku-cadangan-'+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'.json',function(){lbSet();bkInfo()},true)}
 function bkFileG(){ownSoft('Menyimpan seluruh data usaha ke file',bkFile)}
 $('bfile').onclick=bkFileG;$('bkb1').onclick=bkFileG;$('bkb2').onclick=function(){bkSkip=true;$('bkb').hidden=true};
 $('rfile').onchange=function(){var f=this.files&&this.files[0],inp=this;if(!f)return;var r=new FileReader();
  r.onload=function(){var o;try{o=JSON.parse(String(r.result));if(!o||!o.days||typeof o.days!=='object')throw 0}catch(e){toast('File cadangan tidak valid');inp.value='';return}inp.value='';
   ownGate('Memulihkan data',function(){ask('Ganti data usaha ini dengan isi file?','File berisi '+Object.keys(o.days).length+' hari catatan. Data sekarang disimpan dulu sebagai salinan otomatis.','Pulihkan','warn',function(){try{histSnap('Sebelum dipulihkan dari file',true);
   var old=JSON.stringify(db);if(!LOADERR)Store.snapshot(old);
-  db=o;if(!db.sa)db.sa={};if(!db.man)db.man={};fixDb();db.sv=SV;var wasErr=LOADERR;LOADERR=false;
+  var keepOwn=db&&db.own;db=o;delete db.own;if(keepOwn)db.own=keepOwn;if(!db.sa)db.sa={};if(!db.man)db.man={};fixDb();db.sv=SV;var wasErr=LOADERR;LOADERR=false;
   if(!save()){db=JSON.parse(old);LOADERR=wasErr;toast('Gagal memulihkan, data lama tetap dipakai');return}
   build();bkInfo();var le=$('lerr');if(le)le.remove();toast('Data dipulihkan dari file')}catch(e){toast('File cadangan tidak valid')}})})};
  r.readAsText(f)};
@@ -3180,9 +3186,9 @@ var PINK='bisnisku-pin',BIOK='bisnisku-bio',PLK='bisnisku-pinlen',LK={m:'',buf:'
 function accSfx(){var e='';try{e=(lsRead('bisnisku-gacc')||'').toLowerCase().trim()}catch(x){}if(!e)return '';var h=5381;for(var i=0;i<e.length;i++)h=((h<<5)+h+e.charCodeAt(i))|0;return '.'+(h>>>0).toString(36)}
 function pinKeys(){var f=accSfx();PINK='bisnisku-pin'+f;BIOK='bisnisku-bio'+f;PLK='bisnisku-pinlen'+f;
  if(f){try{if(!localStorage.getItem('bisnisku-pinmig')){var o=localStorage.getItem('bisnisku-pin');
-  if(o){if(!localStorage.getItem(PINK))localStorage.setItem(PINK,o);var b=localStorage.getItem('bisnisku-bio'),l=localStorage.getItem('bisnisku-pinlen');if(b&&!localStorage.getItem(BIOK))localStorage.setItem(BIOK,b);if(l&&!localStorage.getItem(PLK))localStorage.setItem(PLK,l);
-   if(localStorage.getItem(PINK)===o){localStorage.removeItem('bisnisku-pin');localStorage.removeItem('bisnisku-bio');localStorage.removeItem('bisnisku-pinlen')}}
-  localStorage.setItem('bisnisku-pinmig','1')}}catch(x){}}}
+  if(o){var nw=!localStorage.getItem(PINK);if(nw)localStorage.setItem(PINK,o);var b=localStorage.getItem('bisnisku-bio'),l=localStorage.getItem('bisnisku-pinlen');if(nw&&b&&!localStorage.getItem(BIOK))localStorage.setItem(BIOK,b);if(nw&&l&&!localStorage.getItem(PLK))localStorage.setItem(PLK,l);
+   if(localStorage.getItem(PINK)===o){localStorage.removeItem('bisnisku-pin');localStorage.removeItem('bisnisku-bio');localStorage.removeItem('bisnisku-pinlen')}
+   localStorage.setItem('bisnisku-pinmig','1')}}}catch(x){}}}
 pinKeys();
 function lsg(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lss(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
@@ -3201,6 +3207,7 @@ function pinCheck(p){var st=pinGet();if(!st)return Promise.resolve(false);
  return pinHash(p).then(function(h){if(h!==st)return false;pinMake(p).then(function(n){pinPut(n)});return true})}
 /* masa tunggu PIN salah dihitung pakai jam "sejak HP menyala" dari Android (tidak bisa diakali dengan mengubah jam HP);
    HP dinyalakan ulang -> sisa waktu tidak berkurang. Makin sering salah, makin lama (sampai 24 jam). */
+function bootN(){try{if(window.BisnisAndroid&&BisnisAndroid.bootN){var b=+BisnisAndroid.bootN();if(b>=0)return b}}catch(e){}return null}
 function upNow(){try{if(window.BisnisAndroid&&BisnisAndroid.upMs){var u=+BisnisAndroid.upMs();if(u>0)return u}}catch(e){}return null}
 function lkLeft(key,get,set){var f={};try{f=JSON.parse(get(key)||'{}')}catch(e){}
  if(f.u&&!f.rem){f.rem=Math.max(0,f.u-Date.now());delete f.u}if(!f.rem)return 0;
@@ -3282,18 +3289,18 @@ function loginStart(mode){var old=accEmail(),email,L,TK,sw=mode==='switch';if(AC
  .then(function(){ACC.login=true;return gLogin()}).then(function(e){email=e;clearTimeout(ACC.lt);if(sw&&e===old)throw new Error('sama');if(mode==='first')glogMsg('Memeriksa data di Google Drive…',true);if(sw)busyOn('Memeriksa data akun baru','Mencari data Bisnisku di Google Drive '+e+'…');return gdTok()})
  .then(function(t){TK=t;return gdList(t)}).then(function(list){L=list;return gdBest(TK,L)}).then(function(best){if(best)L=[best].concat(L.filter(function(x){return x.id!==best.id}));else L=[];ACC.login=false;
    if(mode==='switch'){
-    if(L.length){try{if(window.__DUR&&__DUR.dsHistClear)__DUR.dsHistClear()}catch(x){}HIST.off=true;accSet(email);busyStep('Mengembalikan data dari Google Drive '+email+'… Jangan tutup aplikasi ya.');return gdRestore(L[0].id,'replace')}
+    if(L.length){try{if(window.__DUR&&__DUR.dsHistClear)__DUR.dsHistClear()}catch(x){}HIST.off=true;accSet(email);busyStep('Mengembalikan data dari Google Drive '+email+'… Jangan tutup aplikasi ya.');return gdRestore(L[0].id,'replace').then(function(ok){if(!ok)throw new Error('Gagal mengembalikan data. Coba lagi.');return ok})}
     busyOff();return ask('Akun ini belum punya data Bisnisku',email+' belum pernah menyimpan data Bisnisku. Mulai dari kosong dengan akun ini? Data akun '+old+' tetap aman di Google Drive akun tersebut.','Mulai dari kosong','warn').then(function(y){if(!y){try{BisnisAndroid.gdSetAccount&&BisnisAndroid.gdSetAccount(old)}catch(x){}throw new Error('batal')}
     accSet(email);wipeLocal();toast('Masuk sebagai '+email);setTimeout(function(){location.reload()},700);return true})}
    if(!L.length){accSet(email);glogDone();toast('Masuk sebagai '+email);syncSoon(1500);return true}
    if(localCount()===0){accSet(email);glogMsg('Mengembalikan data dari Google Drive…',true);return gdRestore(L[0].id,'quiet').then(function(ok){if(!ok)throw new Error('Gagal mengembalikan data. Coba lagi.');return ok})}
    accSet(email);glogMsg('Menggabungkan data HP dengan Google Drive…',true);return gdRestore(L[0].id,'quiet',true).then(function(ok){if(!ok)throw new Error('Gagal mengembalikan data. Coba lagi.');return ok})})
  .then(function(r){ACC.ls=false;return r},function(e){ACC.ls=false;clearTimeout(ACC.lt);busyOff();throw e})
- .catch(function(e){ACC.login=false;if(old){try{BisnisAndroid.gdSetAccount&&BisnisAndroid.gdSetAccount(old)}catch(x){}}var m=String(e&&e.message||e);if(m==='sama'){toast('Itu akun yang sedang dipakai');return false}var t=/^batal$/.test(m)?'Dibatalkan. Ketuk tombol untuk mencoba lagi.':(/akun|Gagal mengembalikan/.test(m)?m:gdMsg(e));if(mode==='first')glogMsg(t,false);else if(!/^batal$/.test(m))say(sw?'Belum bisa ganti akun':'Belum berhasil',t,'warn',function(){loginStart(mode)},'Coba lagi');return false})}
+ .catch(function(e){ACC.login=false;if(old){try{BisnisAndroid.gdSetAccount&&BisnisAndroid.gdSetAccount(old)}catch(x){}if(sw&&accEmail()!==old)accSet(old)}var m=String(e&&e.message||e);if(m==='sama'){toast('Itu akun yang sedang dipakai');return false}var t=/^batal$/.test(m)?'Dibatalkan. Ketuk tombol untuk mencoba lagi.':(/akun|Gagal mengembalikan/.test(m)?m:gdMsg(e));if(mode==='first')glogMsg(t,false);else if(!/^batal$/.test(m))say(sw?'Belum bisa ganti akun':'Belum berhasil',t,'warn',function(){loginStart(mode)},'Coba lagi');return false})}
 function accLogout(){var e=accEmail();if(!e)return;ownGate('Keluar dari akun Google',function(){ask('Keluar dari '+e+'?','Data disimpan dulu ke Google Drive, lalu dihapus dari HP ini. Masuk lagi dengan akun yang sama untuk mengembalikannya.','Keluar','warn',accLogout2)})}
 function accLogout2(){var e=accEmail();if(!e)return;
  busyOn('Menyimpan data sebelum keluar','Data kamu diamankan dulu ke Google Drive '+e+'…');syncNow(true).then(function(ok){busyOff();if(!ok){say('Belum bisa keluar','Data belum tersimpan ke Google Drive, jadi kamu belum dikeluarkan supaya data tidak hilang. Sambungkan internet lalu coba lagi.','warn',accLogout2,'Coba lagi');return}busyOn('Keluar dari akun','Sampai jumpa lagi…');
-  try{BisnisAndroid.gdLogout&&BisnisAndroid.gdLogout()}catch(x){}lss('bisnisku-gacc',null);wipeLocal();toast('Sudah keluar');setTimeout(function(){location.reload()},700)})}
+  try{BisnisAndroid.gdLogout&&BisnisAndroid.gdLogout()}catch(x){}try{BisnisAndroid.tgSet&&BisnisAndroid.tgSet(JSON.stringify({url:'',on:false,auth:{}}))}catch(x){}try{BisnisAndroid.alarmSet&&(BisnisAndroid.alarmSet(JSON.stringify({k:'rem',on:false})),BisnisAndroid.alarmSet(JSON.stringify({k:'wa',on:false})))}catch(x){}lss('bisnisku-gacc',null);lss('bisnisku-sup',null);lss('bisnisku-supm',null);wipeLocal();toast('Sudah keluar');setTimeout(function(){location.reload()},700)})}
 /* lembar Akun di Pengaturan */
 function gaccOpen(){if(!accCan()){toast('Akun Google hanya ada di aplikasi Android');return}if(!accEmail()){glogShow();return}
  if(!$('gacc')){var d=document.createElement('div');d.className='sheet';d.id='gacc';d.hidden=true;d.innerHTML='<div class="sbg" data-gx="1"></div><div class="sp"><div class="gr"></div><h3>Akun</h3><div class="ga-card"><span class="ga-av" id="gaav"></span><span class="ga-tx"><b id="gaem" data-nt=""></b><small id="gast"></small></span></div><button class="zbt" id="gasave" style="width:100%;margin-top:14px">Simpan sekarang</button><button class="btn2 alt" id="gasw" style="width:100%;margin-top:10px">Ganti akun Google</button><button class="lnk" id="gahis" style="display:block;margin:14px auto 0;font-weight:600">Riwayat versi sebelumnya</button><button class="lnk ga-out" id="gaout">Keluar</button><p class="muted2" style="margin-top:12px">Setiap perubahan tersimpan otomatis ke folder khusus Bisnisku di Google Drive akun ini, dalam 10 detik. Uninstall atau ganti HP? Masuk lagi dengan akun ini, data langsung muncul.</p></div>';document.body.appendChild(d);
@@ -3651,7 +3658,8 @@ function entRaw(){var r='',e=null;try{r=lsRead('bisnisku-ent')||'';e=JSON.parse(
  /* tanda tangan belum selesai dicek -> belum dipercaya (aman: tidak ada celah sesaat saat aplikasi baru dibuka) */
  if(ENT_CHK.ok!==true&&PAY_ENFORCE)return null;if(ENT_CHK.ok===false)return null;e.e=+d.e||0;e.b=d.b||'';return e}
 /* status dipercaya maksimal 7 hari sejak cek terakhir yang berhasil, dan tidak lewat masa aktif dari Google */
-function entStale(){var e=entRaw();if(!e)return false;var n=nowSafe();return n-e.t>ENT_MAX||e.t>Date.now()+864e5||(e.e>0&&n>e.e+864e5)}
+function entMono(e){var u=upNow();return u!==null&&typeof e.m==='number'&&u>=e.m&&typeof e.bn==='number'&&bootN()===e.bn?e.t+(u-e.m):null}
+function entStale(){var e=entRaw();if(!e)return false;var mn=entMono(e),mono=mn!==null,n=mono?mn:nowSafe();return n-e.t>ENT_MAX||(!mono&&e.t>Date.now()+864e5)||(e.e>0&&n>e.e+864e5)}
 function ent(){var e=entRaw();return e&&!entStale()?e:null}
 function entPend(){return lsg('bisnisku-pend')==='1'}
 /* tester gratis sampai 14 Des 2027 (janji untuk yang bantu tes): statusnya dicek ke server pakai token Google, hasilnya disimpan di HP untuk dipakai saat offline */
@@ -3724,7 +3732,7 @@ function entServer(cand,i,st){var ac=acctId();
  .then(function(r){return r.json()}).then(function(j){clearTimeout(to);
   if(j&&j.ok&&j.ent&&j.sig){var d=null;try{d=JSON.parse(j.ent)}catch(x){}
    return entSigOk(j.ent,j.sig).then(function(v){if(!v||!d||d.a!==ac||d.p!==c.k){entServer(cand,i+1,st);return}
-    var was=entRaw();lss('bisnisku-ever','1');lss('bisnisku-vfail',null);lsWrite('bisnisku-ent',JSON.stringify({p:d.p,t:Date.now(),e:d.e,tok:c.x.token||'',auto:d.r!==false,ent:j.ent,sig:j.sig}));ENT_CHK={raw:null,ok:null};
+    var was=entRaw();lss('bisnisku-ever','1');lss('bisnisku-vfail',null);lsWrite('bisnisku-ent',JSON.stringify({p:d.p,t:Date.now(),m:upNow(),bn:bootN(),e:d.e,tok:c.x.token||'',auto:d.r!==false,ent:j.ent,sig:j.sig}));ENT_CHK={raw:null,ok:null};
     if(!$('pw').hidden){busyOff();pwClose();toast('Terima kasih! Paket '+PLANS[d.p].nm+' aktif');BILL.loud=false;planUI();renGate()}else entDone(BILL.loud||!was||was.p!==d.p?'Paket '+PLANS[d.p].nm+' aktif':'')})}
   if(j&&j.code==='akun_beda')st.beda=true;if(j&&j.code==='pending')st.pend=true;
   if(j&&/^(google_error|server_error|akses_google_ditolak|terlalu_sering)$/.test(j.code||'')){fail();return}
@@ -4644,7 +4652,7 @@ function ownLocal(){try{return JSON.parse(lsRead(OWNK)||'null')}catch(e){return 
 function ownGet(){var a=ownLocal(),b=(typeof db==='object'&&db&&db.own)||null;if(a&&b)return (b.t||0)>(a.t||0)?b:a;return a||b||null}
 function ownSync(){try{var o=ownGet();if(!o)return;if(!db.own||db.own.t!==o.t){db.own=o;save()}var a=ownLocal();if(!a||a.t!==o.t)lsWrite(OWNK,JSON.stringify(o))}catch(e){}}
 function ownPut(o){o.t=Date.now();lsWrite(OWNK,JSON.stringify(o));db.own=o;save()}
-function ownOn(){var o=ownGet();if(!(o&&o.h&&!o.off))return false;try{return !pNoMax()}catch(e){return true}}
+function ownOn(){var o=ownGet();if(!(o&&o.h&&!o.off))return false;try{if(!pNoMax())return true;var e=entRaw();if(!(e&&e.p==='max'))return false;var mn=entMono(e);return !(e.e>0&&(mn!==null?mn:nowSafe())>e.e+864e5)}catch(x){return true}}
 function ownIs(){return !ownOn()||lsg(OWNM)==='1'}
 function labaHid(){var o=ownGet();return ownOn()&&!!o.hide&&lsg(OWNM)!=='1'}
 function ownLen(){var o=ownGet();return o&&o.len===6?6:4}
