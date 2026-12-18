@@ -403,7 +403,7 @@ export async function handle(req, env, fetchFn = fetch) {
           const tok = b.tok; delete b.tok; delete b.tu;
           if (typeof tok === 'string' && tok) {
             const g = await emailDariToken({ token: tok }, fetchFn);
-            if (!g.res) { const em = normEmail(g.email); if (daftarOwner(env).has(em)) b.tu = Date.parse(OWNER_UNTIL); else if (daftarTester(env).has(em)) b.tu = Date.parse(TESTER_UNTIL); }
+            if (!g.res) { const em = normEmail(g.email); if (daftarOwner(env).has(em)) b.tu = Math.min(Date.parse(OWNER_UNTIL), Date.now() + 3 * 366 * 864e5); else if (daftarTester(env).has(em)) b.tu = Date.parse(TESTER_UNTIL); }
           }
           id = String(b.id || '');
           const h = new Headers(req.headers); h.delete('content-length');

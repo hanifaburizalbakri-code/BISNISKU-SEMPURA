@@ -443,6 +443,6 @@ test('worker: tu dari klien dibuang; hanya token Google milik pemilik/tester yan
   // token tester: tu = batas tester
   await kirim({ tok: 'ya29.token_tester_satu_12345' }, google('Tester1@gmail.com')); assert.equal(masuk.tu, Date.parse('2027-12-14T23:59:59+07:00')); assert.equal(masuk.tok, undefined);
   // token pemilik: tu = batas pemilik
-  await kirim({ tok: 'ya29.token_pemilik_12345678' }, google('pemilik@gmail.com')); assert.equal(masuk.tu, Date.parse('2099-12-31T23:59:59+07:00'));
+  await kirim({ tok: 'ya29.token_pemilik_12345678' }, google('pemilik@gmail.com')); assert.ok(masuk.tu > Date.now() + 2 * 366 * 864e5 && masuk.tu < Date.now() + 4 * 366 * 864e5 - 864e5, 'tu pemilik harus masuk jendela yang diterima server tg (di bawah 4 tahun)');
   assert.equal(masuk.id, ID);
 });
