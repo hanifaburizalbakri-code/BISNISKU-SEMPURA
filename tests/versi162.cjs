@@ -60,7 +60,7 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
     });
     ok(z.bnTetap === true, scheme + ': penghitung restart tidak tertimpa data server');
     ok(z.basi === false && z.pemilik === true, scheme + ': jam dimajukan 60 hari (entitlement asli, langganan sah): status paket dan PIN pemilik tetap berlaku');
-    ok(z.pemilikTanpaUp === false, scheme + ': tanpa penghitung internal, perilaku lama (jam maju mematikan gerbang) tidak berubah');
+    ok(z.pemilikTanpaUp === true, scheme + ': tanpa penghitung internal, jam maju tidak lagi melepas gembok (gagal tertutup)');
     step = 'PIN pemilik ' + scheme;
     const o = await ev(p, () => {
       const out = {}; const e0 = entRaw, pl0 = plan, pe0 = PAY_ENFORCE;
@@ -77,7 +77,7 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
     });
     ok(o.maxBasi === true, scheme + ': pemilik Max dengan status basi: PIN pemilik tetap diminta');
     ok(o.tanpaPaket === false && o.pro === false, scheme + ': tanpa Max sama sekali (Free atau Pro): PIN pemilik tetap tidak aktif seperti aturan paket');
-    ok(o.habis === false, scheme + ': Max yang masa aktifnya sudah lewat: PIN pemilik tidak aktif');
+    ok(o.habis === true, scheme + ': Max yang masa aktifnya lewat menurut jam HP: PIN pemilik tetap aktif sampai server memastikan');
     ok(o.dimatikan === false, scheme + ': PIN pemilik yang dimatikan pemilik tetap mati');
 
     step = 'kunci laba ' + scheme;

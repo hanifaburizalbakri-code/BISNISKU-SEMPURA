@@ -137,6 +137,7 @@ body{margin:0;background:#fff;color:var(--ink);font-family:system-ui,-apple-syst
 .dots{width:190px;border:0;border-bottom:3px dotted var(--ink);background:transparent;text-align:center;font:inherit;font-size:1.25rem;font-weight:800;padding:6px 4px;color:var(--ink)}
 .dots::placeholder{color:rgba(26,18,0,.45)}
 .wrap{overflow-x:auto;background:#fff}
+.wl{transform:translateZ(0)}
 table{border-collapse:collapse;min-width:100%;font-size:.9rem}
 th,td{border:2px solid var(--line);padding:0;text-align:right;white-space:nowrap;background:#fff}
 th{background:var(--amber);padding:9px 8px;font-weight:800;font-size:.8rem;text-align:center}
@@ -1824,7 +1825,9 @@ html[data-theme="dark"] .bsum{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .bchart circle{fill:currentColor}.bchart circle.lst{fill:var(--neg)}.bchart text{font-size:9px;fill:var(--mut);font-family:inherit}.bchart text.cur{fill:var(--ink);font-weight:700}.bchart text.lv{fill:var(--neg);font-weight:700;font-size:10px}
 .brw{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line,var(--bd))}.brw b{display:block;font-size:.86rem}.brw small{color:var(--mut);font-size:.76rem}
 .swn{background:color-mix(in srgb,var(--neg) 9%,var(--surf));border:1px solid color-mix(in srgb,var(--neg) 30%,var(--bd));border-radius:16px;padding:11px 14px;margin:0 0 10px}.swn b{display:block;color:var(--neg);font-size:.88rem}.swn small{color:var(--mut);font-size:.78rem}
-.sbar{display:block;height:5px;border-radius:9px;background:var(--soft);margin-top:7px;overflow:hidden}.sbar i{display:block;height:100%;border-radius:9px}.sbar .neg{background:var(--neg)}.sbar .warn{background:#E8A33B}.sbar .pos{background:var(--pos)}
+.sbar{display:block;height:5px;border-radius:9px;background:var(--soft);margin-top:7px;overflow:hidden}.sbar i{display:block;height:100%;border-radius:9px}.sbar .neg{background:var(--neg)}.sbar .warn{background:#E8A33B}.sbar .pos{background:var(--p1,var(--ink))}
+#pbel,#pstk{padding-left:12px;padding-right:12px}
+.blr .kln small,.blr2 .kln small,.srw .kln small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srw.off{opacity:.78}.chip2{font-size:.72rem;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--soft);color:var(--ink);flex:none}
 .sft{text-align:center;margin:10px 8px 0}
 /* kalkulator: masukkan ke */
@@ -2097,7 +2100,7 @@ nav{grid-template-columns:repeat(5,minmax(0,1fr))}nav button{min-width:0}nav but
 <div class="bkb" id="rmb" hidden><b id="rmt">Belum catat omset hari ini.</b><button id="rmb1">Catat sekarang</button><button id="rmb2">Nanti</button></div>
 <div class="bkb" id="bkb" hidden><b id="bkt">Data belum dicadangkan.</b><button id="bkb1">Cadangkan sekarang</button><button id="bkb2">Nanti</button></div>
 <div class="kpi" id="k1"></div>
-<div class="wrap"><table id="tb"></table></div><div id="ptarD" style="padding-top:12px"></div>
+<div class="wrap wl"><table id="tb"></table></div><div id="ptarD" style="padding-top:12px"></div>
 <p class="note">Ketuk sel, ketik angka. Rp dan titik terisi sendiri. Ketik nama bulan di atas (misal Agustus) untuk pindah bulan.<br><button class="lnk" id="pen1">✎ Edit nama kolom</button> &nbsp; <button class="lnk" id="exp1">⬇ Unduh laporan</button></p><div class="prof" id="pn1" hidden></div>
 <h2>Omset, pengeluaran, dan margin per hari</h2>
 <div class="lg" id="lg1"></div><div class="ch" id="c1"></div>
@@ -2107,7 +2110,7 @@ nav{grid-template-columns:repeat(5,minmax(0,1fr))}nav button{min-width:0}nav but
 <section id="p2" hidden>
 <div class="ttl"><div class="r"><button id="yprev" aria-label="Tahun sebelumnya">‹</button><input class="dots" id="yr" inputmode="numeric" aria-label="Tahun"><button id="ynext" aria-label="Tahun berikutnya">›</button></div></div>
 <div class="kpi" id="k2"></div>
-<div class="wrap"><table id="ds"></table></div>
+<div class="wrap wl"><table id="ds"></table></div>
 <p class="note">Isi langsung di tabel ini, grafik ikut berubah. Sel abu-abu dihitung otomatis dari catatan harian bulan itu.<br><button class="lnk" id="pen2">✎ Edit nama kolom</button> &nbsp; <button class="lnk" id="exp2">⬇ Unduh laporan</button></p><div class="prof" id="pn2" hidden></div>
 <h2 class="soonh">Laporan keuangan lanjutan</h2><div class="mlist soon"><button class="mrow" data-soon="1" type="button"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg></span><span class="mt"><b>Arus kas</b><small>Uang masuk dan uang keluar per periode</small></span><span class="bdg">Segera hadir</span></button><button class="mrow" data-soon="1" type="button"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><span class="mt"><b>Neraca</b><small>Harta, utang, dan modal usaha</small></span><span class="bdg">Segera hadir</span></button></div>
 </section>
@@ -4652,7 +4655,7 @@ function ownLocal(){try{return JSON.parse(lsRead(OWNK)||'null')}catch(e){return 
 function ownGet(){var a=ownLocal(),b=(typeof db==='object'&&db&&db.own)||null;if(a&&b)return (b.t||0)>(a.t||0)?b:a;return a||b||null}
 function ownSync(){try{var o=ownGet();if(!o)return;if(!db.own||db.own.t!==o.t){db.own=o;save()}var a=ownLocal();if(!a||a.t!==o.t)lsWrite(OWNK,JSON.stringify(o))}catch(e){}}
 function ownPut(o){o.t=Date.now();lsWrite(OWNK,JSON.stringify(o));db.own=o;save()}
-function ownOn(){var o=ownGet();if(!(o&&o.h&&!o.off))return false;try{if(!pNoMax())return true;var e=entRaw();if(!(e&&e.p==='max'))return false;var mn=entMono(e);return !(e.e>0&&(mn!==null?mn:nowSafe())>e.e+864e5)}catch(x){return true}}
+function ownOn(){var o=ownGet();if(!(o&&o.h&&!o.off))return false;try{if(!pNoMax())return true;var e=entRaw();return !!(e&&e.p==='max')}catch(x){return true}}
 function ownIs(){return !ownOn()||lsg(OWNM)==='1'}
 function labaHid(){var o=ownGet();return ownOn()&&!!o.hide&&lsg(OWNM)!=='1'}
 function ownLen(){var o=ownGet();return o&&o.len===6?6:4}
