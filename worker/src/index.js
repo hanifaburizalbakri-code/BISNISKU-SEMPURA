@@ -390,6 +390,7 @@ export async function handle(req, env, fetchFn = fetch) {
   try {
     if (req.method === 'POST' && url.pathname !== '/v1/tg/hook' && await kebanyakan(req, env, url.pathname)) return json({ ok: false, code: 'terlalu_sering' }, 429);
     if ((url.pathname.startsWith('/v1/tg/') || url.pathname.startsWith('/v1/sup/')) && req.method === 'POST') {
+      if (PERLU_ITG.includes(url.pathname)) console.log('itg-cek', url.pathname, 'token_ada=' + (String(req.headers.get('x-itg') || '').length >= 20));
       if (PERLU_ITG.includes(url.pathname) && !(await integritasOk(req, env, fetchFn))) return json({ ok: false, code: 'integritas_gagal' }, 403);
       if (+(req.headers.get('content-length') || 0) > 1600000) return json({ ok: false, code: 'terlalu_besar' }, 413);
       if (url.pathname === '/v1/tg/hook') { if (!env.TG) return json({ ok: false, code: 'bot_belum_siap' }, 503); return await hookRoute(req, env); }
