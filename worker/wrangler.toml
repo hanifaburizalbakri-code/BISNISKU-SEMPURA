@@ -12,7 +12,7 @@ enabled = true
 PACKAGE_NAME = "com.bisnisku.sempura"
 TG_OPEN = "0"
 # Play Integrity untuk chat support & sambung Telegram. Biarkan "0" sampai aplikasi Android mengirim token x-itg.
-INTEGRITY_CHECK = "0"
+INTEGRITY_CHECK = "1"
 
 # Laporan Telegram: satu Durable Object (SQLite, paket gratis) untuk sambungan & penerima.
 # Secret: TELEGRAM_BOT_TOKEN (dari GitHub Secrets). TG_OPEN=0: Telegram hanya untuk Max (status bertanda tangan) atau masa coba 7 hari.
