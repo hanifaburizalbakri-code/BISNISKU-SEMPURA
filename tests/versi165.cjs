@@ -1,4 +1,4 @@
-// Tes 19 Des: tabel Pembukuan digambar di lapisan sendiri (anti bolong saat scroll) tanpa mengubah tampilan/cara kerja tabel.
+// Tes 19 Des: anti bolong di Pembukuan: tepi tabel tanpa topeng pudar, animasi masuk tidak menahan lapisan setelah selesai (tampilan akhir sama), tabel tetap utuh. Dicek juga setelah pindah tab dan kembali.
 const { chromium } = require('playwright');
 const path = require('path');
 const APP = 'file://' + path.join(path.resolve(__dirname, '..'), process.env.APPFILE || 'index.html');
@@ -16,6 +16,10 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
       const o = {}; const wr = document.querySelector('#tb').parentElement, tb = document.querySelector('#tb');
       o.rows = tb.querySelectorAll('tbody tr').length || tb.querySelectorAll('tr').length;
       o.cls = wr.className; o.tf = getComputedStyle(wr).transform;
+      const sec = document.getElementById('p1'), held = () => sec.getAnimations({ subtree: true }).filter(a => a.playState === 'finished' && /both|forwards/.test(a.effect.getTiming().fill)).length;
+      o.maskTb = getComputedStyle(wr).maskImage; o.maskDs = getComputedStyle(document.querySelector('#ds').parentElement).maskImage; wr.scrollLeft = 80; await new Promise(r => setTimeout(r, 150)); o.maskTbGeser = getComputedStyle(wr).maskImage; wr.scrollLeft = 0;
+      await new Promise(r => setTimeout(r, 1500)); o.held1 = held(); o.op = getComputedStyle(sec).opacity; o.tfSec = getComputedStyle(sec).transform;
+      document.querySelectorAll('.nav button')[0].click(); await new Promise(r => setTimeout(r, 700)); document.querySelectorAll('.nav button')[1].click(); await new Promise(r => setTimeout(r, 2200)); o.held2 = held(); o.op2 = getComputedStyle(sec).opacity;
       o.noOverflow = document.documentElement.scrollWidth <= innerWidth + 1;
       const k = tb.querySelector('td.k,th.k'); wr.scrollLeft = 120; await new Promise(r => setTimeout(r, 150));
       o.kSticky = Math.abs(k.getBoundingClientRect().left - wr.getBoundingClientRect().left) < 2;
@@ -26,7 +30,12 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
       o.avg = d.reduce((a, c) => a + c, 0) / d.length; o.max = Math.max.apply(null, d); return o;
     });
     perf.push(r.avg.toFixed(1) + '/' + r.max.toFixed(0));
-    if (!process.env.APPFILE) { ok(/wl/.test(r.cls) && r.tf !== 'none', scheme + ' ' + w + ': tabel punya lapisan sendiri'); }
+    if (!process.env.APPFILE) {
+      ok(!/\bwl\b/.test(r.cls), scheme + ' ' + w + ': lapisan tambahan lama sudah dicabut');
+      ok(r.maskTb === 'none' && r.maskDs === 'none' && r.maskTbGeser === 'none', scheme + ' ' + w + ': tepi tabel tanpa topeng pudar (' + r.maskTb + '/' + r.maskDs + '/' + r.maskTbGeser + ')');
+      ok(r.held1 === 0 && r.held2 === 0, scheme + ' ' + w + ': tidak ada animasi yang menahan lapisan di Pembukuan (' + r.held1 + '/' + r.held2 + ')');
+      ok(r.op === '1' && r.op2 === '1' && (r.tfSec === 'none' || r.tfSec === 'matrix(1, 0, 0, 1, 0, 0)'), scheme + ' ' + w + ': tampilan akhir halaman tetap sama (terlihat penuh, tidak bergeser)');
+    }
     ok(r.rows > 20, scheme + ' ' + w + ': baris tabel utuh (' + r.rows + ')');
     ok(r.noOverflow, scheme + ' ' + w + ': halaman tidak melebar ke samping');
     ok(r.kSticky, scheme + ' ' + w + ': kolom Hari tetap menempel saat digeser ke samping');
