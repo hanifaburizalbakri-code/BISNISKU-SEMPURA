@@ -10,7 +10,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   p.on('pageerror', e => errors.push(step + ': ' + e.message)); p.on('dialog', d => d.accept());
   await p.addInitScript(() => { localStorage.setItem('bisnisku-r1', '1') });
   await p.goto(APP); await p.waitForTimeout(2500);
-  await p.evaluate(async () => { const h = await pinMake('1234'); ownPut({ h, len: 4, rc: await pinMake('rc:ABCD1234'), hide: false }); lss(OWNM, null); applyOwn(); window.__ran = 0; ownGate('Tes aksi pemilik', function () { window.__ran = 1 }) });
+  await p.evaluate(async () => { const h = await pinMake('1234'); ownPut({ h, len: 4, rc: await pinMake('rc:ABCD1234'), hide: false }); lss(ownM(), null); applyOwn(); window.__ran = 0; ownGate('Tes aksi pemilik', function () { window.__ran = 1 }) });
   const tap = async s => { for (const d of s) { await p.click('#lock [data-d="' + d + '"]', { force: true, timeout: 800 }).catch(() => { }) } await p.waitForTimeout(450) };
   const S = () => p.evaluate(() => ({ cd: $('lock').classList.contains('lkcd'), hid: $('lock').hidden, msg: $('lkm').textContent, dots: LK.buf.length, ran: window.__ran, op: getComputedStyle(document.querySelector('#lock [data-d="1"]')).opacity, pe: getComputedStyle(document.querySelector('#lock [data-d="1"]')).pointerEvents, left: ownLockLeft() }));
 
