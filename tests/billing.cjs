@@ -189,6 +189,20 @@ const fakeNative = () => {
   ok((await p.evaluate(() => __play.buys.length)) === 0, 'belum masuk akun Google: pembelian tidak dibuka');
   await p.evaluate(() => lsWrite('bisnisku-gacc', 'budi@gmail.com'));
 
+  step = 'sudah berlangganan (kode 7)';
+  await refresh([]);
+  ok((await st()).plan === 'free', 'awal: belum ada langganan tercatat di HP');
+  await p.evaluate(PRO => { __play.list = [PRO]; __play.err = 0; onBillErr(7) }, PRO); await p.waitForTimeout(400);
+  ok((await st()).plan === 'pro', 'Google Play bilang sudah berlangganan: aplikasi langsung memeriksa ulang dan Pro aktif');
+
+  step = 'kunci server tidak dikenal';
+  await refresh([]);
+  SRV.forge = true; await refresh([PRO], true);
+  s = await st();
+  ok(s.plan === 'free' && /belum bisa memastikannya/.test(s.toast), 'tanda tangan server tidak cocok: tetap terkunci, pesan minta perbarui aplikasi (bukan "tidak ada langganan")');
+  SRV.forge = false; await refresh([PRO]);
+  ok((await st()).plan === 'pro', 'tanda tangan cocok lagi: Pro aktif');
+
   step = 'mode tester';
   await p.evaluate(() => { PAY_ENFORCE = false });
   ok(await p.evaluate(() => isPro() && isMax()), 'mode tester/pengembang: semua fitur terbuka');

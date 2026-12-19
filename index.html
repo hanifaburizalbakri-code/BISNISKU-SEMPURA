@@ -3688,7 +3688,7 @@ var ENT_MAX=7*864e5;
    hapus data aplikasi / pasang ulang lalu mundurkan jam HP tidak bisa memperpanjang masa coba */
 function nowSafe(){var n=Date.now(),m=+lsg('bisnisku-tmax2')||0,d=0;try{d=+(db&&db.tmax)||0}catch(e){}if(n>m+6e4)lss('bisnisku-tmax2',String(n));try{if(db&&n>d+6*3600e3&&n<Date.now()+1e3)db.tmax=n}catch(e){}return Math.max(n,m,d)}
 /* status langganan diperiksa server Bisnisku (Google Play API) lalu ditandatangani; aplikasi hanya percaya yang tanda tangannya cocok */
-var ENT_URL='https://bisnisku-billing.bisnisku-support.workers.dev/v1/verify',ENT_PUB=['0441d861bb5f6f11ff8e62bbefc141f6e07017d5ea11c0dbd6c90368c43571288a370dbf5155acb22335ec7cf8f5d45c5ba1043f184ea1ae15ab76c0f62bc6b5c6','043585bcbe6faf9a3883df517179cffbad07262c52dfb562ccb9e01f990a48c2607fa59366b287ae7bba0133a708b31f2e7efaac7216ad45e2b4796317a4981c07'],ENT_CHK={raw:null,ok:null};
+var ENT_URL='https://bisnisku-billing.bisnisku-support.workers.dev/v1/verify',ENT_PUB=['04efbe83078fc4bb370bd62b594549b6d8bc0b0be8530bc8edc1379bef6ff13f5dd47d7f3c5c7cc795714f67d85f14354267c258d1b630a467b95430b73ca09bc6','0441d861bb5f6f11ff8e62bbefc141f6e07017d5ea11c0dbd6c90368c43571288a370dbf5155acb22335ec7cf8f5d45c5ba1043f184ea1ae15ab76c0f62bc6b5c6','043585bcbe6faf9a3883df517179cffbad07262c52dfb562ccb9e01f990a48c2607fa59366b287ae7bba0133a708b31f2e7efaac7216ad45e2b4796317a4981c07'],ENT_CHK={raw:null,ok:null};
 function sha256s(str){var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2],H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],b=unescape(encodeURIComponent(str)),l=b.length,m=[],i,j,W=new Array(64);
  for(i=0;i<l;i++)m[i>>2]|=(b.charCodeAt(i)&255)<<(24-(i%4)*8);m[l>>2]|=0x80<<(24-(l%4)*8);var n=((l+8)>>6)*16+15;for(i=(l>>2)+1;i<=n;i++)if(m[i]==null)m[i]=0;m[n]=l*8;
  function r(x,k){return (x>>>k)|(x<<(32-k))}
@@ -3775,14 +3775,14 @@ window.onBillPurchases=function(list){try{list=typeof list==='string'?JSON.parse
 /* tanya server Bisnisku satu per satu (Max dulu); hasil yang sah ditandatangani server */
 function entDone(msg){entReadySet();busyOff();if(msg&&(BILL.loud||!$('pw').hidden))toast(msg);BILL.loud=false;planUI();renGate()}
 function entServer(cand,i,st){var ac=acctId();
- if(i>=cand.length){lss('bisnisku-ent',null);lss('bisnisku-vfail',null);if(st.pend)lss('bisnisku-pend','1');entDone(st.beda?'Langganan di Google Play ini terdaftar untuk akun Bisnisku lain. Masuk dengan akun yang dipakai saat berlangganan.':st.pend?'Pembayaran sedang diproses. Paket aktif otomatis setelah pembayaran diterima.':'Tidak ada langganan aktif di akun ini');return}
+ if(i>=cand.length){lss('bisnisku-ent',null);lss('bisnisku-vfail',null);if(st.pend)lss('bisnisku-pend','1');entDone(st.beda?'Langganan di Google Play ini terdaftar untuk akun Bisnisku lain. Masuk dengan akun yang dipakai saat berlangganan.':st.sig?'Langganan kamu ada di Google Play, tapi aplikasi ini belum bisa memastikannya. Perbarui Bisnisku dari Play Store, lalu ketuk Pulihkan pembelian.':st.pend?'Pembayaran sedang diproses. Paket aktif otomatis setelah pembayaran diterima.':'Tidak ada langganan aktif di akun ini');return}
  if(!ac){entDone('Masuk dengan akun Google dulu untuk memeriksa langganan');return}
  var c=cand[i],fail=function(){lss('bisnisku-vfail','1');entDone(entRaw()?'':'Tidak bisa memeriksa langganan. Sambungkan internet lalu ketuk Periksa.')};
  var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},15000);
  fetch(ENT_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:c.x.token||'',product:c.x.product,acct:ac}),signal:ctl?ctl.signal:undefined})
  .then(function(r){return r.json()}).then(function(j){clearTimeout(to);
   if(j&&j.ok&&j.ent&&j.sig){var d=null;try{d=JSON.parse(j.ent)}catch(x){}
-   return entSigOk(j.ent,j.sig).then(function(v){if(!v||!d||d.a!==ac||d.p!==c.k){entServer(cand,i+1,st);return}
+   return entSigOk(j.ent,j.sig).then(function(v){if(!v||!d||d.a!==ac||d.p!==c.k){if(!v)st.sig=true;entServer(cand,i+1,st);return}
     var was=entRaw();lss('bisnisku-ever','1');lss('bisnisku-vfail',null);lsWrite('bisnisku-ent',JSON.stringify({p:d.p,t:Date.now(),m:upNow(),bn:bootN(),e:d.e,tok:c.x.token||'',auto:d.r!==false,ent:j.ent,sig:j.sig}));ENT_CHK={raw:null,ok:null};
     if(!$('pw').hidden){busyOff();pwClose();toast('Terima kasih! Paket '+PLANS[d.p].nm+' aktif');BILL.loud=false;planUI();renGate()}else entDone(BILL.loud||!was||was.p!==d.p?'Paket '+PLANS[d.p].nm+' aktif':'')})}
   if(j&&j.code==='akun_beda')st.beda=true;if(j&&j.code==='pending')st.pend=true;
@@ -3791,7 +3791,7 @@ function entServer(cand,i,st){var ac=acctId();
  .catch(function(){clearTimeout(to);fail()})}
 document.addEventListener('visibilitychange',function(){if(document.hidden||!billOK())return;var c=+lsg('bisnisku-chk')||0;if(Date.now()-c>6*36e5)billRefresh(false)});
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-bill="cek"]')){e.preventDefault();billRefresh(true)}});
-window.onBillErr=function(c){busyOff();if(BILL.loud&&(c===2||c===3||c===-1)){BILL.loud=false;toast('Tidak bisa tersambung ke Google Play. Periksa internet lalu coba lagi.');return}if(c===1)return;toast(c===7?'Kamu sudah berlangganan paket ini':'Pembayaran belum berhasil (kode '+c+')')};
+window.onBillErr=function(c){busyOff();if(c===7){billRefresh(true);return}if(BILL.loud&&(c===2||c===3||c===-1)){BILL.loud=false;toast('Tidak bisa tersambung ke Google Play. Periksa internet lalu coba lagi.');return}if(c===1)return;toast(c===7?'Kamu sudah berlangganan paket ini':'Pembayaran belum berhasil (kode '+c+')')};
 /* gerbang fitur */
 function renGate(){var dash=$('dash');if(!dash)return;var old=$('pbn');if(old)old.remove();if(tesMode())return;var p=plan();if(!PAY_ENFORCE&&p!=='trial')return;
  var b=null;if(PAY_ENFORCE&&entPend())b='<div class="pbn" id="pbn"><span><b>Pembayaran sedang diproses.</b> Paket aktif otomatis setelah pembayaran diterima.</span><button class="zbt" data-bill="cek">Periksa</button></div>';
