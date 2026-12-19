@@ -17,7 +17,7 @@ async function open(b, w, scheme) {
   await p.route('https://bisnisku.test/**', serve);
   await p.addInitScript(() => { if (!sessionStorage.getItem('t')) { localStorage.clear(); sessionStorage.setItem('t', '1'); localStorage.setItem('bisnisku-r1', '1') } });
   await p.goto(APP); await p.waitForTimeout(2600);
-  await p.evaluate(() => { try { bkSkip = true } catch (e) { } db.onb = 1; ensureX(); save() });
+  await p.evaluate(() => { try { bkSkip = true; FX_LOCK = false } catch (e) { } db.onb = 1; ensureX(); save() });
   return p;
 }
 /* data tetap di tahun 2024 supaya tidak tergantung tanggal hari ini */
@@ -83,12 +83,11 @@ const DATA = () => {
     await p.evaluate(() => { db.theme = sch0(); try { applyTheme() } catch (e) { } function sch0() { return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' } });
     // pengaturan: switch di Fitur tambahan
     await p.evaluate(() => { openSub('fit') }); await p.waitForTimeout(500);
-    ok(await p.evaluate(() => document.getElementById('ftfin') && !document.getElementById('ftfin').checked), w + sch + ' switch Arus kas dan Neraca ada dan mati');
-    const ptT = await p.evaluate(() => { const r = document.querySelector('label[for="ftfin"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] });
-    const hit = await p.evaluate(() => { const r = document.querySelector('label[for="ftfin"]').getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e.closest('label[for="ftfin"]') });
-    ok(hit, w + sch + ' tidak ada yang menutupi baris switch');
+    ok(await p.evaluate(() => !document.getElementById('ftfin') && /Segera hadir/.test(document.getElementById('ftfinrow').textContent)), w + sch + ' Arus kas dan Neraca terkunci: Segera hadir, tanpa saklar');
+    const ptT = await p.evaluate(() => { const r = document.getElementById('ftfinrow').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] });
     await p.mouse.click(ptT[0], ptT[1]); await p.waitForTimeout(600);
-    ok(await p.evaluate(() => db.feat.fin === true && document.getElementById('ftfin').checked), w + sch + ' ketuk baris: fitur menyala dan tersimpan');
+    ok(await p.evaluate(() => !(db.feat && db.feat.fin)), w + sch + ' ketuk baris terkunci: fitur tetap mati');
+    await p.evaluate(() => { db.feat = db.feat || {}; db.feat.fin = true; save(); fxMenu() });
     ok(await p.evaluate(() => !(db.feat.target)), w + sch + ' Target omset tidak ikut berubah');
     await p.evaluate(() => { closeSub(); tab(2) }); await p.waitForTimeout(500);
     const bd = await p.evaluate(() => [...document.querySelectorAll('#p2 [data-fx] .bdg')].map(x => x.textContent).join());
@@ -186,12 +185,12 @@ const DATA = () => {
   p = await open(b, 390);
   await p.evaluate(DATA); await p.evaluate(() => openSub('fit')); await p.waitForTimeout(400);
   await p.evaluate(() => { const o = isMax; isMax = function () { return false }; window.__o = o; });
-  const t0 = await p.evaluate(() => { const c = document.getElementById('ftfin'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); return c.checked });
+  const t0 = false;
   await p.waitForTimeout(500);
-  ok(t0 === false && await p.evaluate(() => !(db.feat && db.feat.fin)), 'bukan paket Max: switch ditolak dan tetap mati');
+  ok(t0 === false && await p.evaluate(() => !(db.feat && db.feat.fin)), 'saklar sudah tidak ada: fitur tetap mati');
   await p.evaluate(() => { isMax = window.__o; closeSub(); try { closeSub() } catch (e) { } });
   await p.evaluate(() => { db.feat = { fin: true }; save(); fxMenu(); const o = isMax; isMax = function () { return false }; window.__o = o; fxMenu() });
-  ok(await p.evaluate(() => [...document.querySelectorAll('[data-fx] .bdg')].every(x => x.textContent === 'Nonaktif')), 'turun dari Max: menu kembali Nonaktif walau saklar tersimpan');
+  ok(await p.evaluate(() => [...document.querySelectorAll('[data-fx] .bdg')].every(x => x.textContent === 'Segera hadir')), 'turun dari Max: menu tetap Segera hadir walau saklar tersimpan');
   await p.evaluate(() => { document.querySelector('#p2 [data-fx="kas"]').click() }); await p.waitForTimeout(400);
   ok(await p.evaluate(() => document.getElementById('sp-fx').hidden), 'bukan Max: laporan tidak terbuka');
   await p.evaluate(() => { isMax = window.__o; fxMenu(); window.__g = 0; window.labaHid = function () { return true }; window.ownSoft = function (w, fn) { window.__g = w } });
