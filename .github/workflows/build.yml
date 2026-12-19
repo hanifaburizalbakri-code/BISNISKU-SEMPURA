@@ -73,6 +73,7 @@ jobs:
           cp ikon/ic_b_pro_fg.png app_project/assets/icon-foreground.png
           cp ikon/ic_b_pro_bg.png app_project/assets/icon-background.png
           cp -r ikon app_project/ikon
+          mkdir -p app_project/www/ikon && for k in pro clean simple foto; do cp ikon/ic_b_$k.png app_project/www/ikon/; done
           mkdir -p app_project/www/sounds && cp sounds/*.wav app_project/www/sounds/
           mkdir -p app_project/www/fonts && cp fonts/*.woff2 app_project/www/fonts/
           cd app_project
@@ -183,7 +184,18 @@ jobs:
                   }
                 });
               } catch (Throwable x) { }
-              wv.post(new Runnable() { public void run() { wv.reload(); } });
+              /* sebelum tampilan web tergambar: latar jendela = warna tema + logo Bisnisku di tengah (bukan hitam/putih polos) */
+              try { wv.setBackgroundColor(android.graphics.Color.TRANSPARENT); } catch (Throwable x) { }
+              splashBg(true);
+              /* jembatan BisnisAndroid baru ada setelah halaman dimuat ulang. index.html sendiri yang memuat ulang sekali tanpa menggambar
+                 tampilan (dulu: aplikasi digambar dua kali tiap dibuka). Pengaman: kalau 4 detik kemudian jembatan belum ada, muat ulang dari sini. */
+              wv.postDelayed(new Runnable() { public void run() {
+                try {
+                  wv.evaluateJavascript("(typeof BisnisAndroid)+(window.__WV0?'-w':'')", new android.webkit.ValueCallback<String>() {
+                    public void onReceiveValue(String v) { if (v == null || !(v.contains("object") || v.contains("-w"))) { try { wv.reload(); } catch (Throwable x) { } } }
+                  });
+                } catch (Throwable x) { try { wv.reload(); } catch (Throwable y) { } }
+              } }, 4000);
               getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
                 @Override public void handleOnBackPressed() {
                   WebView cur = null; try { cur = getBridge().getWebView(); } catch (Throwable x) { }
@@ -207,6 +219,33 @@ jobs:
                 String u = w.getUrl();
                 if (u == null || u.length() == 0 || "about:blank".equals(u)) w.reload();
               } catch (Throwable x) { try { recreate(); } catch (Throwable y) { } }
+            }
+
+            /* ---- layar buka: latar jendela warna tema + logo (gambar sama dengan layar buka di index.html, ukuran 88dp di tengah) ---- */
+            private void splashBg(boolean logo) {
+              try {
+                android.content.SharedPreferences sp = getSharedPreferences("bisnisku", MODE_PRIVATE);
+                boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+                String[] t = sp.getString("spl", "").split("\\|");
+                boolean dark = night;
+                if (t.length >= 3) { if ("dark".equals(t[1])) dark = true; else if ("light".equals(t[1])) dark = false; }
+                int bg = dark ? 0xFF000000 : 0xFFF5F7FB;
+                if (t.length >= 3 && ("1".equals(t[2])) == dark) { try { bg = android.graphics.Color.parseColor(t[0]); } catch (Throwable x) { } }
+                android.graphics.drawable.ColorDrawable cd = new android.graphics.drawable.ColorDrawable(bg);
+                android.graphics.drawable.Drawable ic = null;
+                if (logo) {
+                  String k = sp.getString("ikon", "Pro").toLowerCase(java.util.Locale.ROOT);
+                  int id = getResources().getIdentifier("spl_ic_" + k, "drawable", getPackageName());
+                  if (id == 0) id = getResources().getIdentifier("spl_ic_pro", "drawable", getPackageName());
+                  if (id != 0) ic = ContextCompat.getDrawable(this, id);
+                }
+                if (ic == null) { getWindow().setBackgroundDrawable(cd); return; }
+                android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { cd, ic });
+                int px = Math.round(88 * getResources().getDisplayMetrics().density);
+                ld.setLayerSize(1, px, px);
+                ld.setLayerGravity(1, android.view.Gravity.CENTER);
+                getWindow().setBackgroundDrawable(ld);
+              } catch (Throwable x) { }
             }
 
             /* ---- ikon aplikasi ikut tema (activity-alias IkonPro / IkonClean / IkonFoto) ---- */
@@ -926,6 +965,17 @@ jobs:
               public void setIcon(String k) {
                 String v = "clean".equals(k) ? "Clean" : "foto".equals(k) ? "Foto" : "simple".equals(k) ? "Simple" : "Pro";
                 getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("ikon", v).apply();
+              }
+              /* warna latar tema untuk layar buka berikutnya: "#rrggbb|auto/dark/light|1 kalau sedang gelap" */
+              @JavascriptInterface
+              public void splashSet(String v) {
+                if (v == null || v.length() > 40) return;
+                getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("spl", v).apply();
+              }
+              /* layar buka di web sudah selesai: logo di latar jendela tidak dipakai lagi */
+              @JavascriptInterface
+              public void splashDone() {
+                runOnUiThread(new Runnable() { public void run() { splashBg(false); } });
               }
               @JavascriptInterface
               public boolean shareWa(final String b64, final String name, final String mime, final String phone, final String text) {
@@ -1803,6 +1853,8 @@ jobs:
           # ---- 3 ikon aplikasi (satu per tema) ----
           mkdir -p android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/mipmap-anydpi-v26
           cp ikon/ic_b_*.png android/app/src/main/res/mipmap-xxxhdpi/
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          for k in pro clean simple foto; do cp ikon/ic_b_$k.png android/app/src/main/res/drawable-nodpi/spl_ic_$k.png; done
           for k in pro clean simple foto; do
             for v in "" "_round"; do
               printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@mipmap/ic_b_%s_bg"/><foreground android:drawable="@mipmap/ic_b_%s_fg"/></adaptive-icon>\n' $k $k > android/app/src/main/res/mipmap-anydpi-v26/ic_b_$k$v.xml
