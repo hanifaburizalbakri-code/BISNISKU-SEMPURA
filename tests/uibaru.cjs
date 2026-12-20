@@ -47,7 +47,7 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
     ok(await ev(p, () => document.querySelector('#pintg').checked === false), scheme + ': saklar belum nyala sebelum PIN jadi');
     for (const [k] of [[0], [0]]) { await ev(p, () => { document.querySelector('#lock [data-pl="4"]').click() }); }
     for (let r = 0; r < 2; r++) for (const d of '1234') { await ev(p, d => { document.querySelector('#lock .pad [data-d="' + d + '"]').click() }, d); await p.waitForTimeout(120) }
-    await p.waitForTimeout(900);
+    await p.waitForFunction(() => pinOn() && document.querySelector('#pintg').checked, null, { timeout: 6000 }).catch(() => { }); // hash PIN berjalan async, di mesin tes bisa lambat
     ok(await ev(p, () => pinOn() && document.querySelector('#pintg').checked && !document.querySelector('#pinrow').hidden), scheme + ': PIN jadi: saklar nyala, tombol Ganti PIN muncul');
     // headset: layar kunci
     await ev(p, () => { lockShow('unlock') }); await p.waitForTimeout(500);
