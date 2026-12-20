@@ -68,8 +68,8 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   ok(await p.evaluate(() => /Settings/.test(document.getElementById('p4').innerText)), 'bahasa Inggris aktif');
   await p.click('[data-lg="id"]'); await p.evaluate(() => closeSub());
   ok(await p.evaluate(() => /Pengaturan/.test(document.getElementById('p4').innerText)), 'kembali ke bahasa Indonesia');
-  step = 'tema foto'; await p.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#f5c518'; x.fillRect(0, 0, 64, 64); fotoFrom(c); db.style = 'foto'; applyTheme() });
-  ok(await p.evaluate(() => document.documentElement.classList.contains('ft') && db.fotoC.h > 35 && db.fotoC.h < 60), 'tema ikut warna foto (kuning)');
+  step = 'tema hitam putih'; await p.evaluate(() => { db.prof = db.prof || {}; db.style = 'foto'; applyTheme() });
+  ok(await p.evaluate(() => !document.documentElement.classList.contains('ft') && getComputedStyle(document.documentElement).getPropertyValue('--p1').trim() === '#111111' && db.fotoC === undefined), 'tema Hitam Putih: monokrom, tidak lagi ambil warna dari foto');
   await p.evaluate(() => { db.style = 'warna'; applyTheme() });
   step = 'pin'; await p.evaluate(() => { openSub('pin') }); await p.click('label[for="pintg"]');
   for (const r of [1, 2]) { for (const d of '2468') await p.click(`#lock [data-d="${d}"]`); await p.waitForTimeout(400) }

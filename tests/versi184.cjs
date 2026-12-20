@@ -35,7 +35,7 @@ async function open(b, opt) {
   await p.waitForTimeout(3300);
   r = await p.evaluate(() => ({ seen: window.__seen, flag: localStorage.getItem('bisnisku-cover'), cls: document.documentElement.className, op: +getComputedStyle($('spl')).opacity }));
   const firstOff = r.seen.findIndex(x => !x.sp);
-  ok(firstOff > 0 && r.seen[firstOff].t >= 1900, 'ganti akun: logo tampil paling sedikit 2 detik (' + (firstOff > 0 ? r.seen[firstOff].t : '-') + 'ms)');
+  ok(firstOff > 0 && r.seen[firstOff].t >= 1200, 'ganti akun: logo tampil sampai animasi selesai (' + (firstOff > 0 ? r.seen[firstOff].t : '-') + 'ms)');
   ok(!r.seen.slice(firstOff).some(x => x.sp), 'ganti akun: layar logo tidak muncul lagi sesudah hilang (tidak berkedip)');
   ok(!r.flag && !/spcv|\bcv\b/.test(r.cls) && r.op < .05, 'ganti akun: tanda dihapus & layar logo dilepas');
 
@@ -72,8 +72,8 @@ async function open(b, opt) {
   ok(r, 'cadangan teks tidak membawa hash PIN pemilik');
 
   /* 6b. logo bulat, animasi masuk sekali, tidak berdenyut; layar tidak bisa ditarik-melar; dasbor tidak digambar ulang kalau isinya sama */
-  r = await p.evaluate(() => { const i = $('spi'), c = getComputedStyle(i); return { src: i.getAttribute('src'), br: c.borderRadius, an: c.animationName, it: c.animationIterationCount, os: getComputedStyle(document.documentElement).overscrollBehaviorY } });
-  ok(/_round\.png$/.test(r.src) && /50%|44px/.test(r.br) && /spEnter|none/.test(r.an) && r.it !== 'infinite', 'logo pembuka bulat, animasi masuk sekali, tidak berdenyut (' + JSON.stringify(r) + ')');
+  r = await p.evaluate(() => { const i = $('spi'), c = getComputedStyle(i); return { an: c.animationName, it: c.animationIterationCount, os: getComputedStyle(document.documentElement).overscrollBehaviorY } });
+  ok(r.it !== 'infinite' && /spPop|none/.test(r.an), 'logo pembuka: animasi masuk sekali, tidak berdenyut (' + JSON.stringify(r) + ')');
   ok(r.os === 'none', 'layar tidak bisa ditarik-melar (tombol bawah tidak ikut turun)');
   r = await p.evaluate(() => { const c = document.querySelector('#dash>*'); if (c) c.setAttribute('data-uji2', '1'); renDash(); return !!document.querySelector('#dash [data-uji2="1"]') });
   ok(r, 'dasbor tidak digambar ulang (dan tidak beranimasi ulang) kalau isinya sama');

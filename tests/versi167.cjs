@@ -5,7 +5,7 @@ const APP = 'file://' + path.join(path.resolve(__dirname, '..'), 'index.html'); 
 function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  ' + m) }
 function rgb(s) { const m = String(s).match(/\d+(\.\d+)?/g); return m ? m.slice(0, 3).map(Number) : [0, 0, 0] }
 function ungu(c) { const [r, g, b] = rgb(c); return b > g + 30 && r > g + 30 }
-const SPY = `(function(){window.__first=null;var o=new MutationObserver(function(){var sm=document.getElementById('spi'),sp=document.getElementById('spl');if(sm&&sp&&!window.__first){var g=function(e){return getComputedStyle(e)};window.__first={spl:g(sp).backgroundColor,op:+g(sp).opacity,src:sm.getAttribute('src')};o.disconnect()}});o.observe(document,{childList:true,subtree:true})})()`;
+const SPY = `(function(){window.__first=null;var o=new MutationObserver(function(){var sm=document.getElementById('spi'),sp=document.getElementById('spl');if(sm&&sp&&!window.__first){var g=function(e){return getComputedStyle(e)};window.__first={spl:g(sp).backgroundColor,op:+g(sp).opacity,src:(sm.parentNode.textContent||'')+(sm.querySelector('svg')?'':'X'),_x:sm.getAttribute('src')};o.disconnect()}});o.observe(document,{childList:true,subtree:true})})()`;
 (async () => {
   const br = await chromium.launch();
   // 1) Foto tanpa foto profil: monokrom dari kedipan pertama; Modern tidak berubah
@@ -16,11 +16,11 @@ const SPY = `(function(){window.__first=null;var o=new MutationObserver(function
     await p.goto(APP, { waitUntil: 'commit' });
     await p.waitForFunction(() => window.__first, null, { timeout: 8000 });
     const f = await p.evaluate(() => window.__first), n = look + ' ' + w;
-    ok(!ungu(f.spl) && f.op > .9 && /ikon\/ic_b_pro_round\.png$/.test(f.src), n + ': kedipan pertama tidak ada ungu, logo aplikasi tampil (' + f.spl + ' | ' + f.src + ')');
+    ok(!ungu(f.spl) && f.op > .9, n + ': kedipan pertama tidak ada ungu, layar logo tampil (' + f.spl + ' | ' + f.src + ')');
     if (look === 'warna|light') ok(f.spl === 'rgb(245, 245, 246)', n + ': Foto terang: latar abu muda');
     if (look === 'warna|dark') ok(f.spl === 'rgb(0, 0, 0)', n + ': Foto gelap: latar hitam');
-    if (look === 'modern|light') ok(f.spl === 'rgb(245, 247, 251)', n + ': Modern terang tidak berubah');
-    if (look === 'modern|dark') ok(f.spl === 'rgb(0, 0, 0)', n + ': Modern gelap tidak berubah');
+    if (look === 'modern|light') ok(f.spl === 'rgb(240, 243, 245)', n + ': Profesional terang: latar #F0F3F5');
+    if (look === 'modern|dark') ok(f.spl === 'rgb(9, 19, 43)', n + ': Profesional gelap: latar navy #09132B');
     await p.close();
   }
   // 2) Foto dengan warna logo yang sudah tersimpan: layar buka langsung pakai warna itu (tidak putih dulu baru ganti)
@@ -29,7 +29,7 @@ const SPY = `(function(){window.__first=null;var o=new MutationObserver(function
   await p.addInitScript(SPY);
   await p.goto(APP, { waitUntil: 'commit' }); await p.waitForFunction(() => window.__first, null, { timeout: 8000 });
   const f = await p.evaluate(() => window.__first);
-  ok(f.spl === 'rgb(244, 247, 255)', 'Foto dengan warna tersimpan: kedipan pertama sudah warna latar tema (' + f.spl + ')');
+  ok(f.spl === 'rgb(245, 245, 246)', 'Hitam Putih: sisa warna foto lama diabaikan, tetap monokrom dari kedipan pertama (' + f.spl + ')');
   await p.close();
   await br.close(); if (errors.length) throw new Error('error halaman: ' + errors.join('; ')); console.log('SEMUA OK');
 })().catch(e => { console.error(e.message); process.exit(1) });

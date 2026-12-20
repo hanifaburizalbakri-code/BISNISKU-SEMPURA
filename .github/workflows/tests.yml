@@ -46,6 +46,7 @@ jobs:
           node tests/versi168.cjs
           node tests/versi178.cjs
           node tests/versi184.cjs
+          node tests/kontras.cjs
           node tests/trial.cjs
           node tests/tema.cjs
           node tests/akun.cjs

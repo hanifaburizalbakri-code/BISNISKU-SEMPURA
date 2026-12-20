@@ -275,7 +275,7 @@ jobs:
             public void onStop() { super.onStop(); try { applyIcon(); } catch (Throwable x) { } }
             private void applyIcon() {
               try {
-                String want = getSharedPreferences("bisnisku", MODE_PRIVATE).getString("ikon", "Pro");
+                String want = "Pro"; /* satu ikon untuk semua tema (tidak lagi ganti ikon otomatis) */
                 PackageManager pm = getPackageManager();
                 String[] all = {"Pro", "Clean", "Simple", "Foto"};
                 boolean known = false;
