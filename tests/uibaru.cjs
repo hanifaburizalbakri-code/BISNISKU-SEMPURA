@@ -46,7 +46,7 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
     ok(await ev(p, () => !$('lock').hidden && /Buat PIN/.test($('lkt').textContent)), scheme + ': saklar PIN nyala membuka layar Buat PIN');
     ok(await ev(p, () => document.querySelector('#pintg').checked === false), scheme + ': saklar belum nyala sebelum PIN jadi');
     for (const [k] of [[0], [0]]) { await ev(p, () => { document.querySelector('#lock [data-pl="4"]').click() }); }
-    for (let r = 0; r < 2; r++) for (const d of '1234') { await ev(p, d => { document.querySelector('#lock .pad [data-d="' + d + '"]').click() }, d); await p.waitForTimeout(120) }
+    for (let r = 0; r < 2; r++) { for (const d of '1234') { await ev(p, d => { document.querySelector('#lock .pad [data-d="' + d + '"]').click() }, d); await p.waitForTimeout(120) } await p.waitForFunction(() => /Ulangi|aktif/.test(document.getElementById('lkt').textContent) || document.getElementById('lock').hidden, null, { timeout: 3000 }).catch(() => { }); await p.waitForTimeout(150) } // tunggu layar 'Ulangi PIN' sebelum ketik ulang (aplikasi pindah layar 120 ms sesudah angka ke-4)
     await p.waitForFunction(() => pinOn() && document.querySelector('#pintg').checked, null, { timeout: 6000 }).catch(() => { }); // hash PIN berjalan async, di mesin tes bisa lambat
     ok(await ev(p, () => pinOn() && document.querySelector('#pintg').checked && !document.querySelector('#pinrow').hidden), scheme + ': PIN jadi: saklar nyala, tombol Ganti PIN muncul');
     // headset: layar kunci
