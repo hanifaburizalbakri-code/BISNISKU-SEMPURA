@@ -21,8 +21,9 @@ const AUDIT = ([sel, MIN]) => {
   const base = () => { const b = parse(getComputedStyle(document.body).backgroundColor); if (b && b[3] > .5) return b; return document.documentElement.getAttribute('data-theme') === 'dark' ? [0, 0, 0, 1] : [255, 255, 255, 1] };
   // daftar warna latar yang mungkin ada di belakang el (gradasi = beberapa warna)
   const backs = el => {
-    const layers = [];
+    const layers = [], er = el.getBoundingClientRect(), cx = er.left + er.width / 2, cy = er.top + er.height / 2;
     for (let x = el; x && x !== document.documentElement; x = x.parentElement) {
+      if (x !== el) { const xr = x.getBoundingClientRect(); if (cx < xr.left || cx > xr.right || cy < xr.top || cy > xr.bottom) continue } // teks diletakkan di luar kotak induk (mis. label di bawah tombol bulat): latar induk itu bukan latarnya
       const cs = getComputedStyle(x);
       if (cs.backgroundImage && cs.backgroundImage !== 'none' && /gradient/.test(cs.backgroundImage)) { const st = stops(cs.backgroundImage).filter(c => c[3] > .5); if (st.length) { layers.push({ set: st }); break } }
       if (cs.backgroundImage && /url\(/.test(cs.backgroundImage)) return null; // ada foto di belakang: lewati
