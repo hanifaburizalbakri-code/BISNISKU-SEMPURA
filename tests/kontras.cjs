@@ -100,13 +100,20 @@ const AUDIT = ([sel, MIN]) => {
     }
     if (st === 'modern') {
       await reset(); await p.evaluate(() => tab(1)); await p.waitForTimeout(500);
-      const q = await p.evaluate(() => { const i = document.getElementById('navind'), m = document.querySelector('#nav .mic'); return { pill: i ? +getComputedStyle(i).opacity : 0, w: i ? i.getBoundingClientRect().width : 0, mic: getComputedStyle(m).backgroundColor, acc: getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() } });
+      const q = await p.evaluate(() => { const i = document.getElementById('navind'); return { pill: i ? +getComputedStyle(i).opacity : 0, w: i ? i.getBoundingClientRect().width : 0, acc: getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() } });
       if (!(q.pill > .9 && q.w > 20)) fails.push(tag + ': kapsul aktif di tombol bawah tidak terlihat (' + JSON.stringify(q) + ')');
-      if (q.mic !== 'rgb(242, 154, 73)' || q.acc.toUpperCase() !== '#F29A49') fails.push(tag + ': tombol Kasir tengah bukan oranye #F29A49 (' + q.mic + ')');
+      if (q.acc.toUpperCase() !== '#F29A49') fails.push(tag + ': aksen oranye bukan #F29A49 (' + q.acc + ')');
+      await p.evaluate(() => tab(5)); await p.waitForTimeout(500);
+      const k = await p.evaluate(() => { const nv = document.getElementById('nav'), i = document.getElementById('navind'), m = document.getElementById('micb'), bs = [].slice.call(nv.querySelectorAll('button')); const ir = i.getBoundingClientRect(), mr = m.getBoundingClientRect(), nr = nv.getBoundingClientRect(); return { pill: +getComputedStyle(i).opacity, cover: ir.left <= mr.left + 4 && ir.right >= mr.right - 4 && ir.height >= mr.height - 2, h: bs.map(b => Math.round(b.getBoundingClientRect().height)), sv: bs.map(b => Math.round(b.querySelector('svg').getBoundingClientRect().width)), top: bs.map(b => Math.round(b.getBoundingClientRect().top)), inBar: mr.top >= nr.top - 1 && mr.bottom <= nr.bottom + 1, bg: getComputedStyle(m).backgroundColor, wide: nr.width / innerWidth } });
+      const same = a => a.every(v => Math.abs(v - a[0]) <= 1);
+      if (!(k.pill > .9 && k.cover)) fails.push(tag + ': kapsul tidak membungkus tombol Kasir (' + JSON.stringify(k) + ')');
+      if (!same(k.h) || !same(k.sv) || !same(k.top) || !k.inBar) fails.push(tag + ': 5 tombol bawah tidak sama ukuran / Kasir menonjol (' + JSON.stringify(k) + ')');
+      if (k.bg !== 'rgba(0, 0, 0, 0)') fails.push(tag + ': tombol Kasir masih punya latar sendiri (' + k.bg + ')');
+      if (!(k.wide > .88)) fails.push(tag + ': bar bawah belum selebar layar (' + k.wide + ')');
       await p.evaluate(() => tab(0)); await p.waitForTimeout(400);
       const mx = await p.evaluate(() => { const e = document.querySelector('.dbars i.mx'); return e ? getComputedStyle(e).backgroundColor : null });
       if (mx !== 'rgb(242, 154, 73)') fails.push(tag + ': batang omset tertinggi tidak oranye (' + mx + ')');
-      else console.log('  ok  ' + tag + ': kapsul tombol bawah tampil, Kasir & batang tertinggi oranye');
+      else console.log('  ok  ' + tag + ': kapsul membungkus 5 tombol sama besar, batang tertinggi oranye');
     }
     const txt = await p.evaluate(() => document.body.innerText);
     if (/Dari foto profil|From profile photo|Ikon aplikasi ikut berganti/.test(txt)) fails.push(tag + ': masih ada teks tema foto profil / ganti ikon');

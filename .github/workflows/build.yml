@@ -254,11 +254,9 @@ jobs:
                 if (t.length >= 3 && ("1".equals(t[2])) == dark) { try { bg = android.graphics.Color.parseColor(t[0]); } catch (Throwable x) { } }
                 android.graphics.drawable.ColorDrawable cd = new android.graphics.drawable.ColorDrawable(bg);
                 android.graphics.drawable.Drawable ic = null;
-                logo = false; /* logo hanya digambar web (bulat + animasi sekali), supaya tidak tampil diam lalu muncul ulang */
+                /* ikon B diam di tengah (88dp), sama persis dengan keadaan awal layar logo di web, jadi tidak ada layar polos saat memuat */
                 if (logo) {
-                  String k = sp.getString("ikon", "Pro").toLowerCase(java.util.Locale.ROOT);
-                  int id = getResources().getIdentifier("spl_ic_" + k, "drawable", getPackageName());
-                  if (id == 0) id = getResources().getIdentifier("spl_ic_pro", "drawable", getPackageName());
+                  int id = getResources().getIdentifier("spl_b", "drawable", getPackageName());
                   if (id != 0) ic = ContextCompat.getDrawable(this, id);
                 }
                 if (ic == null) { getWindow().setBackgroundDrawable(cd); return; }
@@ -1000,6 +998,11 @@ jobs:
               @JavascriptInterface
               public void splashDone() {
                 runOnUiThread(new Runnable() { public void run() { splashBg(false); } });
+              }
+              /* sebelum memuat ulang (ganti akun, keluar, pulihkan data): latar jendela kembali menampilkan ikon, jadi jeda memuat ulang tidak kosong */
+              @JavascriptInterface
+              public void splashOn() {
+                runOnUiThread(new Runnable() { public void run() { splashBg(true); } });
               }
               @JavascriptInterface
               public boolean shareWa(final String b64, final String name, final String mime, final String phone, final String text) {
@@ -1855,6 +1858,9 @@ jobs:
               s = s.replace('<item name="android:background">@drawable/splash</item>', '<item name="android:background">@color/bisnisku_splash</item>')
               if 'windowSplashScreenBackground' not in s:
                   s = re.sub(r'(<style name="AppTheme.NoActionBarLaunch"[^>]*>)', r'\1\n        <item name="windowSplashScreenBackground">@color/bisnisku_splash</item>', s, count=1)
+              # layar pembuka Android 12+: ikon B 88dp di tengah (sama dengan layar logo web), bukan ikon aplikasi lama
+              if 'windowSplashScreenAnimatedIcon' not in s:
+                  s = re.sub(r'(<style name="AppTheme.NoActionBarLaunch"[^>]*>)', r'\1\n        <item name="windowSplashScreenAnimatedIcon">@drawable/spl_sys</item>', s, count=1)
               open(p, 'w').write(s)
               print('splash native diselaraskan')
           else:
@@ -1866,6 +1872,17 @@ jobs:
           cp ikon/ic_b_*.png android/app/src/main/res/mipmap-xxxhdpi/
           mkdir -p android/app/src/main/res/drawable-nodpi
           for k in pro clean simple foto; do cp ikon/ic_b_$k.png android/app/src/main/res/drawable-nodpi/spl_ic_$k.png; done
+          cp ikon/spl_b.png android/app/src/main/res/drawable-nodpi/spl_b.png
+          cp ikon/spl_sys.png android/app/src/main/res/drawable-nodpi/spl_sys.png
+          # ---- ikon bawaan aplikasi (dipakai layar pembuka Android, notifikasi, pengaturan HP, sebagian peluncur): desain baru, sama dengan ikon tombol ----
+          find android/app/src/main/res -path '*mipmap*' -name 'ic_launcher*' -delete
+          cp ikon/ic_b_pro_bg.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png
+          cp ikon/ic_b_pro_fg.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
+          cp ikon/ic_b_pro.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp ikon/ic_b_pro_round.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+          for v in ic_launcher ic_launcher_round; do
+            printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@mipmap/ic_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>\n' > android/app/src/main/res/mipmap-anydpi-v26/$v.xml
+          done
           for k in pro clean simple foto; do
             for v in "" "_round"; do
               printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@mipmap/ic_b_%s_bg"/><foreground android:drawable="@mipmap/ic_b_%s_fg"/></adaptive-icon>\n' $k $k > android/app/src/main/res/mipmap-anydpi-v26/ic_b_$k$v.xml

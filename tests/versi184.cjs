@@ -31,7 +31,7 @@ async function open(b, opt) {
   await p.waitForTimeout(150);
   let r = await p.evaluate(() => ({ seen: window.__seen, cls: document.documentElement.className }));
   ok(r.seen.length && r.seen[0].sp && r.seen[0].op > .9 && /spcv/.test(r.cls), 'ganti akun: begitu dimuat, layar logo menutup dari gambar pertama');
-  ok(/spnoa/.test(r.cls) && await p.evaluate(() => getComputedStyle($('spi')).animationName === 'none'), 'ganti akun: sesudah dimuat ulang logo tidak diputar ulang (lanjutan layar yang sama)');
+  ok(/spgo/.test(r.cls) && await p.evaluate(() => { const d = document.querySelector('#spl .spdot'), t = document.querySelector('#spl .spt'), i = $('spi'); return getComputedStyle(i).animationName === 'spPop' && getComputedStyle(i).animationPlayState === 'running' && !!d && getComputedStyle(d).animationName !== 'none' && t.getBoundingClientRect().top >= i.getBoundingClientRect().bottom - 1 }), 'ganti akun: sesudah dimuat ulang animasi logo diputar lengkap (titik, tulisan, kilau)');
   await p.waitForTimeout(3300);
   r = await p.evaluate(() => ({ seen: window.__seen, flag: localStorage.getItem('bisnisku-cover'), cls: document.documentElement.className, op: +getComputedStyle($('spl')).opacity }));
   const firstOff = r.seen.findIndex(x => !x.sp);

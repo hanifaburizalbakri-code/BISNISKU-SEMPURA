@@ -61,14 +61,14 @@ async function open(b, init, scheme) {
 
   step = 'gelap';
   p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); sessionStorage.setItem('t', '1') } }, 'dark');
-  ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && getComputedStyle(document.body).backgroundColor === 'rgb(9, 19, 43)'), 'HP mode gelap: Profesional latar navy #09132B (beda dari Hitam Putih)');
+  ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && getComputedStyle(document.body).backgroundColor === 'rgb(14, 17, 22)'), 'HP mode gelap: Profesional latar arang #0E1116 (beda dari Hitam Putih)');
   await p.reload(); await p.waitForTimeout(1500);
   ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark'), 'saat dibuka ulang langsung gelap (tanpa kedip terang)');
   await p.close();
 
   step = 'gelap lain';
   p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); localStorage.setItem('laporan-lapak-v2', JSON.stringify({ days: {}, sa: {}, man: {}, style: 'modern', theme: 'dark', sv: 2 })); localStorage.setItem('bisnisku-r1', '1'); sessionStorage.setItem('t', '1') } });
-  ok(await p.evaluate(() => { const c = getComputedStyle(document.documentElement); return getComputedStyle(document.body).backgroundColor === 'rgb(9, 19, 43)' && c.getPropertyValue('--surf').trim().toUpperCase() === '#112042' && c.getPropertyValue('--p1').trim().toUpperCase() === '#3B6EE8' && c.getPropertyValue('--acc').trim().toUpperCase() === '#F29A49' }), 'Profesional gelap: navy #09132B, kartu #112042, biru #3B6EE8, oranye tetap aktif');
+  ok(await p.evaluate(() => { const c = getComputedStyle(document.documentElement); return getComputedStyle(document.body).backgroundColor === 'rgb(14, 17, 22)' && c.getPropertyValue('--surf').trim().toUpperCase() === '#1A1F2B' && c.getPropertyValue('--p1').trim().toUpperCase() === '#4D7CFF' && c.getPropertyValue('--acc').trim().toUpperCase() === '#F29A49' }), 'Profesional gelap: arang #0E1116, kartu #1A1F2B, biru #4D7CFF, oranye tetap aktif');
   await p.evaluate(() => { db.style = 'foto'; applyTheme() });
   ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)' && getComputedStyle(document.documentElement).getPropertyValue('--p1').trim().toUpperCase() === '#FFFFFF'), 'Hitam Putih gelap: latar hitam pekat, aksen putih');
   await p.evaluate(() => { db.style = 'foto'; db.theme = 'light'; save(); applyTheme() });

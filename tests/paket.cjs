@@ -70,6 +70,14 @@ function tgFake(route) {
   await p.evaluate(() => { PAY_ENFORCE = true; db.trialA = 1; lss('bisnisku-trialA', '1'); lss('bisnisku-freeinfo', null); lss('bisnisku-ent', null); save(); planUI(); renGate(); tab(0); renDash() });
   await p.waitForTimeout(300);
   ok(await p.evaluate(() => plan() === 'free' && pFree() && document.documentElement.classList.contains('pfree')), 'plan free terdeteksi');
+  {
+    const r = await p.evaluate(() => { dlayOpen(); const rows = [].slice.call(document.querySelectorAll('#dlayv .dlr')); const out = rows.map(x => { const b = x.querySelector('.vz'); return { n: x.querySelector('b').textContent, lk: b.classList.contains('lkp'), dis: b.disabled, txt: b.textContent.trim(), w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height), x: Math.round(b.getBoundingClientRect().right) } }); const pre = JSON.stringify(db.dlay || null); const l = document.querySelector('#dlayv .vz.lkp'); if (l) l.click(); const post = JSON.stringify(db.dlay || null); dlayClose(); return { out, same: pre === post } });
+    const lk = r.out.filter(x => x.lk).map(x => x.n).sort().join('|');
+    ok(lk === ['Gelembung laba bulanan', 'Grafik omset', 'Ke mana uang pergi', 'Pengingat'].sort().join('|'), 'Atur dasbor (Free): 4 kartu Pro bergembok (' + lk + ')');
+    ok(r.out.filter(x => x.lk).every(x => x.dis && x.txt === ''), 'Atur dasbor (Free): tombol gembok tanpa tulisan dan tidak bisa diketuk');
+    ok(new Set(r.out.map(x => x.w + 'x' + x.h + '@' + x.x)).size === 1, 'Atur dasbor (Free): tombol gembok sejajar & sama ukuran dengan tombol Tampil (' + JSON.stringify(r.out.map(x => x.w + 'x' + x.h + '@' + x.x)) + ')');
+    ok(r.same, 'Atur dasbor (Free): mengetuk gembok tidak mengubah susunan');
+  }
   await p.evaluate(() => pwAuto()); await p.waitForTimeout(300);
   ok(/sekarang di paket Free/.test(await dlg()), 'pemberitahuan sekali: kamu sekarang di paket Free');
   await p.click('#dlg [data-v="0"]'); await p.waitForTimeout(250);

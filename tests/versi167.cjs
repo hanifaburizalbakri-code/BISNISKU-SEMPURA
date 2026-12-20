@@ -20,7 +20,7 @@ const SPY = `(function(){window.__first=null;var o=new MutationObserver(function
     if (look === 'warna|light') ok(f.spl === 'rgb(245, 245, 246)', n + ': Foto terang: latar abu muda');
     if (look === 'warna|dark') ok(f.spl === 'rgb(0, 0, 0)', n + ': Foto gelap: latar hitam');
     if (look === 'modern|light') ok(f.spl === 'rgb(240, 243, 245)', n + ': Profesional terang: latar #F0F3F5');
-    if (look === 'modern|dark') ok(f.spl === 'rgb(9, 19, 43)', n + ': Profesional gelap: latar navy #09132B');
+    if (look === 'modern|dark') ok(f.spl === 'rgb(14, 17, 22)', n + ': Profesional gelap: latar arang #0E1116');
     await p.close();
   }
   // 2) Foto dengan warna logo yang sudah tersimpan: layar buka langsung pakai warna itu (tidak putih dulu baru ganti)
