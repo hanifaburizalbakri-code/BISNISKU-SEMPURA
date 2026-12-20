@@ -26,37 +26,40 @@ async function open(b, opt) {
   await p.addInitScript(() => { if (!sessionStorage.getItem('t')) { localStorage.clear(); sessionStorage.setItem('t', '1'); localStorage.setItem('bisnisku-r1', '1') } });
   if (opt.native) await p.addInitScript(fakeNative);
   // catat keadaan layar buka sedini mungkin
-  await p.addInitScript(() => { window.__seen = []; const t = setInterval(() => { const sp = document.getElementById('spl'), r = document.documentElement; if (!sp) return; const cs = getComputedStyle(sp); window.__seen.push({ t: Math.round(performance.now()), on: r.classList.contains('spon'), op: +cs.opacity, vis: cs.visibility, bot: (() => { const x = document.getElementById('botb'); if (!x) return 0; const c = getComputedStyle(x); return c.display !== 'none' && +c.opacity > .05 && r.classList.contains('pre') ? 1 : 0 })() }); if (window.__seen.length > 80) clearInterval(t) }, 25) });
+  await p.addInitScript(() => { window.__seen = []; const t = setInterval(() => { const sp = document.getElementById('spl'), r = document.documentElement; if (!sp) return; const cs = getComputedStyle(sp); window.__seen.push({ t: Math.round(performance.now()), on: r.classList.contains('spon'), op: +cs.opacity, vis: cs.visibility, bot: (() => { const x = document.getElementById('botb'); if (!x) return 0; const c = getComputedStyle(x); return c.display !== 'none' && +c.opacity > .05 && r.classList.contains('pre') ? 1 : 0 })() }); if (window.__seen.length > 160) clearInterval(t) }, 25) });
   await p.goto(APP);
   return p;
 }
 (async () => {
   const b = await chromium.launch();
   for (const scheme of ['light', 'dark']) {
-    /* 1. dibuka pertama kali (dari beranda HP): logo tampil, lalu hilang sendiri begitu siap */
+    /* 1. dibuka: logo + titik tampil paling sedikit 2 detik (tidak berkedip), lalu hilang sendiri begitu siap */
     let p = await open(b, { scheme });
-    await p.waitForTimeout(2600);
+    await p.waitForTimeout(3400);
     let s = await p.evaluate(() => ({ seen: window.__seen, spx: document.documentElement.classList.contains('spx'), op: (() => { const sp = document.getElementById('spl'); return sp ? +getComputedStyle(sp).opacity : 0 })(), src: (document.getElementById('spi') || {}).getAttribute ? document.getElementById('spi').getAttribute('src') : '', bg: (() => { const sp = document.getElementById('spl'); return sp ? getComputedStyle(sp).backgroundColor : '' })() }));
     ok(s.seen.length && s.seen[0].on && s.seen[0].op > .9, scheme + ': layar buka dengan logo tampil sejak gambar pertama');
     ok(/ikon\/ic_b_pro\.png$/.test(s.src), scheme + ': logo = ikon aplikasi (' + s.src + ')');
     ok(s.spx && s.op < .05, scheme + ': layar buka hilang sendiri setelah aplikasi siap');
     ok(!s.seen.some(x => x.bot), scheme + ': robot asisten tidak tampil di layar kosong sebelum dasbor');
     const shown = s.seen.filter(x => x.op > .9).map(x => x.t);
-    ok(shown.length && Math.max(...shown) < 2400, scheme + ': layar buka tidak ditahan dengan jam tetap (hilang ' + Math.max(...shown) + 'ms)');
+    ok(shown.length && Math.max(...shown) >= 1900 && Math.max(...shown) < 3200, scheme + ': layar buka tampil paling sedikit 2 detik lalu hilang (' + Math.max(...shown) + 'ms)');
+    ok(await p.evaluate(() => { const d = document.querySelectorAll('#spl .sbd i'); return d.length === 4 && /Bisnisku/.test(($('spl').querySelector('.spn') || {}).textContent || '') }), scheme + ': layar buka berisi logo, nama aplikasi, dan titik naik turun');
     const spl = await p.evaluate(() => JSON.parse(localStorage.getItem('bisnisku-spl') || 'null'));
     ok(spl && /^#[0-9a-f]{6}$/i.test(spl.bg) && spl.ic === 'pro' && spl.d === (scheme === 'dark'), scheme + ': warna latar & ikon layar buka berikutnya disimpan (' + JSON.stringify(spl) + ')');
     ok(await p.evaluate(() => { const x = $('botb'); return getComputedStyle(x).display !== 'none' && +getComputedStyle(x).opacity > .9 }), scheme + ': robot asisten tampil di dasbor');
 
-    /* 2. muat ulang di sesi yang sama (bukan buka dari beranda): tidak ada layar buka */
+    /* 2. muat ulang: layar buka selalu tampil dulu (tidak pernah layar putih kosong) */
     await p.reload(); await p.waitForTimeout(400);
     s = await p.evaluate(() => window.__seen);
-    ok(!s.some(x => x.on || x.op > .05), scheme + ': muat ulang biasa tidak menampilkan layar buka');
-    await p.waitForTimeout(2200);
+    ok(s.length && s[0].on && s[0].op > .9, scheme + ': muat ulang juga menampilkan layar logo, bukan layar kosong');
+    await p.waitForTimeout(2900);
 
     /* 3. pindah tab: satu animasi halaman singkat, kartu tidak dianimasikan satu per satu */
     await p.evaluate(() => document.querySelector('#nav [data-t="4"]').click()); await p.waitForTimeout(80);
     let a = await p.evaluate(() => ({ sec: getComputedStyle($('p4')).animationName, rz: document.querySelectorAll('#p4 .rz').length }));
-    ok(a.sec === 'pgin' && a.rz === 0, scheme + ': pindah tab memakai satu animasi singkat (' + a.sec + ', kartu beranimasi ' + a.rz + ')');
+    ok(a.rz === 0, scheme + ': pindah tab tidak memakai kelas animasi lama per kartu (' + a.sec + ', ' + a.rz + ')');
+    a = await p.evaluate(() => { const an = document.getAnimations().filter(x => x.effect && x.effect.target && $('p4').contains(x.effect.target)); return { n: an.length, d: an.map(x => x.effect.getTiming().delay) } });
+    ok(matchMedia('(prefers-reduced-motion: reduce)').matches || (a.n >= 2 && a.d.every((v, i, arr) => i === 0 || v > arr[i - 1])) || a.n === 1, scheme + ': kartu di tab baru masuk berurutan (stagger ' + JSON.stringify(a) + ')');
     await p.evaluate(() => document.querySelector('#nav [data-t="0"]').click()); await p.waitForTimeout(500);
     await p.evaluate(() => { const c = document.querySelector('#dash>*'); if (c) c.setAttribute('data-uji', '1'); window.__rd = 0; const o = renDash; renDash = function () { window.__rd++; return o.apply(this, arguments) } });
     await p.evaluate(() => document.querySelector('#nav [data-t="0"]').click()); await p.waitForTimeout(300);
@@ -71,14 +74,14 @@ async function open(b, opt) {
     await p.waitForTimeout(700);
     s = await p.evaluate(() => ({ seen: window.__seen, m: ($('spm') || {}).textContent }));
     ok(s.seen.length && s.seen[0].on && s.seen[0].op > .9 && s.m === 'Membuka usaha…', scheme + ': sesudah dimuat ulang, layar logo masih menutup sampai aplikasi siap');
-    await p.waitForTimeout(2000);
+    await p.waitForTimeout(2900);
     ok(await p.evaluate(() => { const sp = $('spl'); return !sp || +getComputedStyle(sp).opacity < .05 }), scheme + ': lalu hilang sendiri');
     await p.context().close();
   }
 
   /* 5. Android: halaman pertama (jembatan belum ada) tidak menggambar aplikasi, langsung muat ulang sekali */
   let p = await open(b, { ua: WV_UA, native: true });
-  await p.waitForTimeout(3000);
+  await p.waitForTimeout(3800);
   let r = await p.evaluate(() => ({ loads: +sessionStorage.getItem('__loads'), br: !!window.BisnisAndroid, db: typeof db === 'object' && !!db, wv0: JSON.parse(sessionStorage.getItem('bisnisku-wv0') || 'null'), done: window.__splDone || 0, set: window.__splSet || '' }));
   ok(r.loads === 2 && r.br && r.db, 'Android: dimuat tepat dua kali, aplikasi hanya jalan di muatan kedua (jembatan ada)');
   ok(r.wv0 && r.wv0.n === 1, 'Android: halaman pertama berhenti & memuat ulang sekali');
@@ -88,7 +91,7 @@ async function open(b, opt) {
 
   /* 6. ganti akun: begitu akun baru dipilih, layar "Menyiapkan akun" langsung menutup penuh (tidak terlihat dasbor akun lama) */
   p = await open(b, {});
-  await p.waitForTimeout(2600);
+  await p.waitForTimeout(3200);
   await p.evaluate(() => cvNow('Menyiapkan akun', 'b@contoh.id'));
   await p.waitForTimeout(50);
   r = await p.evaluate(() => ({ cv: document.documentElement.classList.contains('cv'), t: $('dln').textContent, w: $('dlw').textContent, flag: !!localStorage.getItem('bisnisku-cover'), bot: +getComputedStyle($('botb')).opacity, cover: getComputedStyle(document.documentElement, '::before').backgroundColor }));

@@ -1002,24 +1002,11 @@ jobs:
                 } catch (Exception e) { return false; }
               }
 
-              // Minta nilai di Play Store: jendela resmi Google; kalau tidak bisa, buka halaman aplikasi di Play Store
+              // Tombol "Beri nilai": langsung buka halaman Bisnisku di Play Store. Jendela nilai bawaan Google (In-App Review) sering diam-diam
+              // tidak muncul (batas kuota Google, aplikasi uji internal), jadi pengguna yang mau memberi nilai malah tetap di dalam aplikasi.
               @JavascriptInterface
               public void rateApp() {
-                runOnUiThread(new Runnable() {
-                  @Override public void run() {
-                    try {
-                      final com.google.android.play.core.review.ReviewManager rm = com.google.android.play.core.review.ReviewManagerFactory.create(MainActivity.this);
-                      rm.requestReviewFlow().addOnCompleteListener(new com.google.android.gms.tasks.OnCompleteListener<com.google.android.play.core.review.ReviewInfo>() {
-                        @Override public void onComplete(com.google.android.gms.tasks.Task<com.google.android.play.core.review.ReviewInfo> t) {
-                          try {
-                            if (t.isSuccessful()) rm.launchReviewFlow(MainActivity.this, t.getResult());
-                            else openPlayPage();
-                          } catch (Throwable e) { openPlayPage(); }
-                        }
-                      });
-                    } catch (Throwable e) { openPlayPage(); }
-                  }
-                });
+                runOnUiThread(new Runnable() { @Override public void run() { openPlayPage(); } });
               }
 
               private void openPlayPage() {
@@ -1899,7 +1886,8 @@ jobs:
           # pengaman: AAB mode rilis WAJIB berisi kunci paket aktif (tidak mungkin terunggah versi semua-gratis)
           if [ "$AAB_MODE" = "rilis" ]; then unzip -p ../keluaran/Bisnisku.aab base/assets/public/index.html | grep -q "var PAY_ENFORCE=true" || { echo "::error::AAB rilis tidak berisi PAY_ENFORCE=true"; exit 1; }; echo "AAB rilis: kunci paket aktif (terverifikasi)"; fi
           # 2) APK pribadi (mode pengembang): tanda tangan kunci tetap yang sudah terpasang di HP
-          siapkan false "$DEBUG_CERT" ""
+          # APK dev (dipakai uji emulator) ikut mengunci paket berbayar: repo publik, artefak bisa diunduh siapa saja
+          siapkan true "$DEBUG_CERT" ""
           ./gradlew assembleRelease
           cp app/build/outputs/apk/release/*.apk ../keluaran/Bisnisku-dev.apk
           ls -la ../keluaran
@@ -1933,6 +1921,7 @@ jobs:
         with:
           name: Bisnisku-dev-apk
           path: app_project/keluaran/Bisnisku-dev.apk
+          retention-days: 1
       - name: Upload paket audit (Bisnisku-audit.zip)
         continue-on-error: true
         uses: actions/upload-artifact@v4
