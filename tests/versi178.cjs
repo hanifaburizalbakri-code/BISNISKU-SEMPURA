@@ -58,8 +58,8 @@ async function open(b, opt) {
     await p.evaluate(() => document.querySelector('#nav [data-t="4"]').click()); await p.waitForTimeout(80);
     let a = await p.evaluate(() => ({ sec: getComputedStyle($('p4')).animationName, rz: document.querySelectorAll('#p4 .rz').length }));
     ok(a.rz === 0, scheme + ': pindah tab tidak memakai kelas animasi lama per kartu (' + a.sec + ', ' + a.rz + ')');
-    a = await p.evaluate(() => { const an = document.getAnimations().filter(x => x.effect && x.effect.target && $('p4').contains(x.effect.target)); return { n: an.length, d: an.map(x => x.effect.getTiming().delay) } });
-    ok(matchMedia('(prefers-reduced-motion: reduce)').matches || (a.n >= 2 && a.d.every((v, i, arr) => i === 0 || v > arr[i - 1])) || a.n === 1, scheme + ': kartu di tab baru masuk berurutan (stagger ' + JSON.stringify(a) + ')');
+    a = await p.evaluate(() => { const an = document.getAnimations().filter(x => x.effect && x.effect.target && $('p4').contains(x.effect.target)); return { n: an.length, d: an.map(x => x.effect.getTiming().delay), rm: matchMedia('(prefers-reduced-motion: reduce)').matches } });
+    ok(a.rm || (a.n >= 2 && a.d.every((v, i, arr) => i === 0 || v > arr[i - 1])) || a.n === 1, scheme + ': kartu di tab baru masuk berurutan (stagger ' + JSON.stringify(a) + ')');
     await p.evaluate(() => document.querySelector('#nav [data-t="0"]').click()); await p.waitForTimeout(500);
     await p.evaluate(() => { const c = document.querySelector('#dash>*'); if (c) c.setAttribute('data-uji', '1'); window.__rd = 0; const o = renDash; renDash = function () { window.__rd++; return o.apply(this, arguments) } });
     await p.evaluate(() => document.querySelector('#nav [data-t="0"]').click()); await p.waitForTimeout(300);

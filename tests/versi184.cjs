@@ -69,6 +69,17 @@ async function open(b, opt) {
   /* 6. cadangan teks tidak membawa PIN pemilik */
   r = await p.evaluate(() => { db.own = { h: 'x', s: 'y' }; const t = bkText(); delete db.own; return t.indexOf('"own"') < 0 });
   ok(r, 'cadangan teks tidak membawa hash PIN pemilik');
+
+  /* 7. teks paket cocok dengan fitur asli, dan ikut bahasa */
+  r = await p.evaluate(() => ({ max: PLANS.max.f.join('|'), pro: PLANS.pro.f.join('|') }));
+  ok(/Telegram/.test(r.max) && !/WhatsApp otomatis/.test(r.max) && /prediksi/.test(r.max) && /Rentang grafik/.test(r.max), 'teks paket Max: Telegram, analisis lengkap, rentang grafik (' + r.max + ')');
+  for (const [lang, want] of [['en', ['Automatic Telegram reports (3 recipients)', 'Custom chart range', 'All Pro features']], ['ms', ['Laporan Telegram automatik (3 penerima)', 'Semua ciri Pro']]]) {
+    await p.evaluate(l => localStorage.setItem('bisnisku-lang', l), lang);
+    await p.reload(); await p.waitForTimeout(3300);
+    await p.evaluate(() => { PW_SEL = 'max'; pwOpen('', 'max') }); await p.waitForTimeout(600);
+    const txt = await p.evaluate(() => document.body.innerText);
+    ok(want.every(w => txt.includes(w)) && !/WhatsApp otomatis|Laporan Telegram otomatis|Semua fitur Pro/.test(txt), lang + ': daftar paket Max tampil dalam bahasa ' + lang + ' (' + want.filter(w => !txt.includes(w)).join(', ') + ')');
+  }
   await p.context().close();
 
   await b.close();
