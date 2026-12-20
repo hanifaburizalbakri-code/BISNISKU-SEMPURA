@@ -12,7 +12,7 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
     p.on('pageerror', e => errors.push(step + ': ' + e.message));
     await p.goto(APP); await p.waitForTimeout(3200);
     step = 'headset ' + scheme;
-    await ev(p, () => { const s = document.createElement('div'); s.id = 'spl'; s.style.cssText = 'position:fixed;inset:0;z-index:100;opacity:1;background:#08f;animation:none'; document.body.appendChild(s); lockShow('unlock') });
+    await ev(p, () => { let s = document.getElementById('spl'); if (!s) { s = document.createElement('div'); s.id = 'spl'; document.body.appendChild(s) } s.style.cssText = 'position:fixed;inset:0;z-index:100;opacity:1;background:#08f;animation:none;visibility:visible'; lockShow('unlock') });
     await p.waitForTimeout(700);
     ok(await ev(p, () => !$('hsb').classList.contains('on')), scheme + ': headset belum muncul selama logo/loading masih tampil');
     await ev(p, () => { $('spl').style.opacity = '0' }); await p.waitForTimeout(700);
