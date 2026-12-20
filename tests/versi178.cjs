@@ -38,7 +38,7 @@ async function open(b, opt) {
     await p.waitForTimeout(3400);
     let s = await p.evaluate(() => ({ seen: window.__seen, spx: document.documentElement.classList.contains('spx'), op: (() => { const sp = document.getElementById('spl'); return sp ? +getComputedStyle(sp).opacity : 0 })(), src: (document.getElementById('spi') || {}).getAttribute ? document.getElementById('spi').getAttribute('src') : '', bg: (() => { const sp = document.getElementById('spl'); return sp ? getComputedStyle(sp).backgroundColor : '' })() }));
     ok(s.seen.length && s.seen[0].on && s.seen[0].op > .9, scheme + ': layar buka dengan logo tampil sejak gambar pertama');
-    ok(/ikon\/ic_b_pro\.png$/.test(s.src), scheme + ': logo = ikon aplikasi (' + s.src + ')');
+    ok(/ikon\/ic_b_pro_round\.png$/.test(s.src), scheme + ': logo = ikon aplikasi (' + s.src + ')');
     ok(s.spx && s.op < .05, scheme + ': layar buka hilang sendiri setelah aplikasi siap');
     ok(!s.seen.some(x => x.bot), scheme + ': robot asisten tidak tampil di layar kosong sebelum dasbor');
     const shown = s.seen.filter(x => x.op > .9).map(x => x.t);
@@ -94,12 +94,12 @@ async function open(b, opt) {
   await p.waitForTimeout(3200);
   await p.evaluate(() => cvNow('Menyiapkan akun', 'b@contoh.id'));
   await p.waitForTimeout(50);
-  r = await p.evaluate(() => ({ cv: document.documentElement.classList.contains('cv'), t: $('dln').textContent, w: $('dlw').textContent, flag: !!localStorage.getItem('bisnisku-cover'), bot: +getComputedStyle($('botb')).opacity, cover: getComputedStyle(document.documentElement, '::before').backgroundColor }));
-  ok(r.cv && r.t === 'Menyiapkan akun' && r.w === 'b@contoh.id' && r.flag, 'ganti akun: layar Menyiapkan akun langsung tampil');
+  r = await p.evaluate(() => ({ cv: document.documentElement.classList.contains('cv'), spon: document.documentElement.classList.contains('spon'), op: +getComputedStyle($('spl')).opacity, m: $('spm').textContent, card: getComputedStyle($('dlp')).display, flag: !!localStorage.getItem('bisnisku-cover'), bot: +getComputedStyle($('botb')).opacity }));
+  ok(r.cv && r.spon && r.op > .9 && /b@contoh\.id/.test(r.m) && r.card === 'none' && r.flag, 'ganti akun: langsung ditutup layar logo yang sama (bukan kartu terpisah) (' + JSON.stringify(r) + ')');
   ok(r.bot < .05, 'ganti akun: robot asisten ikut tertutup');
   await p.evaluate(() => cvOff());
-  r = await p.evaluate(() => ({ cv: document.documentElement.classList.contains('cv'), flag: !!localStorage.getItem('bisnisku-cover') }));
-  ok(!r.cv && !r.flag, 'ganti akun gagal/batal: layar tutup dilepas lagi');
+  r = await p.evaluate(() => ({ cv: document.documentElement.classList.contains('cv'), spon: document.documentElement.classList.contains('spon'), flag: !!localStorage.getItem('bisnisku-cover') }));
+  ok(!r.cv && !r.spon && !r.flag, 'ganti akun gagal/batal: layar logo dilepas lagi');
   await p.context().close();
 
   await b.close();

@@ -31,6 +31,7 @@ async function open(b, opt) {
   await p.waitForTimeout(150);
   let r = await p.evaluate(() => ({ seen: window.__seen, cls: document.documentElement.className }));
   ok(r.seen.length && r.seen[0].sp && r.seen[0].op > .9 && /spcv/.test(r.cls), 'ganti akun: begitu dimuat, layar logo menutup dari gambar pertama');
+  ok(/spnoa/.test(r.cls) && await p.evaluate(() => getComputedStyle($('spi')).animationName === 'none'), 'ganti akun: sesudah dimuat ulang logo tidak diputar ulang (lanjutan layar yang sama)');
   await p.waitForTimeout(3300);
   r = await p.evaluate(() => ({ seen: window.__seen, flag: localStorage.getItem('bisnisku-cover'), cls: document.documentElement.className, op: +getComputedStyle($('spl')).opacity }));
   const firstOff = r.seen.findIndex(x => !x.sp);
@@ -69,6 +70,13 @@ async function open(b, opt) {
   /* 6. cadangan teks tidak membawa PIN pemilik */
   r = await p.evaluate(() => { db.own = { h: 'x', s: 'y' }; const t = bkText(); delete db.own; return t.indexOf('"own"') < 0 });
   ok(r, 'cadangan teks tidak membawa hash PIN pemilik');
+
+  /* 6b. logo bulat, animasi masuk sekali, tidak berdenyut; layar tidak bisa ditarik-melar; dasbor tidak digambar ulang kalau isinya sama */
+  r = await p.evaluate(() => { const i = $('spi'), c = getComputedStyle(i); return { src: i.getAttribute('src'), br: c.borderRadius, an: c.animationName, it: c.animationIterationCount, os: getComputedStyle(document.documentElement).overscrollBehaviorY } });
+  ok(/_round\.png$/.test(r.src) && /50%|44px/.test(r.br) && /spEnter|none/.test(r.an) && r.it !== 'infinite', 'logo pembuka bulat, animasi masuk sekali, tidak berdenyut (' + JSON.stringify(r) + ')');
+  ok(r.os === 'none', 'layar tidak bisa ditarik-melar (tombol bawah tidak ikut turun)');
+  r = await p.evaluate(() => { const c = document.querySelector('#dash>*'); if (c) c.setAttribute('data-uji2', '1'); renDash(); return !!document.querySelector('#dash [data-uji2="1"]') });
+  ok(r, 'dasbor tidak digambar ulang (dan tidak beranimasi ulang) kalau isinya sama');
 
   /* 7. teks paket cocok dengan fitur asli, dan ikut bahasa */
   r = await p.evaluate(() => ({ max: PLANS.max.f.join('|'), pro: PLANS.pro.f.join('|') }));

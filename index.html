@@ -14,7 +14,7 @@
  window.__WV0=1;var c={};try{c=JSON.parse(localStorage.getItem('bisnisku-spl')||'{}')||{}}catch(e){}
  var ik=/^(pro|clean|simple|foto)$/.test(c.ic)?c.ic:'pro',dk=c.m==='dark'||(c.m!=='light'&&!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)),bg=(c.d===dk&&/^#[0-9a-fA-F]{3,8}$/.test(c.bg||''))?c.bg:(dk?'#000000':'#F5F7FB');
  var R=document.documentElement;R.style.background=bg;var b=document.createElement('body');b.setAttribute('style','margin:0;background:'+bg);
- var i=document.createElement('img');i.src='ikon/ic_b_'+ik+'.png';i.alt='';i.setAttribute('style','position:fixed;left:50%;top:50%;width:88px;height:88px;margin:-44px 0 0 -44px');b.appendChild(i);R.appendChild(b);
+ R.appendChild(b);
  try{window.stop()}catch(e){}setTimeout(function(){location.reload()},30)}catch(e){}})();</script>
 <script>/* HP dengan mesin tampilan (Android System WebView / Chrome) terlalu lama: tampilan & keamanan tidak terjamin.
    Minta perbarui dulu (gratis lewat Play Store). Batas 111 = versi pertama yang mendukung semua fitur tampilan Bisnisku. */
@@ -50,7 +50,7 @@ window.addEventListener('load',function(){setTimeout(function(){var m=(navigator
  P.removeItem=function(k){ri.call(this,k);try{if(this===window.localStorage&&dk(k))A.dsPut(String(k),DEL)}catch(e){}};
  P.clear=function(){var ks=[];try{if(this===window.localStorage)for(var i=0;i<this.length;i++)ks.push(this.key(i))}catch(e){}cl.call(this);ks.forEach(function(k){if(dk(k))try{A.dsPut(k,DEL)}catch(e){}})}})();
 </script>
-<script>/* setelah masuk, ganti akun, atau pulihkan data: layar logo (menunggu data & paket siap), lalu PIN kalau ada, lalu dasbor. Dipasang paling awal, sebelum gambar pertama */try{var _cv=+localStorage.getItem("bisnisku-cover")||0;if(_cv&&Date.now()-_cv<12e4&&Date.now()>=_cv)document.documentElement.classList.add("spon","spcv")}catch(e){}</script>
+<script>/* setelah masuk, ganti akun, atau pulihkan data: layar logo (menunggu data & paket siap), lalu PIN kalau ada, lalu dasbor. Dipasang paling awal, sebelum gambar pertama */try{var _cv=+localStorage.getItem("bisnisku-cover")||0;if(_cv&&Date.now()-_cv<12e4&&Date.now()>=_cv)document.documentElement.classList.add("spon","spcv","spnoa")}catch(e){}</script>
 <script>/* tema layar buka dipasang paling awal, sebelum layar pertama tergambar (mencegah kedip warna lain saat buka cepat) */try{var _lk=(localStorage.getItem("bisnisku-look")||"modern|auto").split("|"),_r=document.documentElement;if(_lk[0]==="elegan")_lk[0]="warna";if(_lk[0]==="tinta"||_lk[0]==="simple")_lk[0]="modern";_r.setAttribute("data-style",_lk[0]);_r.classList.add("nt");var _dk=_lk[1]==="dark"||(_lk[1]==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(_dk)_r.setAttribute("data-theme","dark");if(_lk[0]==="warna"){var _fc=JSON.parse(localStorage.getItem("bisnisku-fc-"+(_dk?"d":"l"))||"null");if(_fc){for(var _k in _fc)_r.style.setProperty(_k,_fc[_k]);_r.classList.add("ft")}}}catch(e){}</script>
 <script>/* layar logo + titik naik turun: tampil di setiap pemuatan aplikasi (dibuka dari beranda, ganti akun, ganti usaha, keluar, pulihkan data),
    minimal 2 detik, lalu hilang halus begitu aplikasi siap. Tidak pernah dilewati, jadi tidak ada lagi layar putih/hitam polos. */
@@ -58,7 +58,7 @@ try{(function(){var R=document.documentElement;try{if(localStorage.getItem('bisn
 <script>/* jarak aman bawah (garis navigasi Android): kadang WebView sesaat melaporkan 0 (misal saat pindah ke Kasir atau keyboard menutup),
    lalu tombol bawah dan kartu ikut turun sebentar. Nilai terbesar yang wajar (maks 64px) disimpan di --sab dan dipakai semua elemen bawah. */
 (function(){var M=0;try{M=+localStorage.getItem('bisnisku-sab')||0}catch(e){}var R=document.documentElement;function put(){if(M>0)R.style.setProperty('--sab',M+'px')}put();
- function probe(){try{var d=document.createElement('div');d.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none';(document.body||R).appendChild(d);var v=Math.round(parseFloat(getComputedStyle(d).paddingBottom)||0);d.remove();
+ function probe(){try{var d=document.createElement('div');d.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none';(document.body||R).appendChild(d);var v=Math.round(parseFloat(getComputedStyle(d).paddingBottom)||0);d.remove();try{var cs=parseFloat(getComputedStyle(R).getPropertyValue('--safe-area-inset-bottom'))||0;if(cs>v)v=Math.round(cs)}catch(x){}try{var nv=window.BisnisAndroid&&BisnisAndroid.navInset?+BisnisAndroid.navInset()||0:0;if(nv>v)v=Math.round(nv)}catch(x){}
   if(v>M&&v<=64){M=v;put();try{localStorage.setItem('bisnisku-sab',String(v))}catch(e){}}}catch(e){}}
  window.addEventListener('resize',function(){setTimeout(probe,250)});document.addEventListener('DOMContentLoaded',probe);setTimeout(probe,1500);setTimeout(probe,4000)})();</script>
 <script>try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==="bisnisku-pin"||k.indexOf("bisnisku-pin.")===0){document.documentElement.classList.add("lk0");break}}}catch(e){}</script>
@@ -645,8 +645,11 @@ html.nt .rm,html.nt .mvb{background:var(--surf);border-color:var(--bd);color:var
 html #spl,html.nt #spl{opacity:0;pointer-events:none;animation:splo .01s linear 0s forwards}
 /* layar buka baru: logo aplikasi di tengah, warna latar tema; tampil hanya saat html.spon, hilang halus saat aplikasi siap (html.spx) */
 #spl .spi{width:88px;height:88px;display:block;position:relative;z-index:1}
-#spl .spi{animation:spBr 2.4s ease-in-out .5s infinite}
-@keyframes spBr{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+#spl .spi{border-radius:50%;animation:spEnter .8s cubic-bezier(.22,1,.36,1) .05s both}
+html.spnoa #spl .spi,html.spnoa #spl .spb{animation:none!important;opacity:1!important;transform:none!important}
+/* logo bulat: muter sambil naik dari bawah dan muncul pelan, sekali saja (tidak berdenyut) */
+@keyframes spEnter{from{opacity:0;transform:translateY(36px) rotate(-180deg) scale(.82)}to{opacity:1;transform:none}}
+@keyframes spBr{0%,100%{transform:scale(1)}50%{transform:scale(1)}}
 #spl .spb{position:absolute;left:0;right:0;top:calc(50% + 58px);text-align:center;opacity:0;animation:spbIn .3s ease .05s forwards}
 #spl .spn{display:block;font-size:1.25rem;font-weight:800;letter-spacing:-.01em;color:var(--hd)}
 #spl .spb .sbd{margin-top:16px}
@@ -660,6 +663,7 @@ html.spin #spl{animation:spIn .16s ease both}
 html.pre .botb,html.pre .botq,html.lk0 .botb,html.lk0 .botq,html.cv .botb,html.cv .botq{opacity:0!important;pointer-events:none!important}
 /* dialog yang muncul saat layar menyiapkan akun masih menutup (mis. "Akun ini belum punya data"): tampil di atas layar itu, dasbor akun lama tidak kelihatan */
 html.cv #dlg{z-index:430!important}
+html.cv #dlp{display:none!important}
 html.spon:not(.spx) .botb,html.spon:not(.spx) .botq{opacity:0!important;pointer-events:none!important}
 html.intro .botb{animation:botIn .55s cubic-bezier(.22,1,.36,1) .45s both}
 @keyframes botIn{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
@@ -2151,6 +2155,7 @@ body::before{animation:none!important}
 #coach .coh{box-shadow:0 0 0 130vmax rgba(6,10,22,.66),0 0 0 3px rgba(255,255,255,.95);transition:left .42s cubic-bezier(.2,.8,.2,1),top .42s cubic-bezier(.2,.8,.2,1),width .42s cubic-bezier(.2,.8,.2,1),height .42s cubic-bezier(.2,.8,.2,1),border-radius .42s}
 .drx strong{flex:0 1 auto;min-width:0;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dsum{gap:8px}.dsum>span{min-width:0;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body{overflow-x:hidden}
+html,body{overscroll-behavior-y:none}
 .ksr{min-width:0}.ksq{min-width:0}.ksq input{width:100%;min-width:0}
 .wrap{overscroll-behavior-x:contain}
 /* tabel harian & bulanan: judul kolom dan kolom pertama tetap kelihatan saat digeser; kotak tabel punya geser sendiri dengan tinggi terbatas */
@@ -2170,7 +2175,7 @@ nav{grid-template-columns:repeat(5,minmax(0,1fr))}nav button{min-width:0}nav but
 </style>
 </head>
 <body>
-<div id="spl" aria-hidden="true"><img class="spi" id="spi" src="ikon/ic_b_pro.png" alt="" width="88" height="88"><div class="spb"><b class="spn">Bisnisku</b><div class="sbd" aria-hidden="true"><i></i><i></i><i></i><i></i></div><small id="spm"></small></div></div><script>(function(){try{var c=JSON.parse(localStorage.getItem('bisnisku-spl')||'{}')||{};if(/^(clean|simple|foto)$/.test(c.ic))document.getElementById('spi').src='ikon/ic_b_'+c.ic+'.png';var m=localStorage.getItem('bisnisku-rlm');if(m){localStorage.removeItem('bisnisku-rlm');if(document.documentElement.classList.contains('spon'))document.getElementById('spm').textContent=m.slice(0,80)}}catch(e){}})()</script>
+<div id="spl" aria-hidden="true"><img class="spi" id="spi" src="ikon/ic_b_pro_round.png" alt="" width="88" height="88"><div class="spb"><b class="spn">Bisnisku</b><div class="sbd" aria-hidden="true"><i></i><i></i><i></i><i></i></div><small id="spm"></small></div></div><script>(function(){try{var c=JSON.parse(localStorage.getItem('bisnisku-spl')||'{}')||{};if(/^(clean|simple|foto)$/.test(c.ic))document.getElementById('spi').src='ikon/ic_b_'+c.ic+'_round.png';var m=localStorage.getItem('bisnisku-rlm');if(m){localStorage.removeItem('bisnisku-rlm');if(document.documentElement.classList.contains('spon'))document.getElementById('spm').textContent=m.slice(0,80)}}catch(e){}})()</script>
 <header class="app" id="hd"><div class="logo" id="lg0">B</div><div style="flex:1;min-width:0"><b id="nm">Bisnisku</b><small id="sub">Ketuk untuk isi nama toko</small></div><button class="ownb" id="ownb" aria-label="Mode pemilik aktif, ketuk untuk mengunci" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 7.8-1.2"/></svg><span>Pemilik</span></button><button class="syn" id="syn" aria-label="Status simpan otomatis" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 7.9"/><path class="s-ok" d="M9 14l2.5 2.5L16 12"/><path class="s-up" d="M12 17v-5M9.5 14.5 12 12l2.5 2.5"/><path class="s-er" d="M12 11.5v3M12 17.2v.1"/></svg></button></header>
 
 <section id="p0"><div id="dash"></div></section>
@@ -3166,7 +3171,8 @@ function renDash(){ensureX();var el=$('dash');if(!el)return;var n=new Date(),nm=
  var LY=dLay();h+=LY.o.filter(function(id){return LY.h.indexOf(id)<0}).map(function(id){return W[id]||''}).join('');
  if(pFree())h+='<div class="dsec dr dfree"><b>Paket Free</b><p>Catat harian & bulanan gratis selamanya. Buka grafik, target, Kasir, dan Stok dengan Pro.</p><button class="zbt" data-pwo="1">Lihat paket Pro</button></div>';
  h+='<button class="dedit dr" data-q="dlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"/><path d="M17 15l3 3-3 3"/></svg>Atur tampilan dasbor</button><div style="height:8px"></div>';
- el.innerHTML=h;rv(el.querySelectorAll('.dr,.dqa button'));dAnim(el);pieAnim(el);bigRun();money(['dtd','dtm']);try{renGate()}catch(e){}fitNum(el);setTimeout(function(){fitNum($('dash'))},350);setTimeout(function(){fitNum($('dash'))},1700)}
+ if(h===renDash.h&&el.childElementCount){try{renGate()}catch(e){}return}renDash.h=h;
+el.innerHTML=h;rv(el.querySelectorAll('.dr,.dqa button'));dAnim(el);pieAnim(el);bigRun();money(['dtd','dtm']);try{renGate()}catch(e){}fitNum(el);setTimeout(function(){fitNum($('dash'))},350);setTimeout(function(){fitNum($('dash'))},1700)}
 function dPer(){[].forEach.call($('dash').querySelectorAll('.dper button'),function(b){b.setAttribute('aria-pressed',String(b.dataset.p===DPER))});dSet('dhero',dHero());bigRun();dSet('dxp',dXp());var pe=$('dpie');if(pe){pe.innerHTML=dPie();pieAnim(pe)}if(DXP)$('dxp').classList.add('in')}
 $('dash').onclick=function(ev){var b=ev.target.closest('button');if(!b)return;
  if(b.dataset.p){DPER=b.dataset.p;dPer();return}
@@ -3399,7 +3405,7 @@ function loginStart(mode){var old=accEmail(),email,L,TK,sw=mode==='switch';if(AC
  .then(function(){ACC.login=true;return gLogin()}).then(function(e){email=e;clearTimeout(ACC.lt);if(sw&&e===old)throw new Error('sama');if(mode==='first')glogMsg('Memeriksa data di Google Drive…',true);if(sw)cvNow('Menyiapkan akun',e);return gdTok()})
  .then(function(t){TK=t;return gdList(t)}).then(function(list){L=list;return gdBest(TK,L)}).then(function(best){if(best)L=[best].concat(L.filter(function(x){return x.id!==best.id}));else L=[];ACC.login=false;
    if(mode==='switch'){
-    if(L.length){try{if(window.__DUR&&__DUR.dsHistClear)__DUR.dsHistClear()}catch(x){}HIST.off=true;accSet(email);var w0=$('dlw');if(w0)w0.textContent='Mengembalikan data dari Google Drive. Jangan tutup aplikasi ya.';return gdRestore(L[0].id,'replace').then(function(ok){if(!ok)throw new Error('Gagal mengembalikan data. Coba lagi.');return ok})}
+    if(L.length){try{if(window.__DUR&&__DUR.dsHistClear)__DUR.dsHistClear()}catch(x){}HIST.off=true;accSet(email);var w0=$('dlw');if(w0)w0.textContent='Mengembalikan data dari Google Drive. Jangan tutup aplikasi ya.';spMsg('Mengembalikan data dari Google Drive. Jangan tutup aplikasi ya.');return gdRestore(L[0].id,'replace').then(function(ok){if(!ok)throw new Error('Gagal mengembalikan data. Coba lagi.');return ok})}
     busyOff();return ask('Akun ini belum punya data Bisnisku',email+' belum pernah menyimpan data Bisnisku. Mulai dari kosong dengan akun ini? Data akun '+old+' tetap aman di Google Drive akun tersebut.','Mulai dari kosong','warn').then(function(y){if(!y){try{BisnisAndroid.gdSetAccount&&BisnisAndroid.gdSetAccount(old)}catch(x){}throw new Error('batal')}
     accSet(email);wipeLocal();cvNow();setTimeout(function(){location.reload()},150);return true})}
    if(!L.length){accSet(email);glogDone();toast('Masuk sebagai '+email);syncSoon(1500);return true}
@@ -3424,11 +3430,13 @@ function introDash(){try{var R=document.documentElement;if($('p0').hidden||(wind
 /* layar "Menyiapkan akun" -> "Berhasil masuk": tampil sejak gambar pertama setelah masuk/ganti akun, ditahan sampai data, tema, dan paket siap, lalu dashboard muncul sekali dengan urutan rapi */
 function cvFlag(){lss('bisnisku-cover',String(Date.now()))}
 /* tampilkan layar "Menyiapkan akun" SEKARANG juga (bukan baru setelah dimuat ulang), supaya dasbor akun lama tidak kelihatan dulu */
-function cvNow(title,sub){cvFlag();try{var R=document.documentElement,n=$('dln'),w=$('dlw'),f=$('dlf'),d=$('dlp');if(d)d.classList.remove('ok');if(n)n.textContent=title||'Menyiapkan akun';if(w)w.textContent=sub||'Tunggu sebentar ya';if(f)f.textContent='';R.classList.remove('cvo');R.classList.add('cv');busyOff()}catch(e){}}
-function cvOff(){try{lss('bisnisku-cover',null);document.documentElement.classList.remove('cv','cvo')}catch(e){}}
+function cvNow(title,sub){cvFlag();try{var R=document.documentElement;spEl();var on=R.classList.contains('spon')&&!R.classList.contains('spx');spMsg(sub&&/@/.test(sub)?L3('Masuk sebagai ','Signed in as ','Log masuk sebagai ')+sub:(title||'Menyiapkan akun'));R.classList.remove('cvo','spx','spin');if(on)R.classList.add('spnoa');R.classList.add('cv','spon','spcv');busyOff()}catch(e){}}
+/* teks kecil di bawah logo saat layar ganti akun / pulihkan data */
+function spMsg(t){try{spEl();var m=$('spm');if(m&&t)m.textContent=t}catch(e){}}
+function cvOff(){try{lss('bisnisku-cover',null);document.documentElement.classList.remove('cv','cvo','spon','spcv','spnoa')}catch(e){}}
 /* muat ulang aplikasi dengan layar logo (seperti aplikasi besar), bukan layar lama yang hilang lalu tampilan baru muncul mendadak */
 function spEl(){var sp=$('spl');if(sp)return sp;sp=document.createElement('div');sp.id='spl';sp.setAttribute('aria-hidden','true');var ik='pro';try{var c=JSON.parse(localStorage.getItem('bisnisku-spl')||'{}')||{};if(/^(clean|simple|foto)$/.test(c.ic))ik=c.ic}catch(e){}
- sp.innerHTML='<img class="spi" id="spi" src="ikon/ic_b_'+ik+'.png" alt="" width="88" height="88"><div class="spb"><div class="sbd" aria-hidden="true"><i></i><i></i><i></i><i></i></div><small id="spm"></small></div>';document.body.insertBefore(sp,document.body.firstChild);return sp}
+ sp.innerHTML='<img class="spi" id="spi" src="ikon/ic_b_'+ik+'_round.png" alt="" width="88" height="88"><div class="spb"><b class="spn">Bisnisku</b><div class="sbd" aria-hidden="true"><i></i><i></i><i></i><i></i></div><small id="spm"></small></div>';document.body.insertBefore(sp,document.body.firstChild);return sp}
 function rlSoft(msg,ms){try{localStorage.setItem('bisnisku-rl',String(Date.now()));if(msg)localStorage.setItem('bisnisku-rlm',String(msg));else localStorage.removeItem('bisnisku-rlm')}catch(e){}
  try{busyOff();spEl();var m=$('spm');if(m)m.textContent=msg||'';var R=document.documentElement;R.classList.remove('spx');R.classList.add('spon','spin')}catch(e){}
  setTimeout(function(){location.reload()},ms==null?200:ms)}

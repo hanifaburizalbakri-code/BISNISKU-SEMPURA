@@ -160,6 +160,9 @@ jobs:
               final WebView wv = getBridge().getWebView();
               Native nat = new Native();
               wv.addJavascriptInterface(nat, "BisnisAndroid");
+              /* matikan efek tarik-melar (stretch) Android: efek ini ikut menggeser tombol bawah dan kartu ke bawah saat layar ditarik/ditekan */
+              try { wv.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER); } catch (Throwable x) { }
+              try { getWindow().getDecorView().post(new Runnable() { public void run() { readNavInset(); } }); } catch (Throwable x) { }
               nat.itgFetch();
               final Thread.UncaughtExceptionHandler prevH = Thread.getDefaultUncaughtExceptionHandler();
               Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
@@ -209,6 +212,24 @@ jobs:
               });
             }
 
+            /* tinggi garis navigasi Android (dp), dibaca dari sistem; dipakai web supaya tombol bawah tidak menempel/turun ke garis navigasi */
+            volatile int navInsetDp = 0;
+            void readNavInset() {
+              try {
+                androidx.core.view.WindowInsetsCompat wi = androidx.core.view.ViewCompat.getRootWindowInsets(getWindow().getDecorView());
+                if (wi == null) return;
+                int b = wi.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom;
+                float d = getResources().getDisplayMetrics().density;
+                int dp = Math.round(b / (d > 0 ? d : 1f));
+                if (dp > navInsetDp && dp <= 64) navInsetDp = dp;
+              } catch (Throwable x) { }
+            }
+            @Override
+            public void onWindowFocusChanged(boolean hasFocus) {
+              super.onWindowFocusChanged(hasFocus);
+              if (hasFocus) readNavInset();
+            }
+
             @Override
             public void onResume() {
               super.onResume();
@@ -233,6 +254,7 @@ jobs:
                 if (t.length >= 3 && ("1".equals(t[2])) == dark) { try { bg = android.graphics.Color.parseColor(t[0]); } catch (Throwable x) { } }
                 android.graphics.drawable.ColorDrawable cd = new android.graphics.drawable.ColorDrawable(bg);
                 android.graphics.drawable.Drawable ic = null;
+                logo = false; /* logo hanya digambar web (bulat + animasi sekali), supaya tidak tampil diam lalu muncul ulang */
                 if (logo) {
                   String k = sp.getString("ikon", "Pro").toLowerCase(java.util.Locale.ROOT);
                   int id = getResources().getIdentifier("spl_ic_" + k, "drawable", getPackageName());
@@ -688,6 +710,8 @@ jobs:
             }
 
             class Native {
+              @JavascriptInterface
+              public int navInset() { return navInsetDp; }
               @JavascriptInterface
               public String getCrash() {
                 try {

@@ -16,7 +16,7 @@ const SPY = `(function(){window.__first=null;var o=new MutationObserver(function
     await p.goto(APP, { waitUntil: 'commit' });
     await p.waitForFunction(() => window.__first, null, { timeout: 8000 });
     const f = await p.evaluate(() => window.__first), n = look + ' ' + w;
-    ok(!ungu(f.spl) && f.op > .9 && /ikon\/ic_b_pro\.png$/.test(f.src), n + ': kedipan pertama tidak ada ungu, logo aplikasi tampil (' + f.spl + ' | ' + f.src + ')');
+    ok(!ungu(f.spl) && f.op > .9 && /ikon\/ic_b_pro_round\.png$/.test(f.src), n + ': kedipan pertama tidak ada ungu, logo aplikasi tampil (' + f.spl + ' | ' + f.src + ')');
     if (look === 'warna|light') ok(f.spl === 'rgb(245, 245, 246)', n + ': Foto terang: latar abu muda');
     if (look === 'warna|dark') ok(f.spl === 'rgb(0, 0, 0)', n + ': Foto gelap: latar hitam');
     if (look === 'modern|light') ok(f.spl === 'rgb(245, 247, 251)', n + ': Modern terang tidak berubah');
