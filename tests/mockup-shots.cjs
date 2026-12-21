@@ -44,6 +44,7 @@ const VARIANT = process.env.VARIANT || 'baru';
       await p.evaluate(js => { (0, eval)(js) }, js).catch(e => errors.push(nm + ': ' + e.message)); // tanpa menunggu janji (dialog menunggu ketukan)
       await p.waitForTimeout(wait || 700);
       if (scroll) { await p.evaluate(s => { const e = document.querySelector(s); if (e) window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 90) }, scroll); await p.waitForTimeout(400) }
+      await p.evaluate(() => { [...document.querySelectorAll('body *')].forEach(e => { if (/Gagal menyimpan dengan aman/.test(e.textContent || '') && getComputedStyle(e).position === 'fixed') e.style.display = 'none' }) });
       await p.evaluate(() => { try { navMove() } catch (e) { } }); await p.waitForTimeout(450);
       await p.screenshot({ path: path.join(OUT, VARIANT + '-' + th + '-' + nm + '.jpg'), type: 'jpeg', quality: 82 });
       console.log('  ok  ' + th + ' ' + nm);
@@ -55,17 +56,19 @@ const VARIANT = process.env.VARIANT || 'baru';
     await shot('05-kasir', "tab(5)", 700);
     await p.evaluate(() => { ['p1', 'p1', 'p2', 'p5'].forEach(id => { const b = document.querySelector('#kas2 .kt[data-k="' + id + '"]'); if (b) b.click() }) }).catch(() => { });
     await p.waitForTimeout(500);
+    await p.evaluate(() => { [...document.querySelectorAll('body *')].forEach(e => { if (/Gagal menyimpan dengan aman/.test(e.textContent || '') && getComputedStyle(e).position === 'fixed') e.style.display = 'none' }) });
     await p.evaluate(() => { try { navMove() } catch (e) { } }); await p.waitForTimeout(400);
     await p.screenshot({ path: path.join(OUT, VARIANT + '-' + th + '-06-kasir-keranjang.jpg'), type: 'jpeg', quality: 82 }); console.log('  ok  ' + th + ' 06-kasir-keranjang');
     await shot('07-stok', 'tab(3)');
     await shot('08-setelan', 'tab(4)');
     await shot('09-tema', "tab(4);openSub('tema')");
     await shot('10-kalkulator', 'tab(0);calOpen()');
-    await shot('11-akun', 'tab(4);openAcc()');
+    await shot('11-akun-google', "tab(4);openSub('gacc')");
+    await shot('11b-pilih-usaha', 'tab(4);openAcc()');
     await shot('12-popup', "tab(0);ask('Hapus catatan ini?','Catatan tanggal 18 Des akan dihapus dan tidak bisa dikembalikan.','Hapus','del',function(){})");
     await shot('13-pin', "(async()=>{const h=await pinMake('1234');pinPut(h);lss('bisnisku-pinlen','4');lockShow('unlock')})()", 900);
     await reset(); await p.evaluate(() => { try { lockHide() } catch (e) { } });
-    await shot('14-atur-dasbor', "PAY_ENFORCE=true;db.trialA=1;lss('bisnisku-trialA','1');lss('bisnisku-freeinfo',null);lss('bisnisku-ent',null);save();planUI();try{renGate()}catch(e){};tab(0);renDash();dlayOpen()", 900);
+    await shot('14-atur-dasbor', "PAY_ENFORCE=true;db.trialA=1;lss('bisnisku-trialA','1');lss('bisnisku-freeinfo',null);lss('bisnisku-ent',null);save();planUI();try{renGate()}catch(e){};tab(0);renDash();setTimeout(function(){try{dlgEnd(0)}catch(e){}dlayOpen()},500)", 1400);
     await ctx.close();
   }
   await b.close();
