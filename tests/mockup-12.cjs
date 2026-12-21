@@ -51,11 +51,11 @@ const ISET = process.env.ISET || '';
     for (const t of [0, 1, 5, 3, 4]) { await run('tab(' + t + ')', 900); await snap('nav-' + t, { x: 0, y: 844 - 112, width: 390, height: 112 }) }
     // 11 & 12: sekarang
     await run("tab(0);ask('Hapus catatan ini?','Catatan tanggal 18 Des akan dihapus dan tidak bisa dikembalikan.','Hapus catatan','del',function(){})", 900); await snap('popup-lama');
-    await run("(async()=>{const h=await pinMake('1234');pinPut(h);lss('bisnisku-pinlen','4');lockShow('unlock')})()", 1000); await snap('pin-lama');
+    await run("(async()=>{const h=await pinMake('1234');pinPut(h);lss('bisnisku-pinlen','4');lockShow('unlock');const L=document.getElementById('lock');L.classList.add('lkown');const t=L.querySelector('h2,h3,#lkt');if(t)t.textContent='Masukkan PIN pemilik';const s=document.getElementById('lkm');if(s){s.hidden=false;s.textContent='Ganti akun Google'}})()", 1000); await snap('pin-lama');
     // 11 & 12: usulan
     await p.addStyleTag({ content: M });
     await run("tab(0);ask('Hapus catatan ini?','Catatan tanggal 18 Des akan dihapus dan tidak bisa dikembalikan.','Hapus catatan','del',function(){});setTimeout(function(){var c=document.querySelector('.dlc');if(c&&!c.querySelector('.dlxx')){var x=document.createElement('button');x.className='dlxx';x.setAttribute('aria-label','Tutup');x.innerHTML='<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg>';c.appendChild(x)}},50)", 900); await snap('popup-baru');
-    await run("(async()=>{const h=await pinMake('1234');pinPut(h);lss('bisnisku-pinlen','4');lockShow('unlock')})()", 1000); await snap('pin-baru');
+    await run("(async()=>{const h=await pinMake('1234');pinPut(h);lss('bisnisku-pinlen','4');lockShow('unlock');const L=document.getElementById('lock');L.classList.add('lkown');const t=L.querySelector('h2,h3,#lkt');if(t)t.textContent='Masukkan PIN pemilik';const s=document.getElementById('lkm');if(s){s.hidden=false;s.textContent='Ganti akun Google'}})()", 1000); await snap('pin-baru');
     await ctx.close();
   }
   await b.close();
