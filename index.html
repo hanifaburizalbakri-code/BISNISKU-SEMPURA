@@ -1967,8 +1967,15 @@ html[data-theme="dark"] .nav .navind{background:color-mix(in srgb,var(--p1) 22%,
 @media (prefers-reduced-motion:reduce){button:active,.mrow:active,.kt:active{transform:none}}
 /* ===== Profesional "kaca lembut" (mockup disetujui 21-12): latar gradasi statis di atas, kartu semi-transparan + garis 1px + bayangan halus.
    Ringan: tanpa backdrop-filter di kartu (blur hanya di tombol bawah). Tema Hitam Putih tidak berubah. ===== */
-html[data-style="modern"],html[data-style="modern"] body{background:radial-gradient(95% 420px at 8% 0%,var(--b1),transparent 78%),radial-gradient(85% 400px at 100% 60px,var(--b2),transparent 78%),linear-gradient(180deg,var(--b4) 0,transparent 520px),var(--bg)!important;background-repeat:no-repeat!important}
-:root.nt[data-style="modern"][data-theme="dark"],:root.nt[data-style="modern"][data-theme="dark"] body,html[data-style="modern"][data-theme="dark"] body{background:radial-gradient(95% 420px at 8% 0%,var(--b1),transparent 78%),radial-gradient(85% 400px at 100% 60px,var(--b2),transparent 78%),linear-gradient(180deg,var(--b4) 0,transparent 520px),var(--bg)!important;background-repeat:no-repeat!important}
+/* latar: warna dasar di kanvas, lalu satu lapisan asap/cahaya di paling belakang yang hanya digeser pelan (transform, tanpa blur).
+   Halaman tidak digambar ulang saat asap bergerak. Ikut pengaturan "kurangi animasi" di HP. */
+html[data-style="modern"],:root.nt[data-style="modern"][data-theme="dark"]{background:none!important}
+html[data-style="modern"] body,:root.nt[data-style="modern"][data-theme="dark"] body,html[data-style="modern"][data-theme="dark"] body{background:var(--bg)!important}
+:root.nt[data-style="modern"] body::after,:root.nt[data-style="modern"][data-theme] body::after{content:"";display:block!important;position:fixed;left:-25%;top:-20%;width:150%;height:150%;z-index:-1;pointer-events:none;background:radial-gradient(38% 26% at 18% 16%,var(--b1),transparent 70%),radial-gradient(34% 24% at 86% 22%,var(--b2),transparent 70%),radial-gradient(44% 30% at 55% 62%,var(--b4),transparent 72%),radial-gradient(30% 22% at 20% 80%,var(--b2),transparent 70%);animation:asap 40s ease-in-out infinite alternate;will-change:transform;transform:translate3d(0,0,0)}
+@keyframes asap{0%{transform:translate3d(0,0,0) rotate(0deg) scale(1)}35%{transform:translate3d(5%,3%,0) rotate(6deg) scale(1.04)}70%{transform:translate3d(-4%,6%,0) rotate(-5deg) scale(1.02)}100%{transform:translate3d(3%,-3%,0) rotate(3deg) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){:root.nt[data-style="modern"] body::after,:root.nt[data-style="modern"][data-theme] body::after{animation:none!important}}
+/* mode malam Profesional: teks utama putih bersih, teks kedua & garis tepi putih netral tipis (bukan kebiruan) */
+html[data-style="modern"][data-theme="dark"]{--hd:#FFFFFF;--ink:#FFFFFF;--mut:#A6A8AD;--bd:rgba(255,255,255,.12);--line:rgba(255,255,255,.08);--glbd:rgba(255,255,255,.12);--glln:rgba(255,255,255,.06)}
 html.nt[data-style="modern"] body::before{display:none!important}
 /* kartu kaca */
 html[data-style="modern"] :is(.dsec,.dxp,.mlist,.wrap,.kpi div,.ch,.prof,.ai-c,.pbn,.bkb,.kt,.dqa button,.sprof,.snd button,.cul button,.ttl .r){background:var(--glgr)!important;border:1px solid var(--glbd)!important;border-radius:20px;box-shadow:var(--glhi),0 0 0 .5px var(--glln),var(--glsh)!important}
