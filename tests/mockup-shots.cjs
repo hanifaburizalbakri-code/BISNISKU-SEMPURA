@@ -39,7 +39,7 @@ const VARIANT = process.env.VARIANT || 'baru';
       await p.addStyleTag({ content: CSS });
       await p.evaluate(() => { const L = { 0: 'Dasbor', 1: 'Buku', 5: 'Kasir', 3: 'Stok', 4: 'Setelan' }; document.querySelectorAll('#nav [data-t]').forEach(b => { const s = b.querySelector('span'); if (s) s.textContent = L[b.dataset.t] }); try { navMove() } catch (e) { } });
     }
-    const reset = () => p.evaluate(() => { try { dlgEnd(0) } catch (e) { } try { lockHide() } catch (e) { } try { dlayClose() } catch (e) { } try { while (closeSub()); } catch (e) { } try { busyOff() } catch (e) { } ['calc', 'qe', 'sh', 'acc', 'cus'].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = true }); window.scrollTo(0, 0) });
+    const reset = () => p.evaluate(() => { try { dlgEnd(0) } catch (e) { } try { lockHide() } catch (e) { } try { dlayClose() } catch (e) { } try { while (closeSub()); } catch (e) { } try { busyOff() } catch (e) { } ['calc', 'qe', 'sh', 'acc', 'cus', 'gacc', 'dlay'].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = true }); window.scrollTo(0, 0) });
     const shot = async (nm, js, wait, scroll) => {
       await reset(); await p.waitForTimeout(250);
       await p.evaluate(js => { (0, eval)(js) }, js).catch(e => errors.push(nm + ': ' + e.message)); // tanpa menunggu janji (dialog menunggu ketukan)
