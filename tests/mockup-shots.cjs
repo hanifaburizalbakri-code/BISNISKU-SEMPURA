@@ -8,6 +8,7 @@ const findLib = rel => { for (const base of [process.env.LIBNM, path.join(ROOT, 
 const LIB = { '/lib/jsQR.js': findLib('jsqr/dist/jsQR.js'), '/lib/qrcode.js': findLib('qrcode-generator/qrcode.js') };
 const serve = route => { const u = new URL(route.request().url()); if (LIB[u.pathname]) return route.fulfill({ path: LIB[u.pathname] }); const f = path.join(ROOT, decodeURIComponent(u.pathname)); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: '' }); return route.fulfill({ path: f }) };
 const CSS = fs.readFileSync(path.join(ROOT, 'mockup/glossy.css'), 'utf8');
+const IKON = fs.readFileSync(path.join(ROOT, 'mockup/ikon-kaca.js'), 'utf8');
 const VARIANT = process.env.VARIANT || 'baru';
 (async () => {
   const b = await chromium.launch(); const errors = []; setTimeout(() => { console.log('waktu habis'); process.exit(1) }, 600000).unref();
@@ -36,7 +37,7 @@ const VARIANT = process.env.VARIANT || 'baru';
     await p.waitForTimeout(500);
     await p.addStyleTag({ content: '#stb{display:none!important}' }); // pesan simpan dari lingkungan uji (penyimpanan Android tiruan), bukan bagian tampilan
     if (VARIANT === 'baru') {
-      await p.addStyleTag({ content: CSS });
+      await p.addStyleTag({ content: CSS }); await p.addScriptTag({ content: IKON });
       await p.evaluate(() => { const L = { 0: 'Dasbor', 1: 'Buku', 5: 'Kasir', 3: 'Stok', 4: 'Setelan' }; document.querySelectorAll('#nav [data-t]').forEach(b => { const s = b.querySelector('span'); if (s) s.textContent = L[b.dataset.t] }); try { navMove() } catch (e) { } });
     }
     const reset = () => p.evaluate(() => { try { dlgEnd(0) } catch (e) { } try { lockHide() } catch (e) { } try { dlayClose() } catch (e) { } try { while (closeSub()); } catch (e) { } try { busyOff() } catch (e) { } ['calc', 'qe', 'sh', 'acc', 'cus', 'gacc', 'dlay'].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = true }); window.scrollTo(0, 0) });
@@ -45,7 +46,7 @@ const VARIANT = process.env.VARIANT || 'baru';
       await p.evaluate(js => { (0, eval)(js) }, js).catch(e => errors.push(nm + ': ' + e.message)); // tanpa menunggu janji (dialog menunggu ketukan)
       await p.waitForTimeout(wait || 700);
       if (scroll) { await p.evaluate(s => { const e = document.querySelector(s); if (e) window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 90) }, scroll); await p.waitForTimeout(400) }
-      await p.evaluate(() => { try { navMove() } catch (e) { } }); await p.waitForTimeout(450);
+      await p.evaluate(() => { try { window.KACA && KACA.run() } catch (e) { } try { navMove() } catch (e) { } }); await p.waitForTimeout(450);
       await p.screenshot({ path: path.join(OUT, VARIANT + '-' + th + '-' + nm + '.jpg'), type: 'jpeg', quality: 82 });
       console.log('  ok  ' + th + ' ' + nm);
     };
@@ -56,7 +57,7 @@ const VARIANT = process.env.VARIANT || 'baru';
     await shot('05-kasir', "tab(5)", 700);
     await p.evaluate(() => { ['p1', 'p1', 'p2', 'p5'].forEach(id => { const b = document.querySelector('#kas2 .kt[data-k="' + id + '"]'); if (b) b.click() }) }).catch(() => { });
     await p.waitForTimeout(500);
-    await p.evaluate(() => { try { navMove() } catch (e) { } }); await p.waitForTimeout(400);
+    await p.evaluate(() => { try { window.KACA && KACA.run() } catch (e) { } try { navMove() } catch (e) { } }); await p.waitForTimeout(400);
     await p.screenshot({ path: path.join(OUT, VARIANT + '-' + th + '-06-kasir-keranjang.jpg'), type: 'jpeg', quality: 82 }); console.log('  ok  ' + th + ' 06-kasir-keranjang');
     await shot('07-stok', 'tab(3)');
     await shot('08-setelan', 'tab(4)');
