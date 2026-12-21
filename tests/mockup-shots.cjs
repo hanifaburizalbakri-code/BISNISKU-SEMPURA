@@ -10,7 +10,7 @@ const serve = route => { const u = new URL(route.request().url()); if (LIB[u.pat
 const CSS = fs.readFileSync(path.join(ROOT, 'mockup/glossy.css'), 'utf8');
 const VARIANT = process.env.VARIANT || 'baru';
 (async () => {
-  const b = await chromium.launch(); const errors = []; setTimeout(() => { console.log('waktu habis'); process.exit(1) }, 600000);
+  const b = await chromium.launch(); const errors = []; setTimeout(() => { console.log('waktu habis'); process.exit(1) }, 600000).unref();
   for (const th of ['light', 'dark']) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: th, reducedMotion: 'reduce' });
     const p = await ctx.newPage();
@@ -69,5 +69,5 @@ const VARIANT = process.env.VARIANT || 'baru';
     await ctx.close();
   }
   await b.close();
-  console.log(errors.length ? 'error halaman:\n' + errors.join('\n') : 'tanpa error halaman');
+  console.log(errors.length ? 'error halaman:\n' + errors.join('\n') : 'tanpa error halaman'); process.exit(0);
 })();
