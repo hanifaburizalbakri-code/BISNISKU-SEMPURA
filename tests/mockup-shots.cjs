@@ -10,7 +10,7 @@ const serve = route => { const u = new URL(route.request().url()); if (LIB[u.pat
 const CSS = fs.readFileSync(path.join(ROOT, 'mockup/glossy.css'), 'utf8');
 const VARIANT = process.env.VARIANT || 'baru';
 (async () => {
-  const b = await chromium.launch(); const errors = [];
+  const b = await chromium.launch(); const errors = []; setTimeout(() => { console.log('waktu habis'); process.exit(1) }, 600000);
   for (const th of ['light', 'dark']) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: th, reducedMotion: 'reduce' });
     const p = await ctx.newPage();
@@ -41,7 +41,7 @@ const VARIANT = process.env.VARIANT || 'baru';
     const reset = () => p.evaluate(() => { try { dlgEnd(0) } catch (e) { } try { lockHide() } catch (e) { } try { dlayClose() } catch (e) { } try { while (closeSub()); } catch (e) { } try { busyOff() } catch (e) { } ['calc', 'qe', 'sh', 'acc', 'cus'].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = true }); window.scrollTo(0, 0) });
     const shot = async (nm, js, wait, scroll) => {
       await reset(); await p.waitForTimeout(250);
-      await p.evaluate(js).catch(e => errors.push(nm + ': ' + e.message));
+      await p.evaluate(js => { (0, eval)(js) }, js).catch(e => errors.push(nm + ': ' + e.message)); // tanpa menunggu janji (dialog menunggu ketukan)
       await p.waitForTimeout(wait || 700);
       if (scroll) { await p.evaluate(s => { const e = document.querySelector(s); if (e) window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 90) }, scroll); await p.waitForTimeout(400) }
       await p.evaluate(() => { try { navMove() } catch (e) { } }); await p.waitForTimeout(450);
