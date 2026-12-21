@@ -25,7 +25,7 @@ const AUDIT = ([sel, MIN]) => {
     for (let x = el; x && x !== document.documentElement; x = x.parentElement) {
       if (x !== el) { const xr = x.getBoundingClientRect(); if (cx < xr.left || cx > xr.right || cy < xr.top || cy > xr.bottom) continue } // teks diletakkan di luar kotak induk (mis. label di bawah tombol bulat): latar induk itu bukan latarnya
       const cs = getComputedStyle(x);
-      if (cs.backgroundImage && cs.backgroundImage !== 'none' && /gradient/.test(cs.backgroundImage)) { const all = stops(cs.backgroundImage), op = all.filter(c => c[3] >= .95), tr = all.filter(c => c[3] > .5 && c[3] < .95); // gradasi berlapis: sapuan tembus pandang digambar di atas gradasi padat di lapisan yang sama, bukan di atas halaman
+      if (cs.backgroundImage && cs.backgroundImage !== 'none' && /gradient/.test(cs.backgroundImage)) { const all = stops(cs.backgroundImage), op = all.filter(c => c[3] >= .95), tr = all.filter(c => c[3] >= .5 && c[3] < .95); // gradasi berlapis: sapuan tembus pandang digambar di atas gradasi padat di lapisan yang sama, bukan di atas halaman
         const st = op.length ? op.concat(...tr.map(t => op.map(o => blend(t, o)))) : all.filter(c => c[3] > .5); if (st.length) { layers.push({ set: st }); break } }
       if (cs.backgroundImage && /url\(/.test(cs.backgroundImage)) return null; // ada foto di belakang: lewati
       const bc = parse(cs.backgroundColor); if (bc && bc[3] > 0) { layers.push({ one: bc }); if (bc[3] >= .95) break }
