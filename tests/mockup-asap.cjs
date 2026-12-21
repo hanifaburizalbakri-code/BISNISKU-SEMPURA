@@ -37,7 +37,8 @@ const ISET = process.env.ISET || '';
     await p.addStyleTag({ content: '#stb{display:none!important}' });
     const M = `
 /* 1: latar asap/cahaya bergerak pelan: satu lapisan di paling belakang, hanya digeser (transform), tanpa blur */
-html[data-style="modern"],html[data-style="modern"] body,:root.nt[data-style="modern"][data-theme="dark"],:root.nt[data-style="modern"][data-theme="dark"] body{background:var(--bg)!important}
+html[data-style="modern"],:root.nt[data-style="modern"][data-theme="dark"]{background:var(--bg)!important}
+html[data-style="modern"] body,:root.nt[data-style="modern"][data-theme="dark"] body{background:transparent!important}
 :root.nt[data-style="modern"] body::after,:root.nt[data-style="modern"][data-theme] body::after{content:"";display:block!important;position:fixed;left:-25%;top:-20%;width:150%;height:150%;z-index:-1;pointer-events:none;
  background:radial-gradient(38% 26% at 18% 16%,var(--b1),transparent 70%),radial-gradient(34% 24% at 86% 22%,var(--b2),transparent 70%),radial-gradient(44% 30% at 55% 62%,var(--b4),transparent 72%),radial-gradient(30% 22% at 20% 80%,var(--b2),transparent 70%);
  animation:asap 40s ease-in-out infinite alternate;will-change:transform;transform:translate3d(0,0,0)}
