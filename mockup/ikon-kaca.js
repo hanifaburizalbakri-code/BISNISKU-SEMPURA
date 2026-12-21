@@ -39,6 +39,8 @@ window.KACA = {
   ab: '<circle class="d" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/>'
  },
  put: function (svg, h) { if (!svg || !h) return; svg.innerHTML = h; svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '1.8'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.removeAttribute('transform'); svg.classList.add('kc') },
+ set: function (S) { var K = window.KACA; K.put = function (svg, h) { if (!svg || !h) return; svg.innerHTML = h; svg.setAttribute('viewBox', '0 0 24 24'); ['fill', 'stroke', 'stroke-width', 'transform'].forEach(function (a) { svg.removeAttribute(a) }); svg.classList.add('ks') };
+  ['0', '1', '5', '3', '4'].forEach(function (k) { K.nav[k] = S[k] }); ['add', 'cal', 'nota', 'bk'].forEach(function (k) { K.q[k] = S[k] }); Object.keys(K.m).forEach(function (k) { K.m[k] = S[k === 'bk' ? 'bkm' : k] }) },
  run: function () {
   var K = window.KACA;
   document.querySelectorAll('#nav [data-t]').forEach(function (b) { K.put(b.querySelector('svg'), K.nav[b.dataset.t]) });

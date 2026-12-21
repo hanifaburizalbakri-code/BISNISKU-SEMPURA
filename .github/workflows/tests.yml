@@ -22,8 +22,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Gambar mockup
         run: |
-          VARIANT=baru node tests/mockup-shots.cjs
-          VARIANT=lama node tests/mockup-shots.cjs
+          for k in solar mingcute hugeicons; do ISET=$k VARIANT=ikon node tests/mockup-shots.cjs; done
       - name: Simpan gambar ke cabang mockup
         run: |
           git config user.name "github-actions" && git config user.email "actions@users.noreply.github.com"

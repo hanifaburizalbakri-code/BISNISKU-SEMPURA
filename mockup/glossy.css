@@ -36,3 +36,4 @@ html[data-style="modern"] .dqa button svg{box-sizing:content-box!important;width
 html[data-style="modern"] .dqa button[data-q="add"] svg{background:linear-gradient(145deg,#F8B676,#EC8E46)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 14px -5px rgba(236,142,70,.65)!important}
 html[data-style="modern"][data-theme="dark"] .dqa button svg{background:linear-gradient(145deg,rgba(77,124,255,.32),rgba(77,124,255,.10))!important;color:#AFC6FF!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 6px 14px -6px rgba(0,0,0,.7)!important}
 html[data-style="modern"][data-theme="dark"] .dqa button[data-q="add"] svg{background:linear-gradient(145deg,#F8B676,#EC8E46)!important;color:#2A1606!important}
+html[data-style="modern"] svg.ks,html[data-style="modern"] .dqa button svg.ks{stroke:none!important}
