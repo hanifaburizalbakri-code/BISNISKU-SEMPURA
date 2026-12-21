@@ -6,7 +6,7 @@ on:
     branches: [ main ]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   tes:
@@ -24,7 +24,7 @@ jobs:
         run: |
           VARIANT=baru node tests/mockup-shots.cjs
           VARIANT=lama node tests/mockup-shots.cjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mockup-shots
-          path: shots/
+      - name: Simpan gambar ke cabang mockup
+        run: |
+          git config user.name "github-actions" && git config user.email "actions@users.noreply.github.com"
+          git add -f shots && git commit -qm "gambar mockup" && git push -q origin HEAD:mockup/kaca-lembut
