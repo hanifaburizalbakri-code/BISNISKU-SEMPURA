@@ -38,12 +38,12 @@ const SETS = ISET ? JSON.parse(fs.readFileSync(path.join(ROOT, 'mockup/ikon-set.
     }, [th]);
     await p.waitForTimeout(500);
     await p.addStyleTag({ content: '#stb{display:none!important}' }); // pesan simpan dari lingkungan uji (penyimpanan Android tiruan), bukan bagian tampilan
-    if (VARIANT === 'baru') {
+    if (VARIANT !== 'lama') {
       await p.addStyleTag({ content: CSS }); await p.addScriptTag({ content: IKON }); if (ISET) await p.evaluate(S => KACA.set(S), SETS[ISET]);
       await p.evaluate(() => { const L = { 0: 'Dasbor', 1: 'Buku', 5: 'Kasir', 3: 'Stok', 4: 'Setelan' }; document.querySelectorAll('#nav [data-t]').forEach(b => { const s = b.querySelector('span'); if (s) s.textContent = L[b.dataset.t] }); try { navMove() } catch (e) { } });
     }
     const reset = () => p.evaluate(() => { try { dlgEnd(0) } catch (e) { } try { lockHide() } catch (e) { } try { dlayClose() } catch (e) { } try { while (closeSub()); } catch (e) { } try { busyOff() } catch (e) { } ['calc', 'qe', 'sh', 'acc', 'cus', 'gacc', 'dlay'].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = true }); window.scrollTo(0, 0) });
-    const ONLY = ISET ? ['01-dasbor', '08-setelan'] : null;
+    const ONLY = ISET ? ['01-dasbor', '05-kasir', '08-setelan'] : null;
     const shot = async (nm, js, wait, scroll) => {
       if (ONLY && ONLY.indexOf(nm) < 0) return;
       await reset(); await p.waitForTimeout(250);
