@@ -52,8 +52,13 @@ const ISET = process.env.ISET || '';
     // 11 & 12: sekarang
     await run("tab(0);ask('Hapus catatan ini?','Catatan tanggal 18 Des akan dihapus dan tidak bisa dikembalikan.','Hapus catatan','del',function(){})", 900); await snap('popup-lama');
     await run("(async()=>{const h=await pinMake('1234');pinPut(h);lss('bisnisku-pinlen','4');lockShow('unlock');const L=document.getElementById('lock');L.classList.add('lkown');const t=L.querySelector('h2,h3,#lkt');if(t)t.textContent='Masukkan PIN pemilik';const s=document.getElementById('lkm');if(s){s.hidden=false;s.textContent='Ganti akun Google'}})()", 1000); await snap('pin-lama');
-    // 11 & 12: usulan
+    // 12 di Hitam Putih (bingkai paling kelihatan di sini)
+    await p.evaluate(() => { db.style = 'warna'; save(); applyStyle(); applyTheme() }); await p.waitForTimeout(400);
+    await run("(async()=>{const h=await pinMake('1234');pinPut(h);lss('bisnisku-pinlen','4');lockShow('unlock');const L=document.getElementById('lock');L.classList.add('lkown');const t=L.querySelector('h2,h3,#lkt');if(t)t.textContent='Masukkan PIN pemilik';const s=document.getElementById('lkm');if(s){s.hidden=false;s.textContent='Ganti akun Google'}})()", 1000); await snap('pin-hp-lama');
     await p.addStyleTag({ content: M });
+    await run("(async()=>{const h=await pinMake('1234');pinPut(h);lss('bisnisku-pinlen','4');lockShow('unlock');const L=document.getElementById('lock');L.classList.add('lkown');const t=L.querySelector('h2,h3,#lkt');if(t)t.textContent='Masukkan PIN pemilik';const s=document.getElementById('lkm');if(s){s.hidden=false;s.textContent='Ganti akun Google'}})()", 1000); await snap('pin-hp-baru');
+    await p.evaluate(() => { db.style = 'modern'; save(); applyStyle(); applyTheme() }); await p.waitForTimeout(400);
+    // 11 & 12: usulan
     await run("tab(0);ask('Hapus catatan ini?','Catatan tanggal 18 Des akan dihapus dan tidak bisa dikembalikan.','Hapus catatan','del',function(){});setTimeout(function(){var c=document.querySelector('.dlc');if(c&&!c.querySelector('.dlxx')){var x=document.createElement('button');x.className='dlxx';x.setAttribute('aria-label','Tutup');x.innerHTML='<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg>';c.appendChild(x)}},50)", 900); await snap('popup-baru');
     await run("(async()=>{const h=await pinMake('1234');pinPut(h);lss('bisnisku-pinlen','4');lockShow('unlock');const L=document.getElementById('lock');L.classList.add('lkown');const t=L.querySelector('h2,h3,#lkt');if(t)t.textContent='Masukkan PIN pemilik';const s=document.getElementById('lkm');if(s){s.hidden=false;s.textContent='Ganti akun Google'}})()", 1000); await snap('pin-baru');
     await ctx.close();
