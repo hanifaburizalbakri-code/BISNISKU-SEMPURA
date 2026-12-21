@@ -1952,6 +1952,19 @@ html[data-style] .nav.nav.nav button[aria-current="true"]{color:var(--p1)!import
 html[data-theme="dark"] .nav .navind{background:color-mix(in srgb,var(--p1) 22%,transparent)}
 .nav .navind.on{transition:transform .32s cubic-bezier(.22,1,.36,1),width .32s cubic-bezier(.22,1,.36,1),opacity .2s ease}
 @media (prefers-reduced-motion:reduce){.nav .navind,.pgin{transition:none!important;animation:none!important}}
+/* 11: tombol tutup popup (semua tema) */
+.dlc{position:relative}
+.dlc .dlxx{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:0;background:var(--soft);color:var(--hd);display:grid;place-items:center;padding:0!important;margin:0!important;min-height:0!important;min-width:0!important}
+.dlc .dlxx svg{width:16px;height:16px}
+.dlc h3{padding-right:40px}
+/* 12: ikon layar PIN pemilik tanpa bingkai (sama seperti di layar logo) */
+#lock.lkown #lklg,#lklg{box-shadow:0 12px 26px -12px rgba(24,74,204,.55)!important;outline:0!important;border:0!important}
+/* 10: efek tekan ringan (hanya transform, murah di GPU) */
+:where(button:not(:disabled)):active,:where(.mrow,.kt):active{transform:scale(.97);transition:transform .08s ease-out}
+#toast.tin{animation-duration:.25s!important}
+#toast.tout{animation:tout .22s ease-in both}@keyframes tout{to{opacity:0;transform:translate(-50%,8px)}}
+#dlg.out{animation-duration:.2s!important}
+@media (prefers-reduced-motion:reduce){button:active,.mrow:active,.kt:active{transform:none}}
 /* ===== Profesional "kaca lembut" (mockup disetujui 21-12): latar gradasi statis di atas, kartu semi-transparan + garis 1px + bayangan halus.
    Ringan: tanpa backdrop-filter di kartu (blur hanya di tombol bawah). Tema Hitam Putih tidak berubah. ===== */
 html[data-style="modern"],html[data-style="modern"] body{background:radial-gradient(95% 420px at 8% 0%,var(--b1),transparent 78%),radial-gradient(85% 400px at 100% 60px,var(--b2),transparent 78%),linear-gradient(180deg,var(--b4) 0,transparent 520px),var(--bg)!important;background-repeat:no-repeat!important}
@@ -2516,7 +2529,7 @@ var PB=1;
 var STAG=[];function stagIn(sec){STAG.forEach(function(a){try{a.cancel()}catch(e){}});STAG=[];if(!sec||!sec.animate||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;
  var vh=innerHeight,L=[].filter.call(sec.children,function(c){if(c.hidden||c.offsetParent===null)return false;var r=c.getBoundingClientRect();return r.height>0&&r.top<vh});
  if(L.length===1&&L[0].children.length>1)L=[].filter.call(L[0].children,function(c){if(c.hidden||c.offsetParent===null)return false;var r=c.getBoundingClientRect();return r.height>0&&r.top<vh});
- L.slice(0,12).forEach(function(c,n){try{STAG.push(c.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:340,delay:60+n*40,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}))}catch(e){}})}
+ L.slice(0,12).forEach(function(c,n){try{STAG.push(c.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:380,delay:40+n*50,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}))}catch(e){}})}
 function stg(sec){if(!sec||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;var L=[].filter.call(sec.children,function(c){return !c.hidden&&c.offsetParent!==null});L.forEach(function(c){c.classList.remove('rz')});void sec.offsetWidth;L.forEach(function(c,n){c.style.animationDelay=Math.min(n,7)*45+'ms';c.classList.add('rz')})}
 /* pill geser: tetap di tempat terakhir dan memudar saat Kasir aktif; posisi pertama dipasang tanpa animasi */
 function navMove(){var nv=$("nav"),ind=$("navind");if(!nv||!ind)return;var a=nv.querySelector('button[aria-current="true"]');if(!a){ind.style.opacity="0";return}var r=a.getBoundingClientRect(),nr=nv.getBoundingClientRect();if(!r.width)return;var x=r.left-nr.left-(nv.clientLeft||0)+2;ind.style.width=(r.width-4)+"px";ind.style.transform="translate3d("+x+"px,0,0)";ind.style.opacity="1";if(!ind.classList.contains("on")){void ind.offsetWidth;ind.classList.add("on")}}
@@ -2655,7 +2668,7 @@ function flip(b,ev){if(ev)ev.stopPropagation();if(flip.t>Date.now())return;flip.
 try{$('eye').onclick=function(ev){flip(this,ev)}}catch(e){}$('eye2').onclick=function(ev){flip(this,ev)};$('auto').onclick=function(){smoothTheme(function(){db.theme='auto';save();applyTheme()},this)};
 [].forEach.call(document.querySelectorAll('#tsel button'),function(b){b.onclick=function(){var v=b.dataset.v;if(!styleOK(v)){toast('Ganti tema khusus paket Max');try{pwOpen('Ganti tema khusus paket Max','max')}catch(e){}return}if(v===db.style&&v===effStyle())return;smoothTheme(function(){db.style=v;save();applyTheme();build();if(!$('p2').hidden)dasbor();if(!$('p0').hidden)renDash()},b)}});
 if(window.matchMedia){var mq=matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',applyTheme)}
-function toast(s){var t=$('toast');t.textContent=s;t.hidden=false;t.classList.remove('tin');void t.offsetWidth;t.classList.add('tin');clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true},Math.min(6000,1800+String(s).length*45))}
+function toast(s){var t=$('toast');t.textContent=s;t.hidden=false;t.classList.remove('tin','tout');void t.offsetWidth;t.classList.add('tin');clearTimeout(toast.t);clearTimeout(toast.t2);toast.t=setTimeout(function(){t.classList.add('tout');toast.t2=setTimeout(function(){t.hidden=true;t.classList.remove('tout')},220)},Math.min(6000,1800+String(s).length*45))}
 $('salin').onclick=function(){ownSoft('Menyalin seluruh data usaha',salinGo)};
 /* teks cadangan tanpa PIN pemilik (sama seperti cadangan file): hash PIN 4-6 angka bisa ditebak kalau teksnya tersebar */
 function bkText(){var o=Object.assign({},db);delete o.own;return JSON.stringify(o)}
@@ -2962,7 +2975,7 @@ $('pprod').onclick=function(ev){var t=ev.target.closest('button');if(!t)return;e
  else if(t.id==='xpfr'){PIMG='';var th=$('xpth');if(th)th.style.backgroundImage=''}
  else if(t.id==='pcn'){PED=null;PIMG=undefined;renProd()}
  else if(t.dataset.e){PED=t.dataset.e;renProd();window.scrollTo(0,0)}
- else if(t.dataset.x){var px=t.dataset.x;ask('Hapus produk ini?','','Hapus','del',function(){db.prod=db.prod.filter(function(x){return x.id!==px});if(PED===px)PED=null;save();renProd()})}
+ else if(t.dataset.x){var px=t.dataset.x;ask('Hapus produk ini?','','Hapus produk','del',function(){db.prod=db.prod.filter(function(x){return x.id!==px});if(PED===px)PED=null;save();renProd()})}
  else if(id){var k=SD||todayK();db.sales[k]=db.sales[k]||{};db.sales[k][id]=Math.max(0,(db.sales[k][id]||0)+(t.dataset.p?1:-1));save();renProd()}
  else if(t.id==='pset'){var k2=SD||todayK(),cur=db.sales[k2]||{},tot=0;db.prod.forEach(function(x){tot+=(cur[x.id]||0)*x.price});
   var e=db.days[k2];if(!e){e={};dcols().forEach(function(c){e[c.id]=0});db.days[k2]=e}
@@ -3052,7 +3065,7 @@ function dHero(){var P=perData(DPER),c=P.cur,net=c.inc-c.out,pn=P.prv.inc-P.prv.
   card('inc','Omset',shortRp(c.inc),tch(c.inc,P.prv.inc,false),['Rata-rata/'+unit,shortRp(c.inc/div)])+
   card('out','Pengeluaran',shortRp(c.out),tch(c.out,P.prv.out,true),['Rata-rata/'+unit,shortRp(c.out/div)])+
   card('mg','Margin',mg+'%',tchp(mg,pmg),['Laba/'+unit,shortRp(net/div)])+'</div>'}
-function bigRun(){var el=document.querySelector('#dhero .big');if(!el||!el.dataset.v)return;var v=+el.dataset.v;if(!v||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;var t0=null,D=1300,dl=150;cancelAnimationFrame(bigRun.f);
+function bigRun(){var el=document.querySelector('#dhero .big');if(!el||!el.dataset.v)return;var R0=document.documentElement;if(R0.classList.contains('pre')||(R0.classList.contains('spon')&&!R0.classList.contains('spx')))return;if(bigRun.once){cancelAnimationFrame(bigRun.f);return}bigRun.once=1;var v=+el.dataset.v;if(!v||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;var t0=null,D=1300,dl=150;cancelAnimationFrame(bigRun.f);
  function st(t){if(!t0)t0=t+dl;var k=Math.max(0,Math.min(1,(t-t0)/D)),e=1-Math.pow(1-k,4);if(!el.isConnected)return;el.innerHTML=bigRp(k<1?Math.round(v*e):v);if(k<1)bigRun.f=requestAnimationFrame(st)}bigRun.f=requestAnimationFrame(st)}
 function bigRp(v){var s=rpf(v),m=/^(-?)([^\d-]*?)\s?(\d.*)$/.exec(s);if(!m||!m[2])return s;return m[1]+'<span class="cu">'+m[2]+'</span>'+m[3]}
 /* garis laba berjalan (laba kumulatif) untuk periode yang dipilih */
@@ -3233,10 +3246,10 @@ $('pbel').onclick=function(ev){var t=ev.target.closest('button');if(!t)return;en
  if(t.id==='ybsv'){var nm=$('ybn').value.trim();if(!nm){toast('Isi nama bahan dulu');return}var o={name:nm,unit:$('ybu').value,stock:pq($('ybk').value),min:pq($('ybmn').value)};
   if(BED){db.bahan.forEach(function(b){if(b.id===BED){b.name=o.name;b.unit=o.unit;b.stock=o.stock;b.min=o.min}})}else{o.id=uid();db.bahan.push(o)}BED=null;save();renBel();toast('Bahan tersimpan')}
  else if(t.id==='ybcn'){BED=null;renBel()}
- else if(t.id==='ybdl'){ask('Hapus bahan ini?','Riwayat belanjanya tetap ada.','Hapus','del',function(){db.bahan=db.bahan.filter(function(b){return b.id!==BED});BED=null;save();renBel()})}
+ else if(t.id==='ybdl'){ask('Hapus bahan ini?','Riwayat belanjanya tetap ada.','Hapus bahan','del',function(){db.bahan=db.bahan.filter(function(b){return b.id!==BED});BED=null;save();renBel()})}
  else if(t.dataset.be){BED=t.dataset.be;renBel();setTimeout(function(){$('bform').scrollIntoView({behavior:'smooth',block:'start'})},60)}
  else if(t.dataset.bu||t.dataset.ba){var b=bahanOf(t.dataset.bu||t.dataset.ba);if(!b)return;b.stock=Math.max(0,Math.round(((+b.stock||0)+(t.dataset.ba?1:-1))*100)/100);save();renBel();if(t.dataset.bu&&b.min>0&&b.stock<=b.min)toast('Stok '+b.name+' hampir habis')}
- else if(t.dataset.bx){var x=(db.buy||[]).filter(function(z){return z.id===t.dataset.bx})[0];if(!x)return;ask('Hapus catatan belanja ini?','Stok dan modal belanja ikut dikurangi.','Hapus','del',function(){var b2=bahanOf(x.bid);if(b2)b2.stock=Math.max(0,(+b2.stock||0)-x.qty);if(x.m){var mc=modalCol();if(mc)dayAdd(x.date,mc.id,-x.total)}db.buy=db.buy.filter(function(z){return z.id!==x.id});save();renBel();toast('Dihapus')})}
+ else if(t.dataset.bx){var x=(db.buy||[]).filter(function(z){return z.id===t.dataset.bx})[0];if(!x)return;ask('Hapus catatan belanja ini?','Stok dan modal belanja ikut dikurangi.','Hapus catatan','del',function(){var b2=bahanOf(x.bid);if(b2)b2.stock=Math.max(0,(+b2.stock||0)-x.qty);if(x.m){var mc=modalCol();if(mc)dayAdd(x.date,mc.id,-x.total)}db.buy=db.buy.filter(function(z){return z.id!==x.id});save();renBel();toast('Dihapus')})}
  else if(t.id==='ybs'){var bid=$('ybb').value,q=pq($('ybq').value),tot=n($('ybt').value),d=$('ybd').value||todayK(),m=$('ybm').checked,b3=bahanOf(bid);
   if(!b3||q<=0||tot<=0){toast('Isi jumlah dan total harga');return}
   var lp=lastPrice(bid);db.buy.push({id:uid(),date:d,bid:bid,qty:q,total:tot,m:m});b3.stock=Math.round(((+b3.stock||0)+q)*100)/100;
@@ -3421,7 +3434,7 @@ function loginStart(mode){var old=accEmail(),email,L,TK,sw=mode==='switch';if(AC
  if(sw)busyOn('Mencadangkan data kamu','Sebelum ganti akun, data disimpan dulu ke Google Drive '+old+' supaya tetap aman.');
  return (sw?syncNow(true).then(function(ok){if(!ok)throw new Error('Data belum bisa disimpan ke akun '+old+'. Sambungkan internet dulu, lalu coba lagi.');busyOn('Pilih akun Google','Pilih akun yang mau dipakai di jendela yang muncul.')}):Promise.resolve())
  .then(function(){ACC.login=true;return gLogin()}).then(function(e){email=e;clearTimeout(ACC.lt);if(sw&&e===old)throw new Error('sama');if(mode==='first')glogMsg('Memeriksa data di Google Drive…',true);if(sw)cvNow('Menyiapkan akun',e);return gdTok()})
- .then(function(t){TK=t;return gdList(t)}).then(function(list){L=list;return gdBest(TK,L)}).then(function(best){if(best)L=[best].concat(L.filter(function(x){return x.id!==best.id}));else L=[];ACC.login=false;
+ .then(function(t){TK=t;return gdList(t)}).then(function(list){L=list;var bp=gdBest(TK,L);if(!sw)return bp;return Promise.race([bp,new Promise(function(_,rj){setTimeout(function(){rj(new Error('Internet lambat, data akun baru belum bisa diambil dari Google Drive. Akun lama tetap dipakai, coba lagi saat internet lebih stabil.'))},25000)})])}).then(function(best){if(best)L=[best].concat(L.filter(function(x){return x.id!==best.id}));else L=[];ACC.login=false;
    if(mode==='switch'){
     if(L.length){try{if(window.__DUR&&__DUR.dsHistClear)__DUR.dsHistClear()}catch(x){}HIST.off=true;accSet(email);var w0=$('dlw');if(w0)w0.textContent='Mengembalikan data dari Google Drive. Jangan tutup aplikasi ya.';spMsg('Mengembalikan data dari Google Drive. Jangan tutup aplikasi ya.');return gdRestore(L[0].id,'replace').then(function(ok){if(!ok)throw new Error('Gagal mengembalikan data. Coba lagi.');return ok})}
     busyOff();return ask('Akun ini belum punya data Bisnisku',email+' belum pernah menyimpan data Bisnisku. Mulai dari kosong dengan akun ini? Data akun '+old+' tetap aman di Google Drive akun tersebut.','Mulai dari kosong','warn').then(function(y){if(!y){try{BisnisAndroid.gdSetAccount&&BisnisAndroid.gdSetAccount(old)}catch(x){}throw new Error('batal')}
@@ -3448,7 +3461,7 @@ function introDash(){try{var R=document.documentElement;if($('p0').hidden||(wind
 /* layar "Menyiapkan akun" -> "Berhasil masuk": tampil sejak gambar pertama setelah masuk/ganti akun, ditahan sampai data, tema, dan paket siap, lalu dashboard muncul sekali dengan urutan rapi */
 function cvFlag(){lss('bisnisku-cover',String(Date.now()))}
 /* tampilkan layar "Menyiapkan akun" SEKARANG juga (bukan baru setelah dimuat ulang), supaya dasbor akun lama tidak kelihatan dulu */
-function cvNow(title,sub){cvFlag();try{var R=document.documentElement;spFresh();spMsg(sub&&/@/.test(sub)?L3('Masuk sebagai ','Signed in as ','Log masuk sebagai ')+sub:(title||'Menyiapkan akun'));R.classList.remove('cvo','spx','spin');R.classList.add('cv','spon','spcv');busyOff()}catch(e){}}
+function cvNow(title,sub){cvFlag();try{var R=document.documentElement;spFresh();spMsg(sub&&/@/.test(sub)?'':(title||''));R.classList.remove('cvo','spx','spin');R.classList.add('cv','spon','spcv','spwait');busyOff();requestAnimationFrame(function(){requestAnimationFrame(function(){R.classList.add('spgo')})})}catch(e){}}
 /* teks kecil di bawah logo saat layar ganti akun / pulihkan data */
 function spMsg(t){try{spEl();var m=$('spm');if(m&&t)m.textContent=t}catch(e){}}
 function cvOff(){try{lss('bisnisku-cover',null);document.documentElement.classList.remove('cv','cvo','spon','spcv')}catch(e){}}
@@ -3460,9 +3473,9 @@ function rlSoft(msg,ms){try{localStorage.setItem('bisnisku-rl',String(Date.now()
  try{busyOff();spFresh();var m=$('spm');if(m)m.textContent=msg||'';var R=document.documentElement;R.classList.remove('spx');R.classList.add('spon','spin')}catch(e){}
  setTimeout(function(){location.reload()},ms==null?200:ms)}
 function cvBoot(){var R=document.documentElement;if(!R.classList.contains('spcv'))return;lss('bisnisku-cover',null);
- try{var m=$('spm'),e=accEmail();if(m&&e)m.textContent=L3('Masuk sebagai ','Signed in as ','Log masuk sebagai ')+e}catch(x){}
+ try{var m=$('spm');if(m)m.textContent=''}catch(x){}
  /* layar logo menunggu sampai paket akun ini terbaca (supaya tidak tampil Free dulu), paling lama 8 detik */
- window.__spReady=function(){try{if(PAY_ENFORCE&&accEmail())return entReady()||testerOn()}catch(x){}return true}}
+ window.__spReady=function(){try{if(PAY_ENFORCE&&accEmail())return entReady()}catch(x){}return true}}
 function lockHide(){clearInterval(LKT);LKT=null;$('lock').classList.remove('lkcd');LK.w0='';var wasLk=!$('lock').hidden&&LK.m==='unlock';setTimeout(pwAuto,600);if(wasLk&&document.documentElement.classList.contains('pre'))setTimeout(introDash,30);$('lock').hidden=true;LK.m='';document.documentElement.classList.remove('lk0');clearTimeout(LK.bt)}
 window.onBio=function(ok){if(BIOP){BIOP=false;if(ok){lss(BIOK,'1');$('bioon').checked=true;setInfo();toast('Sidik jari berhasil dites dan aktif')}else{$('bioon').checked=false;toast('Tes sidik jari gagal atau dibatalkan, belum diaktifkan')}return}if(ok&&LK.m==='unlock'){lockHide();toast('Terbuka')}};
 function lkDone(){var v=LK.buf;
@@ -3851,7 +3864,7 @@ function pwRender(msg){var p=plan(),TL=(!ent()&&!testerOn())?trialLeft():0,h='<d
  $('pwv').innerHTML=h}
 function pwOpen(msg,sel){if(sel)PW_SEL=sel;pwRender(msg);$('pw').hidden=false;histPush('pw');billPrices()}
 function pwClose(){$('pw').hidden=true}
-function pwAuto(){try{if(PAY_ENFORCE&&ENT_CHK.ok===null&&lsRead('bisnisku-ent')){setTimeout(pwAuto,800);return}if(pFree()&&$('lock').hidden&&!lsg('bisnisku-freeinfo')){lss('bisnisku-freeinfo','1');dlg({t:'Kamu sekarang di paket Free',k:'info',m:'Masa coba 7 hari sudah selesai. Catat harian, bulanan, rekap, dan kalkulator tetap gratis selamanya. Datamu aman. Kasir, Stok, grafik, dan analisis ada di paket Pro.',y:'Lihat paket',n:'Oke'}).then(function(v){if(v===1)pwOpen()})}}catch(e){}}
+function pwAuto(){try{var R0=document.documentElement;if($('glog')||ACC.ls||ACC.login||(R0.classList.contains('spon')&&!R0.classList.contains('spx'))||(PAY_ENFORCE&&accEmail()&&!entReady())){clearTimeout(pwAuto.t);pwAuto.t=setTimeout(pwAuto,1500);return}if(PAY_ENFORCE&&ENT_CHK.ok===null&&lsRead('bisnisku-ent')){setTimeout(pwAuto,800);return}if(pFree()&&$('lock').hidden&&!lsg('bisnisku-freeinfo')){lss('bisnisku-freeinfo','1');dlg({t:'Kamu sekarang di paket Free',k:'info',m:'Masa coba 7 hari sudah selesai. Catat harian, bulanan, rekap, dan kalkulator tetap gratis selamanya. Datamu aman. Kasir, Stok, grafik, dan analisis ada di paket Pro.',y:'Lihat paket',n:'Oke'}).then(function(v){if(v===1)pwOpen()})}}catch(e){}}
 setTimeout(pwAuto,3200);
 $('pw').addEventListener('click',function(ev){var t=ev.target;if(t.dataset&&t.dataset.pwx){pwClose();return}var b=t.closest('button');if(!b)return;
  if(b.dataset.cy){PW_CYC=b.dataset.cy;pwRender();return}
@@ -4459,7 +4472,7 @@ $('pdebt').onclick=function(ev){var t=ev.target.closest('button');if(!t)return;e
  else if(t.id==='dadd'){var w=$('xdn').value.trim(),a=n($('xda').value);if(!w||a<=0){toast('Isi nama dan jumlah dulu');return}
   db.debts.push({id:uid(),type:DT,who:w,amt:a,note:$('xdt').value.trim(),due:$('xdd').value||'',paid:0,date:todayK()});save();renDebt();toast('Tersimpan')}
  else if(t.dataset.l){db.debts.forEach(function(x){if(x.id===t.dataset.l)x.paid=x.paid?0:1});save();renDebt()}
- else if(t.dataset.x){var dx=t.dataset.x;ask('Hapus catatan ini?','','Hapus','del',function(){db.debts=db.debts.filter(function(x){return x.id!==dx});save();renDebt()})}};
+ else if(t.dataset.x){var dx=t.dataset.x;ask('Hapus catatan ini?','','Hapus catatan','del',function(){db.debts=db.debts.filter(function(x){return x.id!==dx});save();renDebt()})}};
 
 /* ---- Pengingat ---- */
 var rmSkip=false;
@@ -4772,7 +4785,7 @@ function dlg(o){return new Promise(function(res){var e=$('dlg');
   e.addEventListener('click',function(ev){var b=ev.target.closest('button');if(b&&b.dataset.v){dlgEnd(+b.dataset.v);return}if(b&&DLG&&DLG.on){DLG.on(b);return}if(ev.target===e&&DLG&&!DLG.hard)dlgEnd(0)})}
  if(DLG){var p=DLG;DLG=null;p.res(0)}
  var k=o.k||'info';DLG={res:res,hard:!!o.hard,on:o.on||null};e.dataset.ty=o.ty||'ask';
- e.innerHTML='<div class="dlc '+k+'"><div class="syi">'+(DLI[k]||DLI.info)+'</div><h3>'+esc(o.t||'')+'</h3>'+(o.m?'<p>'+(o.html?o.m:esc(o.m))+'</p>':'')+(o.x||'')+'<div class="dlbt'+(o.n===false?' one':'')+'">'+(o.n===false?'':'<button class="btn2" data-v="'+(o.n2?2:0)+'">'+esc(o.n||'Batal')+'</button>')+'<button class="zbt'+(k==='del'?' dlx':'')+'" data-v="1">'+esc(o.y||'OK')+'</button></div></div>';
+ e.innerHTML='<div class="dlc '+k+'">'+(o.hard?'':'<button class="dlxx" data-v="0" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>')+'<div class="syi">'+(DLI[k]||DLI.info)+'</div><h3>'+esc(o.t||'')+'</h3>'+(o.m?'<p>'+(o.html?o.m:esc(o.m))+'</p>':'')+(o.x||'')+'<div class="dlbt'+(o.n===false?' one':'')+'">'+(o.n===false?'':'<button class="btn2" data-v="'+(o.n2?2:0)+'">'+esc(o.n||'Batal')+'</button>')+'<button class="zbt'+(k==='del'?' dlx':'')+'" data-v="1">'+esc(o.y||'OK')+'</button></div></div>';
  e.hidden=false;e.classList.remove('out');histPush('dlg')})}
 function dlgEnd(v){var e=$('dlg');if(!DLG||!e)return;var d=DLG;DLG=null;e.classList.add('out');setTimeout(function(){if(!DLG){e.hidden=true;e.classList.remove('out')}},170);d.res(v)}
 window.addEventListener('popstate',function(ev){if(DLG){ev.stopImmediatePropagation();dlgEnd(0)}},true);
@@ -4954,7 +4967,7 @@ function belSheet(bid){ensureX();var b=bid?bahanOf(bid):null,B=db.bahan,tk=today
  if(b){var L=bPrices(b.id).slice(0,6);if(L.length)h+='<div class="lbl2">Riwayat belanja</div>'+L.map(function(x){return '<div class="brw"><div><b>'+fmtD(x.date)+' · '+fq(x.qty)+' '+esc(b.unit)+'</b><small>'+rpf(x.total)+' ('+rpf(Math.round(x.total/x.qty))+'/'+esc(b.unit)+')'+(x.m?' · masuk modal':'')+'</small></div><button class="lnk" data-bx="'+x.id+'">Hapus</button></div>'}).join('')}
  gsOpen(h,function(ev,t){if(!t)return;
   if(t.dataset.a==='sv'){belSave(b)}else if(t.dataset.a==='edb'){bahanEdit(b)}
-  else if(t.dataset.bx){var x=(db.buy||[]).filter(function(z){return z.id===t.dataset.bx})[0];if(!x)return;ask('Hapus catatan belanja ini?','Modal belanja hari itu ikut dikurangi.','Hapus','del',function(){var b2=bahanOf(x.bid);if(b2&&bTracked(b2))b2.stock=Math.max(0,(+b2.stock||0)-x.qty);if(x.m){var mc=modalCol();if(mc)dayAdd(x.date,mc.id,-x.total)}db.buy=db.buy.filter(function(z){return z.id!==x.id});save();analisis();belSheet(b.id);toast('Dihapus')})}});
+  else if(t.dataset.bx){var x=(db.buy||[]).filter(function(z){return z.id===t.dataset.bx})[0];if(!x)return;ask('Hapus catatan belanja ini?','Modal belanja hari itu ikut dikurangi.','Hapus catatan','del',function(){var b2=bahanOf(x.bid);if(b2&&bTracked(b2))b2.stock=Math.max(0,(+b2.stock||0)-x.qty);if(x.m){var mc=modalCol();if(mc)dayAdd(x.date,mc.id,-x.total)}db.buy=db.buy.filter(function(z){return z.id!==x.id});save();analisis();belSheet(b.id);toast('Dihapus')})}});
  money(['ybp2']);var inf=function(){var p=n(($('ybp2')||{}).value),q=pq(($('ybq2')||{}).value),i=$('ybi2');if(i)i.textContent=p&&q?'Total '+rpf(Math.round(p*q)):''};['ybp2','ybq2'].forEach(function(id){var e=$(id);if(e)e.addEventListener('input',inf)});
  var sel=$('ybb2');if(sel)sel.onchange=function(){$('ybnew').hidden=sel.value!=='_new';var bb=bahanOf(sel.value),pl=$('ybp2');if(bb&&pl){var l=lastPrice(bb.id);pl.placeholder=l?rpf(Math.round(l)):'Rp0'}}}
 function belSave(b){var p=n($('ybp2').value),q=pq($('ybq2').value),d=$('ybd2').value||todayK(),m=$('ybm2').checked;
@@ -5190,8 +5203,8 @@ function bDetail(id){var b=bahanOf(id);if(!b)return;bMig();var P=b.ph||[],F=P[0]
   if(t.dataset.pq){BPQ=+t.dataset.pq;[].forEach.call(document.querySelectorAll('#gsb [data-pq]'),function(x){x.setAttribute('aria-pressed',String(Math.abs(+x.dataset.pq-BPQ)<1e-9))});var bi=$('bnp');if(bi)bi.placeholder=b.price?rpf(Math.round(b.price*BPQ)):'Rp0';bpqInfo(b);hap(8);return}
   if(t.dataset.a==='edb'){bahanEdit(b);return}
   if(t.dataset.a==='sp'){var v0=n($('bnp').value);if(!(v0>0)){toast('Isi harga untuk '+qLab(BPQ)+' '+b.unit);return}var v=Math.round(v0/BPQ);var tk=todayK(),last=bLast(b),old=b.price;b.ph=b.ph||[];if(last&&last.d===tk)last.p=v;else if(!last||last.p!==v)b.ph.push({d:tk,p:v});else{toast('Harganya sama dengan sebelumnya');return}b.price=v;save();renBel2();bDetail(id);hap(15);toast((Math.abs(BPQ-1)>1e-9?qLab(BPQ)+' '+b.unit+' '+rpf(v0)+' = '+rpf(v)+' per '+b.unit+'. ':'')+(old&&old!==v?b.name+(v>old?' naik ':' turun ')+Math.abs(bPct(v,old))+'% · tercatat':'Harga tersimpan'));return}
-  if(t.dataset.phx){var phx=t.dataset.phx;ask('Hapus catatan harga ini?','','Hapus','del',function(){b.ph=b.ph.filter(function(x){return x.d!==phx});var l2=bLast(b);b.price=l2?l2.p:0;save();renBel2();bDetail(id)});return}
-  if(t.dataset.bx){var x=(db.buy||[]).filter(function(z){return z.id===t.dataset.bx})[0];if(!x)return;ask('Hapus catatan belanja ini?','Modal belanja hari itu ikut dikurangi.','Hapus','del',function(){if(bTracked(b))b.stock=Math.max(0,(+b.stock||0)-x.qty);if(x.m){var mc=modalCol();if(mc)dayAdd(x.date,mc.id,-x.total)}db.buy=db.buy.filter(function(z){return z.id!==x.id});save();renBel2();bDetail(id);toast('Dihapus')})}});
+  if(t.dataset.phx){var phx=t.dataset.phx;ask('Hapus catatan harga ini?','','Hapus catatan','del',function(){b.ph=b.ph.filter(function(x){return x.d!==phx});var l2=bLast(b);b.price=l2?l2.p:0;save();renBel2();bDetail(id)});return}
+  if(t.dataset.bx){var x=(db.buy||[]).filter(function(z){return z.id===t.dataset.bx})[0];if(!x)return;ask('Hapus catatan belanja ini?','Modal belanja hari itu ikut dikurangi.','Hapus catatan','del',function(){if(bTracked(b))b.stock=Math.max(0,(+b.stock||0)-x.qty);if(x.m){var mc=modalCol();if(mc)dayAdd(x.date,mc.id,-x.total)}db.buy=db.buy.filter(function(z){return z.id!==x.id});save();renBel2();bDetail(id);toast('Dihapus')})}});
  money(['bnp']);var bi=$('bnp');if(bi)bi.addEventListener('input',function(){bpqInfo(b)});bpqInfo(b)}
 function bpqInfo(b){var e=$('bpqi'),v=n(($('bnp')||{}).value);if(!e)return;e.textContent=Math.abs(BPQ-1)<1e-9?'':v>0?qLab(BPQ)+' '+b.unit+' '+rpf(v)+' = '+rpf(Math.round(v/BPQ))+' per '+b.unit:'Isi harga untuk '+qLab(BPQ)+' '+b.unit+', nanti dihitung jadi harga per '+b.unit+'.'}
 function bAdd(){var U=UNITS.slice(0,6),sel=U[0],aq=pqDef(sel);
@@ -5695,7 +5708,7 @@ function fxSave(){var k=FXS.f,f=fxCfg(),s=fxS();
  f.tx.push({id:fxId(),jenis:k,jumlah:j,tgl:t,ket:ket});db.fin=f;save();toast(k==='pinjam'?'Pinjaman dicatat':'Modal dicatat');fxAfter()}
 function fxAfter(){fxRender();fxCatRender();fxBack()}
 function fxDel(key){var f=fxCfg();if(!f)return;var a=key.split(':'),kind=a[0],id=a.slice(1).join(':');
- ask('Hapus catatan ini?','Angka di Arus kas, Neraca, dan Alat akan dihitung ulang.','Hapus','warn',function(){var f2=fxCfg();if(!f2)return;
+ ask('Hapus catatan ini?','Angka di Arus kas, Neraca, dan Alat akan dihitung ulang.','Hapus catatan','warn',function(){var f2=fxCfg();if(!f2)return;
   if(kind==='a')f2.alat=(f2.alat||[]).filter(function(x){return String(x.id)!==id});else f2.tx=(f2.tx||[]).filter(function(x){return String(x.id)!==id});
   save();fxRender();fxCatRender();toast('Catatan dihapus')})}
 /* ---------- pasang ---------- */

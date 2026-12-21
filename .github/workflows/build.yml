@@ -297,7 +297,16 @@ jobs:
             private static final String WWW_SHA = "__WWW_SHA__";
             private static final String WEB_CLIENT_ID = "647227162060-ectviu389glb4r7jdc6qg6hkoretcc0o.apps.googleusercontent.com";
             // pemilih akun Google resmi (ada foto & nama); kalau gagal baru pemilih akun sistem
+            /* lupakan akun bawaan dulu, supaya jendela pilih akun Google selalu muncul (juga saat ganti akun), bukan langsung memakai akun lama */
             void pilihAkunLama() {
+              runOnUiThread(new Runnable() { public void run() {
+                try {
+                  com.google.android.gms.auth.api.signin.GoogleSignIn.getClient(MainActivity.this, com.google.android.gms.auth.api.signin.GoogleSignInOptions.DEFAULT_SIGN_IN).signOut()
+                    .addOnCompleteListener(new com.google.android.gms.tasks.OnCompleteListener<Void>() { public void onComplete(com.google.android.gms.tasks.Task<Void> t) { pilihAkunGoogle(); } });
+                } catch (Throwable t) { pilihAkunGoogle(); }
+              }});
+            }
+            void pilihAkunGoogle() {
               runOnUiThread(new Runnable() { public void run() {
                 try {
                   java.util.List<com.google.android.gms.common.api.Scope> sc = java.util.Arrays.asList(new com.google.android.gms.common.api.Scope("email"), new com.google.android.gms.common.api.Scope("profile"), new com.google.android.gms.common.api.Scope("https://www.googleapis.com/auth/drive.appdata"));
@@ -323,7 +332,33 @@ jobs:
                 com.google.android.gms.auth.api.signin.GoogleSignInAccount g = r.toGoogleSignInAccount();
                 if (g != null) { em = g.getEmail(); nm = g.getDisplayName(); ph = g.getPhotoUrl() == null ? null : g.getPhotoUrl().toString(); }
               } catch (Throwable t) { }
-              if (em == null || em.length() == 0) { pilihAkunSistem(); return; }
+              /* jendela pilih akun Google kadang tidak menyertakan email: ambil emailnya dari Google pakai izin yang baru diberikan, bukan membuka jendela pilih akun kedua */
+              if (em == null || em.length() == 0) {
+                final String tok = r.getAccessToken();
+                if (tok == null || tok.length() == 0) { pilihAkunSistem(); return; }
+                new Thread(new Runnable() { public void run() {
+                  String e2 = null, n2 = null, p2 = null;
+                  try {
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://www.googleapis.com/oauth2/v3/userinfo").openConnection();
+                    c.setConnectTimeout(10000); c.setReadTimeout(10000); c.setRequestProperty("Authorization", "Bearer " + tok);
+                    if (c.getResponseCode() == 200) {
+                      java.io.InputStream in = c.getInputStream(); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] bf = new byte[4096]; int k;
+                      while ((k = in.read(bf)) > 0) bo.write(bf, 0, k); in.close();
+                      JSONObject u = new JSONObject(bo.toString("UTF-8"));
+                      if (u.optBoolean("email_verified", true)) e2 = u.optString("email", null);
+                      n2 = u.optString("name", null); p2 = u.optString("picture", null);
+                    }
+                    c.disconnect();
+                  } catch (Throwable t) { }
+                  final String fe = e2, fn = n2, fp = p2;
+                  runOnUiThread(new Runnable() { public void run() {
+                    if (fe == null || fe.length() == 0 || fe.length() > 200) { pilihAkunSistem(); return; }
+                    getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("akun", fe).putString("akunNama", fn == null ? "" : fn).putString("akunFoto", fp == null ? "" : fp).putString("akunFotoDari", fe).apply();
+                    js("window.onAcc&&onAcc(" + JSONObject.quote(fe) + ",null)");
+                  }});
+                }}).start();
+                return;
+              }
               getSharedPreferences("bisnisku", MODE_PRIVATE).edit().putString("akun", em).putString("akunNama", nm == null ? "" : nm).putString("akunFoto", ph == null ? "" : ph).putString("akunFotoDari", em).apply();
               js("window.onAcc&&onAcc(" + JSONObject.quote(em) + ",null)");
             }

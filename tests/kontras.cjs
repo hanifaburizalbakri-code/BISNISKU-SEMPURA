@@ -116,6 +116,15 @@ const AUDIT = ([sel, MIN]) => {
       if (mx !== 'rgb(242, 154, 73)') fails.push(tag + ': batang omset tertinggi tidak oranye (' + mx + ')');
       else console.log('  ok  ' + tag + ': kapsul membungkus 5 tombol sama besar, batang tertinggi oranye');
     }
+    if (st === 'warna') { // Hitam Putih: tidak boleh ada teks oranye/biru sisa tema Profesional (mis. tautan Detail)
+      const f0 = fails.length;
+      for (const t of [0, 1, 4]) {
+        await reset(); await p.evaluate(t => tab(t), t); await p.waitForTimeout(450);
+        const col = await p.evaluate(() => { const out = []; document.querySelectorAll('#p0 *,#p1 *,#p4 *').forEach(el => { if (!el.offsetParent || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return; const m = getComputedStyle(el).color.match(/\d+(\.\d+)?/g); if (!m) return; const [r, g, b] = m.map(Number).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return; const sat = d / (1 - Math.abs(mx + mn - 1)); let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; if (sat > .45 && ((h >= 15 && h <= 45) || (h >= 205 && h <= 245))) out.push(el.textContent.trim().slice(0, 30) + ' ' + getComputedStyle(el).color) }); return out.slice(0, 8) });
+        if (col.length) fails.push(tag + ' tab ' + t + ': teks berwarna di Hitam Putih: ' + col.join(' | '));
+      }
+      if (fails.length === f0) console.log('  ok  ' + tag + ': teks dasbor, buku, setelan tetap monokrom');
+    }
     const txt = await p.evaluate(() => document.body.innerText);
     if (/Dari foto profil|From profile photo|Ikon aplikasi ikut berganti/.test(txt)) fails.push(tag + ': masih ada teks tema foto profil / ganti ikon');
     await p.close();

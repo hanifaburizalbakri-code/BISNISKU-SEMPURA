@@ -95,7 +95,7 @@ async function open(b, opt) {
   await p.evaluate(() => cvNow('Menyiapkan akun', 'b@contoh.id'));
   await p.waitForTimeout(50);
   r = await p.evaluate(() => ({ cv: document.documentElement.classList.contains('cv'), spon: document.documentElement.classList.contains('spon'), op: +getComputedStyle($('spl')).opacity, m: $('spm').textContent, card: getComputedStyle($('dlp')).display, flag: !!localStorage.getItem('bisnisku-cover'), bot: +getComputedStyle($('botb')).opacity }));
-  ok(r.cv && r.spon && r.op > .9 && /b@contoh\.id/.test(r.m) && r.card === 'none' && r.flag, 'ganti akun: langsung ditutup layar logo yang sama (bukan kartu terpisah) (' + JSON.stringify(r) + ')');
+  ok(r.cv && r.spon && r.op > .9 && !/@/.test(r.m) && r.card === 'none' && r.flag, 'ganti akun: langsung ditutup layar logo yang sama, tanpa email di bawah logo (' + JSON.stringify(r) + ')');
   ok(r.bot < .05, 'ganti akun: robot asisten ikut tertutup');
   await p.evaluate(() => cvOff());
   r = await p.evaluate(() => ({ cv: document.documentElement.classList.contains('cv'), spon: document.documentElement.classList.contains('spon'), flag: !!localStorage.getItem('bisnisku-cover') }));
