@@ -9,7 +9,7 @@ const serve = route => { const u = new URL(route.request().url()), f = path.join
 const errors = [];
 function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  ' + m); }
 // Tes batas pesan support per paket: sisa jatah, terkunci + menit, reset, pop-up upgrade, tanpa tombol WhatsApp.
-const SV = { sends: [], mode: 'ok', sisa: 4, n: 0 };
+const SV = { sends: [], mode: 'ok', sisa: 4, n: 0, msgs: [] };
 function fake(route) {
   const ep = new URL(route.request().url()).pathname.split('/').pop(); let b = {};
   try { b = JSON.parse(route.request().postData() || '{}') } catch (e) { }
@@ -17,9 +17,9 @@ function fake(route) {
   if (ep === 'send') {
     SV.sends.push(b);
     if (SV.mode === 'penuh') return j({ ok: false, code: 'terlalu_sering', paket: SV.paket || 'free', lim: 5, tunggu: 12 });
-    return j({ ok: true, id: ++SV.n, at: Date.now(), paket: 'free', lim: 5, sisa: SV.sisa, pulih: Date.now() + 40 * 60000 });
+    const id = ++SV.n; SV.msgs.push({ id, d: 'u', t: b.text || '', at: Date.now() }); return j({ ok: true, id, at: Date.now(), paket: 'free', lim: 5, sisa: SV.sisa, pulih: Date.now() + 40 * 60000 });
   }
-  if (ep === 'list') return j({ ok: true, msgs: [], jam: 1 });
+  if (ep === 'list') return j({ ok: true, msgs: SV.msgs, jam: 1 });
   return j({ ok: false });
 }
 (async () => {
