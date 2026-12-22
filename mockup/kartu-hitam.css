@@ -1,0 +1,81 @@
+/* MOCKUP 22 Des: tema Profesional gaya "kartu hitam" (referensi Hanif). Hanya untuk gambar mockup, belum masuk aplikasi. */
+html[data-style="modern"]{--bg:#F2F2EF!important;--surf:#FFFFFF!important;--soft:#F4F4F1!important;--bd:#E8E8E4!important;--line:#EFEFEB!important;--ink:#16161A!important;--hd:#0E0E10!important;--mut:#76767C!important;--p1:#121214!important;--p2:#121214!important;--sh:0 1px 2px rgba(16,16,18,.04)!important;--glbd:#E8E8E4!important;--glln:#EFEFEB!important;font-family:"Inter",system-ui,sans-serif!important}
+html[data-style="modern"][data-theme="dark"]{--bg:#0C0C0E!important;--surf:#18181B!important;--soft:#222226!important;--bd:#2A2A2F!important;--line:#232327!important;--ink:#F4F4F5!important;--hd:#FFFFFF!important;--mut:#A1A1A8!important;--p1:#F4F4F5!important;--p2:#F4F4F5!important;--sh:none!important;--glbd:#2A2A2F!important;--glln:#232327!important}
+html[data-style="modern"] body{background:var(--bg)!important}
+html[data-style="modern"] body::after,html[data-style="modern"] body::before{display:none!important;animation:none!important}
+/* kartu: putih bersih, sudut 18, garis tipis, tanpa kaca */
+html[data-style="modern"] .dsec,html[data-style="modern"] .card,html[data-style="modern"] .box,html[data-style="modern"] .mgrp,html[data-style="modern"] .kas2,html[data-style="modern"] .sp{background:var(--surf)!important;border:1px solid var(--bd)!important;box-shadow:var(--sh)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-style="modern"] .dsec{border-radius:20px!important}
+/* kartu laba: hitam pekat seperti kartu saldo referensi */
+html[data-style="modern"] #dhero,html[data-style="modern"] .dhero{background:#111113!important;background-image:none!important;color:#fff!important;border:0!important;border-radius:26px!important;box-shadow:0 14px 30px -18px rgba(0,0,0,.55)!important;padding-bottom:42px!important}
+html[data-style="modern"] .dhero::before,html[data-style="modern"] .dhero::after{display:none!important}
+html[data-style="modern"] .dhero small{color:rgba(255,255,255,.62)!important}
+html[data-style="modern"] .dhero .big{color:#fff!important;font-family:"Inter",sans-serif!important;font-weight:800!important;letter-spacing:-.035em!important}
+html[data-style="modern"] .dhero .big .rpf{color:rgba(255,255,255,.42)!important;font-weight:700!important}
+html[data-style="modern"] .dhero .chg{background:rgba(255,255,255,.08)!important;color:#fff!important}
+html[data-style="modern"] .dhero .chg.up{color:#7EE2A0!important}
+html[data-style="modern"] .dhero .chg.dn{color:#FF9C9C!important}
+html[data-style="modern"] .dhero svg path,html[data-style="modern"] .dhero svg polyline{stroke:rgba(255,255,255,.55)!important}
+html[data-style="modern"] .dtrio{background:transparent!important;border:1px dashed rgba(255,255,255,.22)!important;border-radius:16px!important;padding:10px 12px!important;gap:8px!important}
+html[data-style="modern"] .dtrio .dtc,html[data-style="modern"] .dtrio .dtc *{background:transparent!important;box-shadow:none!important;border:0!important;color:#fff!important}
+html[data-style="modern"] .dtrio .dtc small{color:rgba(255,255,255,.6)!important}
+html[data-style="modern"] .dtrio .dtc .tc{color:rgba(255,255,255,.7)!important}
+html[data-style="modern"][data-theme="dark"] #dhero,html[data-style="modern"][data-theme="dark"] .dhero{background:#202024!important;border:1px solid #2E2E33!important}
+/* tombol cepat: kartu putih menumpang kartu hitam, ikon di lingkaran hitam */
+html[data-style="modern"] .dqa{position:relative;z-index:2;margin:-30px 12px 0!important;background:var(--surf)!important;border:1px solid var(--bd)!important;border-radius:22px!important;padding:14px 6px 12px!important;box-shadow:0 10px 24px -16px rgba(0,0,0,.25)!important;gap:0!important}
+html[data-style="modern"] .dqa button{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;font-size:.74rem!important;font-weight:600!important;color:var(--ink)!important}
+html[data-style="modern"] .dqa button svg{width:46px!important;height:46px!important;padding:13px!important;box-sizing:border-box!important;border-radius:50%!important;background:#111113!important;color:#fff!important;stroke:#fff!important;margin:0!important;box-shadow:none!important}
+html[data-style="modern"] .dqa button svg *{stroke:#fff!important;fill:none!important}
+html[data-style="modern"][data-theme="dark"] .dqa button svg{background:#F4F4F5!important}
+html[data-style="modern"][data-theme="dark"] .dqa button svg *{stroke:#111113!important}
+/* judul bagian */
+html[data-style="modern"] .dsec h4{font-size:1.02rem!important;font-weight:700!important;color:var(--hd)!important;letter-spacing:-.01em!important}
+html[data-style="modern"] .dsec h4 button{color:var(--mut)!important;font-weight:600!important;background:transparent!important}
+/* catatan terakhir: ikon di kotak warna lembut, angka hijau/merah */
+html[data-style="modern"] .drx{border-top:1px solid var(--line)!important;padding:11px 0!important}
+html[data-style="modern"] .drx i{width:42px!important;height:42px!important;border-radius:13px!important;background:#FDEFE3!important;color:#D9762A!important}
+html[data-style="modern"] .drx i.p{background:#E4F4EA!important;color:#1E8A4C!important}
+html[data-style="modern"] .drx b{font-weight:700!important;color:var(--hd)!important}
+html[data-style="modern"] .drx strong{color:#D33F3F!important;font-weight:700!important}
+html[data-style="modern"] .drx strong.p{color:#1E8A4C!important}
+html[data-style="modern"][data-theme="dark"] .drx i{background:rgba(242,154,73,.16)!important;color:#F6B37A!important}
+html[data-style="modern"][data-theme="dark"] .drx i.p{background:rgba(74,190,120,.16)!important;color:#7EE2A0!important}
+html[data-style="modern"][data-theme="dark"] .drx strong{color:#FF8F8F!important}
+html[data-style="modern"][data-theme="dark"] .drx strong.p{color:#7EE2A0!important}
+/* grafik: batang hitam membulat, tertinggi oranye Bisnisku */
+html[data-style="modern"] .dbars i{background:#16161A!important;background-image:none!important;border-radius:7px!important;box-shadow:none!important;opacity:1!important}
+html[data-style="modern"] .dbars i.lo{background:#D6D6D1!important}
+html[data-style="modern"] .dbars i.mx{background:#F29A49!important}
+html[data-style="modern"][data-theme="dark"] .dbars i{background:#F4F4F5!important}
+html[data-style="modern"][data-theme="dark"] .dbars i.lo{background:#3A3A40!important}
+html[data-style="modern"][data-theme="dark"] .dbars i.mx{background:#F29A49!important}
+/* pilihan periode & pil: hitam aktif */
+html[data-style="modern"] .dper button,html[data-style="modern"] .drg button,html[data-style="modern"] .dpm button{border-radius:999px!important}
+html[data-style="modern"] .dper button[aria-pressed="true"],html[data-style="modern"] .drg button[aria-pressed="true"],html[data-style="modern"] .dpm button[aria-pressed="true"],html[data-style="modern"] .tabs button[aria-selected="true"]{background:#111113!important;color:#fff!important;border-color:#111113!important;box-shadow:none!important}
+html[data-style="modern"][data-theme="dark"] .dper button[aria-pressed="true"],html[data-style="modern"][data-theme="dark"] .drg button[aria-pressed="true"],html[data-style="modern"][data-theme="dark"] .dpm button[aria-pressed="true"],html[data-style="modern"][data-theme="dark"] .tabs button[aria-selected="true"]{background:#F4F4F5!important;color:#111113!important;border-color:#F4F4F5!important}
+/* tombol utama: hitam (malam: putih) */
+html[data-style="modern"] .zbt,html[data-style="modern"] .btn,html[data-style="modern"] .dlc .dly{background:#111113!important;background-image:none!important;color:#fff!important;box-shadow:none!important;border-color:#111113!important}
+html[data-style="modern"][data-theme="dark"] .zbt,html[data-style="modern"][data-theme="dark"] .btn,html[data-style="modern"][data-theme="dark"] .dlc .dly{background:#F4F4F5!important;color:#111113!important;border-color:#F4F4F5!important}
+/* menu Setelan: ikon di kotak warna lembut */
+html[data-style="modern"] .mrow .mi{background:#F1F1EE!important;color:#16161A!important;box-shadow:none!important;border:0!important}
+html[data-style="modern"][data-theme="dark"] .mrow .mi{background:#26262B!important;color:#F4F4F5!important}
+/* tombol bawah: bar putih, yang aktif kapsul hitam */
+html[data-style="modern"] .nav{background:#FFFFFF!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #ECECE8!important;box-shadow:0 10px 30px -12px rgba(0,0,0,.22)!important}
+html[data-style="modern"] .nav .navind{background:#111113!important;box-shadow:none!important;border:0!important}
+html[data-style="modern"] .nav button{color:#8A8A90!important}
+html[data-style="modern"] .nav button[aria-current="true"]{color:#FFFFFF!important}
+html[data-style="modern"] .nav button svg{color:inherit!important}
+html[data-style="modern"] .nav button span{font-weight:600!important}
+html[data-style="modern"][data-theme="dark"] .nav{background:#18181B!important;border-color:#2A2A2F!important}
+html[data-style="modern"][data-theme="dark"] .nav .navind{background:#F4F4F5!important}
+html[data-style="modern"][data-theme="dark"] .nav button[aria-current="true"]{color:#111113!important}
+/* ikon Lucide: garis 2px membulat */
+html[data-style="modern"] #nav svg,html[data-style="modern"] .dqa svg,html[data-style="modern"] .drx i svg{stroke-width:2}
+html[data-style="modern"] .drx i svg{width:20px!important;height:20px!important}
+/* grafik gaya shadcn/ui: garis bantu tipis putus-putus, batang membulat di atas */
+html[data-style="modern"] .dbars{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(25% - 1px),var(--line) calc(25% - 1px),var(--line) 25%)!important;border-bottom:1px solid var(--bd)!important;padding-top:4px!important}
+html[data-style="modern"] .dbars i{border-radius:7px 7px 3px 3px!important}
+html[data-style="modern"] .ddl span{color:var(--mut)!important;font-size:.66rem!important;font-weight:500!important}
+html[data-style="modern"] .dsum b{color:var(--hd)!important}
+/* donat: ruas lebih tipis dan rapi */
+html[data-style="modern"] .dpie circle.ps{stroke-linecap:round}
