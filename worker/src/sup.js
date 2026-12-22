@@ -5,7 +5,11 @@
 //  - TELEGRAM_ADMIN_ID = ID chat pribadi admin: admin membalas dengan "Reply" (cara lama).
 // Riwayat (teks) terhapus otomatis 1 jam setelah chat terakhir (pengguna atau admin). Foto tidak disimpan di server:
 // langsung diteruskan ke Telegram admin, salinannya hanya ada di HP pengirim.
+import { p256 } from '@noble/curves/p256';
+import { sha256 } from '@noble/hashes/sha256';
 import { hx } from './tg.js';
+
+const te = new TextEncoder();
 
 export const SIMPAN_JAM = 1;
 const JAM = 3600e3;
@@ -13,8 +17,8 @@ const SESI = SIMPAN_JAM * JAM;
 const DAY = 864e5;
 const MAX_TEKS = 1000;
 const MAX_FOTO = 1024 * 1024;          // 1 MB setelah dikompres di HP
-const BATAS_PESAN_JAM = 20;            // per pengguna
-const BATAS_FOTO_HARI = 5;             // per pengguna
+// batas per paket (pesan per jam, foto per hari). Paket dibaca dari status langganan bertanda tangan server, tidak dari pengakuan HP
+export const BATAS = { free: { pesan: 5, foto: 2 }, pro: { pesan: 20, foto: 8 }, max: { pesan: 40, foto: 15 } };
 const BATAS_GLOBAL_JAM = 1500;         // semua pengguna -> Telegram admin tidak kebanjiran
 const BATAS_ALARM_JAM = 20;             // alarm aplikasi palsu: semua HP, per jam (cegah banjir Telegram)
 const BATAS_DAFTAR_JAM = 1000;          // pengguna baru per jam
@@ -122,7 +126,17 @@ export class Sup {
     return { ok: !!k.ok };
   }
 
-  async send(b) {
+  // paket pengirim: 'pro' / 'max' hanya kalau status langganan bertanda tangan valid dan belum habis; selain itu 'free'
+  paket(b, pub) {
+    try {
+      if (b.ent && b.sig && pub) {
+        const e = JSON.parse(String(b.ent));
+        if ((e.p === 'pro' || e.p === 'max') && e.e > this.now() && [].concat(pub).some(pk => { try { return p256.verify(String(b.sig), sha256(te.encode(String(b.ent))), pk); } catch (x) { return false; } })) return e.p;
+      }
+    } catch (x) { }
+    return 'free';
+  }
+  async send(b, pub) {
     if (!this.admin() || !this.env.TELEGRAM_BOT_TOKEN) return { ok: false, code: 'support_belum_siap' };
     let { u, err } = this.auth(b, true); if (err) return { ok: false, code: err };
     if (u.blocked) return { ok: false, code: 'diblokir' };
@@ -133,9 +147,11 @@ export class Sup {
     if (b.img != null && b.img !== '') { img = fotoValid(b.img); if (!img) return { ok: false, code: 'foto_tidak_valid' }; }
     if (!text && !img) return { ok: false, code: 'kosong' };
     const now = this.now();
-    if ((this.one(`SELECT COUNT(*) AS n FROM sup_msg WHERE uid=? AND dir='u' AND at>?`, u.id, now - JAM).n || 0) >= BATAS_PESAN_JAM) return { ok: false, code: 'terlalu_sering' };
+    const paket = this.paket(b, pub), lim = BATAS[paket];
+    const jam = this.q(`SELECT at FROM sup_msg WHERE uid=? AND dir='u' AND at>? ORDER BY at`, u.id, now - JAM).map(r => r.at);
+    if (jam.length >= lim.pesan) return { ok: false, code: 'terlalu_sering', paket, lim: lim.pesan, tunggu: Math.max(1, Math.ceil((jam[0] + JAM - now) / 60e3)) };
     let nf = []; try { nf = JSON.parse(u.nfoto || '[]').filter(t => t > now - DAY); } catch (e) { }
-    if (img && nf.length >= BATAS_FOTO_HARI) return { ok: false, code: 'foto_penuh' };
+    if (img && nf.length >= lim.foto) return { ok: false, code: 'foto_penuh', paket, lim: lim.foto, tunggu: Math.max(1, Math.ceil((Math.min(...nf) + DAY - now) / 60e3)) };
     if ((this.one(`SELECT COUNT(*) AS n FROM sup_msg WHERE dir='u' AND at>?`, now - JAM).n || 0) >= BATAS_GLOBAL_JAM) return { ok: false, code: 'sibuk' };
     const name = bersih(b.name, 40) || 'Pengguna', info = bersih(b.info, 120);
     this.q('UPDATE sup_user SET name=?, info=? WHERE id=?', name, info, u.id); u.name = name;
@@ -151,7 +167,9 @@ export class Sup {
     if (img) nf.push(now);
     this.q('UPDATE sup_user SET last=?, nfoto=? WHERE id=?', now, JSON.stringify(nf), u.id);
     const mid = this.one('SELECT MAX(mid) AS m FROM sup_msg WHERE uid=?', u.id).m;
-    return { ok: true, id: mid, at: now, jam: SIMPAN_JAM };
+    // sisa jatah pesan jam ini (termasuk pesan yang baru dikirim) dan kapan jatah mulai bertambah lagi
+    const pakai = jam.length + 1, pulih = jam.length ? jam[0] + JAM : now + JAM;
+    return { ok: true, id: mid, at: now, jam: SIMPAN_JAM, paket, lim: lim.pesan, sisa: Math.max(0, lim.pesan - pakai), pulih };
   }
   async foto(chat, bytes, caption, thread) {
     const tok = this.env.TELEGRAM_BOT_TOKEN;

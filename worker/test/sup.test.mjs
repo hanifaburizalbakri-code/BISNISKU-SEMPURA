@@ -67,14 +67,37 @@ test('chat pengguna lain tidak bisa dibaca (kunci beda)', async () => {
   assert.equal((await x.call('/v1/sup/send', { ...base, k: 'c'.repeat(64), text: 'x' })).code, 'kunci_salah');
 });
 
-test('banjir pesan dibatasi: 20 per jam, 5 foto per hari', async () => {
+test('banjir pesan dibatasi per paket: Free 5 per jam & 2 foto per hari', async () => {
   const x = mk();
-  for (let i = 0; i < 20; i++) assert.equal((await x.call('/v1/sup/send', { ...base, text: 'p' + i })).ok, true);
-  assert.equal((await x.call('/v1/sup/send', { ...base, text: 'lagi' })).code, 'terlalu_sering');
-  x.clock.t += 3601e3;
-  for (let i = 0; i < 5; i++) assert.equal((await x.call('/v1/sup/send', { ...base, img: JPG })).ok, true);
-  assert.equal((await x.call('/v1/sup/send', { ...base, img: JPG })).code, 'foto_penuh');
+  for (let i = 0; i < 5; i++) { const r = await x.call('/v1/sup/send', { ...base, text: 'p' + i }); assert.equal(r.ok, true); assert.equal(r.paket, 'free'); assert.equal(r.sisa, 4 - i); }
+  const g = await x.call('/v1/sup/send', { ...base, text: 'lagi' });
+  assert.equal(g.code, 'terlalu_sering'); assert.equal(g.lim, 5); assert.equal(g.tunggu, 60);
+  x.clock.t += 30 * 60e3;
+  assert.equal((await x.call('/v1/sup/send', { ...base, text: 'lagi' })).tunggu, 30);
+  x.clock.t += 31 * 60e3;
+  for (let i = 0; i < 2; i++) assert.equal((await x.call('/v1/sup/send', { ...base, img: JPG })).ok, true);
+  const f = await x.call('/v1/sup/send', { ...base, img: JPG });
+  assert.equal(f.code, 'foto_penuh'); assert.equal(f.lim, 2); assert.ok(f.tunggu > 0);
   assert.ok(x.sent.some(m => m.photo && m.chat_id === ADMIN));
+});
+
+test('batas Pro 20 dan Max 40 per jam hanya dengan status langganan bertanda tangan valid', async () => {
+  const KEY = '11'.repeat(32);
+  const { signEnt, keyFromHex } = await import('../src/key.js');
+  const priv = keyFromHex(KEY).priv;
+  const mkEnt = (p, e) => { const ent = JSON.stringify({ v: 1, a: 'x'.repeat(64), p, e }); return { ent, sig: signEnt(priv, ent) }; };
+  const x = mk({ ENT_SIGNING_KEY: KEY });
+  const exp = x.clock.t + 864e5 * 5;
+  const kirim = async (u, n, extra) => { let last; for (let i = 0; i < n; i++) last = await x.call('/v1/sup/send', { ...base, id: u, text: 't' + i, ...extra }); return last };
+  const pro = mkEnt('pro', exp), max = mkEnt('max', exp);
+  let r = await kirim('1'.repeat(32), 20, pro); assert.equal(r.ok, true); assert.equal(r.paket, 'pro'); assert.equal(r.sisa, 0);
+  assert.equal((await x.call('/v1/sup/send', { ...base, id: '1'.repeat(32), text: 'z', ...pro })).code, 'terlalu_sering');
+  r = await kirim('2'.repeat(32), 40, max); assert.equal(r.ok, true); assert.equal(r.paket, 'max');
+  const t = await x.call('/v1/sup/send', { ...base, id: '2'.repeat(32), text: 'z', ...max }); assert.equal(t.code, 'terlalu_sering'); assert.equal(t.lim, 40);
+  // palsu / kedaluwarsa / tanda tangan salah -> Free
+  const palsu = { ent: JSON.stringify({ v: 1, p: 'max', e: exp }), sig: 'a'.repeat(128) };
+  const lama = mkEnt('max', x.clock.t - 1000);
+  for (const [i, ex] of [palsu, lama, { ent: max.ent }].entries()) { const u = String(i + 3).repeat(32); r = await kirim(u, 5, ex); assert.equal(r.paket, 'free'); assert.equal((await x.call('/v1/sup/send', { ...base, id: u, text: 'z', ...ex })).code, 'terlalu_sering'); }
 });
 
 test('banjir dari banyak HP palsu: batas global & batas pendaftaran', async () => {

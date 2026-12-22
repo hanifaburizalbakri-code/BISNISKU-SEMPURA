@@ -86,9 +86,9 @@ function fake(route) {
   await p.evaluate(() => { const L = supCache().map(m => Object.assign(m, { at: Date.now() - 2 * 3600e3 })); localStorage.setItem('bisnisku-supm', JSON.stringify(L)); supRender() });
   ok(await p.evaluate(() => supCache().length === 0 && !/pesan awal sesi|Sudah kami cek ya/.test(document.getElementById('scb').innerText)), '1 jam tanpa pesan baru: chat di HP terhapus otomatis');
 
-  // WhatsApp, Email, FAQ tetap ada
-  await p.fill('#sct', 'tolong bantu'); await p.click('#scw'); await p.waitForTimeout(300);
-  ok(/wa\.me\/6288901178824\?text=.*tolong%20bantu/.test(await p.evaluate(() => window.__opened || '')), 'tombol WhatsApp tetap jalan');
+  // tombol WhatsApp support sudah dihapus, nomor tidak ada lagi di aplikasi; Email dan FAQ tetap ada
+  ok(await p.evaluate(() => !document.getElementById('scw') && !document.getElementById('supw') && !/6288901178824|wa\.me\/628/.test(document.documentElement.outerHTML)), 'tombol dan nomor WhatsApp support sudah dihapus');
+  ok(await p.evaluate(() => !!document.getElementById('scm') && !!document.getElementById('scq')), 'Email dan FAQ tetap ada');
   await p.click('#scq'); await p.waitForTimeout(400);
   ok(await vis('#sp-sup') && await vis('#supf'), 'FAQ & cara lama tetap bisa dibuka');
 

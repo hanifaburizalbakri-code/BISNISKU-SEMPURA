@@ -278,7 +278,7 @@ export async function tgHandle(tg, req, env) {
     if (p === '/v1/tg/send') return json(await tg.send(b, pub));
     if (p === '/v1/tg/simpan') return json(tg.simpan(b));
     if (p === '/v1/tg/note') return json(await tg.note(b, pub));
-    if (p === '/v1/sup/send') return json(await tg.sup.send(b));
+    if (p === '/v1/sup/send') return json(await tg.sup.send(b, pub));
     if (p === '/v1/sup/alarm') return json(await tg.sup.alarm(b));
     if (p === '/v1/sup/list') return json(tg.sup.list(b));
     if (p === '/v1/sup/img') return json(tg.sup.img(b));
@@ -312,17 +312,17 @@ export class TgHub {
 // Chat support punya Durable Object sendiri (terpisah dari laporan)
 export class SupHub {
   constructor(ctx, env) { this.env = env; this.tg = new Tg((q, ...b) => ctx.storage.sql.exec(q, ...b).toArray(), env, (u, o) => fetch(u, o), undefined, { sup: true, link: false }); }
-  fetch(req) { return supHandle(this.tg, req); }
+  fetch(req) { return supHandle(this.tg, req, pubOrNull(this.env)); }
 }
 // dipisah supaya bisa dites tanpa Cloudflare
-export async function supHandle(tg, req) {
+export async function supHandle(tg, req, pub = null) {
   const p = new URL(req.url).pathname;
   try {
     if (p === '/cron') { await tg.sup.cron(); return json({ ok: true }); }
     if (p === '/hook') { const u = await req.json(); const m = u.message || u.edited_message; const ok = m && m.chat ? await tg.sup.hook(m) : false; return json({ ok: true, done: !!ok }); }
     let b; try { const raw = await req.text(); if (raw.length > 1600000) return json({ ok: false, code: 'terlalu_besar' }, 413); b = JSON.parse(raw); } catch (e) { return json({ ok: false, code: 'format_salah' }, 400); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return json({ ok: false, code: 'format_salah' }, 400);
-    if (p === '/v1/sup/send') return json(await tg.sup.send(b));
+    if (p === '/v1/sup/send') return json(await tg.sup.send(b, pub));
     if (p === '/v1/sup/alarm') return json(await tg.sup.alarm(b));
     if (p === '/v1/sup/list') return json(tg.sup.list(b));
     if (p === '/v1/sup/img') return json(tg.sup.img(b));

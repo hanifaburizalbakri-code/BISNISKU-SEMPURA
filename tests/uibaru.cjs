@@ -17,12 +17,12 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
     const L = await ev(p, () => {
       const r = x => document.querySelector(x).getBoundingClientRect();
       const bs = [...document.querySelectorAll('#supk button')].map(x => x.getBoundingClientRect());
-      const ord = document.querySelector('#supf').compareDocumentPosition(document.querySelector('#supw'));
-      return { w: bs.map(x => Math.round(x.width)), t: bs.map(x => Math.round(x.top)), sw: r('#supw').width, sm: r('#supm').width, ord, vw: innerWidth, sh: document.documentElement.scrollWidth, wTop: r('#supw').top, mTop: r('#supm').top, wb: r('#supw').bottom };
+      const ord = document.querySelector('#supf').compareDocumentPosition(document.querySelector('#supm'));
+      return { noWA: !document.querySelector('#supw') && !document.querySelector('#scw'), w: bs.map(x => Math.round(x.width)), t: bs.map(x => Math.round(x.top)), sw: r('#supm').width, sm: r('#supm').width, ord, vw: innerWidth, sh: document.documentElement.scrollWidth, wTop: r('#supm').top, mTop: r('#supm').top, wb: 0 };
     });
     ok(L.w[0] === L.w[1] && L.w[2] === L.w[3] && L.t[0] === L.t[1] && L.t[2] === L.t[3] && L.w[4] > L.w[0], scheme + ': jenis laporan rapi 2 kolom, yang kelima selebar penuh');
     ok((L.ord & 4) !== 0, scheme + ': tombol kirim ada di bawah pertanyaan yang sering ditanya');
-    ok(Math.abs(L.sw - L.sm) < 2 && L.mTop > L.wb, scheme + ': tombol WhatsApp dan email sama lebar, ditumpuk');
+    ok(L.sm > 100 && L.noWA, scheme + ': tombol email ada, tombol WhatsApp support sudah dihapus');
     ok(L.sh <= L.vw, scheme + ': tidak ada geser samping');
     await p.close();
   }
