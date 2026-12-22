@@ -1,8 +1,8 @@
 /* MOCKUP 22 Des: tema Profesional gaya "kartu hitam" (referensi Hanif). Hanya untuk gambar mockup, belum masuk aplikasi. */
-html[data-style="modern"]{--bg:#F2F2EF!important;--surf:#FFFFFF!important;--soft:#F4F4F1!important;--bd:#E8E8E4!important;--line:#EFEFEB!important;--ink:#16161A!important;--hd:#0E0E10!important;--mut:#76767C!important;--p1:#121214!important;--p2:#121214!important;--sh:0 1px 2px rgba(16,16,18,.04)!important;--glbd:#E8E8E4!important;--glln:#EFEFEB!important;font-family:"Inter",system-ui,sans-serif!important}
-html[data-style="modern"][data-theme="dark"]{--bg:#0C0C0E!important;--surf:#18181B!important;--soft:#222226!important;--bd:#2A2A2F!important;--line:#232327!important;--ink:#F4F4F5!important;--hd:#FFFFFF!important;--mut:#A1A1A8!important;--p1:#F4F4F5!important;--p2:#F4F4F5!important;--sh:none!important;--glbd:#2A2A2F!important;--glln:#232327!important}
+html[data-style="modern"]{--bg:#F2F2EF!important;--surf:#FFFFFF!important;--soft:#F4F4F1!important;--bd:#E8E8E4!important;--line:#EFEFEB!important;--ink:#16161A!important;--hd:#0E0E10!important;--mut:#76767C!important;--p1:#121214!important;--p2:#121214!important;--sh:0 1px 2px rgba(16,16,18,.04)!important;--glbd:#E8E8E4!important;--glln:#EFEFEB!important;--glgr:#FFFFFF!important;--glhi:0 0 0 0 transparent!important;--glsh:0 1px 2px rgba(16,16,18,.04)!important;--b1:transparent!important;--b2:transparent!important;--b4:transparent!important;font-family:"Inter",system-ui,sans-serif!important}
+html[data-style="modern"][data-theme="dark"]{--bg:#0C0C0E!important;--surf:#18181B!important;--soft:#222226!important;--bd:#2A2A2F!important;--line:#232327!important;--ink:#F4F4F5!important;--hd:#FFFFFF!important;--mut:#A1A1A8!important;--p1:#F4F4F5!important;--p2:#F4F4F5!important;--sh:none!important;--glbd:#2A2A2F!important;--glln:#232327!important;--glgr:#18181B!important;--glhi:0 0 0 0 transparent!important;--glsh:none!important;--b1:transparent!important;--b2:transparent!important;--b4:transparent!important}
 html[data-style="modern"] body{background:var(--bg)!important}
-html[data-style="modern"] body::after,html[data-style="modern"] body::before{display:none!important;animation:none!important}
+html[data-style="modern"] body::after,html[data-style="modern"] body::before,:root.nt[data-style="modern"] body::after,:root.nt[data-style="modern"][data-theme] body::after{display:none!important;animation:none!important;background:none!important}
 /* kartu: putih bersih, sudut 18, garis tipis, tanpa kaca */
 html[data-style="modern"] .dsec,html[data-style="modern"] .card,html[data-style="modern"] .box,html[data-style="modern"] .mgrp,html[data-style="modern"] .kas2,html[data-style="modern"] .sp{background:var(--surf)!important;border:1px solid var(--bd)!important;box-shadow:var(--sh)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-style="modern"] .dsec{border-radius:20px!important}
@@ -12,7 +12,6 @@ html[data-style="modern"] .dhero::before,html[data-style="modern"] .dhero::after
 html[data-style="modern"] .dhero small{color:rgba(255,255,255,.62)!important}
 html[data-style="modern"] .dhero .big{color:#fff!important;font-family:"Inter",sans-serif!important;font-weight:800!important;letter-spacing:-.035em!important}
 html[data-style="modern"] .dhero .big .rpf{color:rgba(255,255,255,.42)!important;font-weight:700!important}
-html[data-style="modern"] .dhero .chg{background:rgba(255,255,255,.08)!important;color:#fff!important}
 html[data-style="modern"] .dhero .chg.up{color:#7EE2A0!important}
 html[data-style="modern"] .dhero .chg.dn{color:#FF9C9C!important}
 html[data-style="modern"] .dhero svg path,html[data-style="modern"] .dhero svg polyline{stroke:rgba(255,255,255,.55)!important}
@@ -23,7 +22,7 @@ html[data-style="modern"] .dtrio .dtc .tc{color:rgba(255,255,255,.7)!important}
 html[data-style="modern"][data-theme="dark"] #dhero,html[data-style="modern"][data-theme="dark"] .dhero{background:#202024!important;border:1px solid #2E2E33!important}
 /* tombol cepat: kartu putih menumpang kartu hitam, ikon di lingkaran hitam */
 html[data-style="modern"] .dqa{position:relative;z-index:2;margin:-30px 12px 0!important;background:var(--surf)!important;border:1px solid var(--bd)!important;border-radius:22px!important;padding:14px 6px 12px!important;box-shadow:0 10px 24px -16px rgba(0,0,0,.25)!important;gap:0!important}
-html[data-style="modern"] .dqa button{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;font-size:.74rem!important;font-weight:600!important;color:var(--ink)!important}
+html[data-style="modern"] #dash .dqa button,html[data-style="modern"] .dqa button{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;font-size:.74rem!important;font-weight:600!important;color:var(--ink)!important}
 html[data-style="modern"] .dqa button svg{width:46px!important;height:46px!important;padding:13px!important;box-sizing:border-box!important;border-radius:50%!important;background:#111113!important;color:#fff!important;stroke:#fff!important;margin:0!important;box-shadow:none!important}
 html[data-style="modern"] .dqa button svg *{stroke:#fff!important;fill:none!important}
 html[data-style="modern"][data-theme="dark"] .dqa button svg{background:#F4F4F5!important}
@@ -79,3 +78,11 @@ html[data-style="modern"] .ddl span{color:var(--mut)!important;font-size:.66rem!
 html[data-style="modern"] .dsum b{color:var(--hd)!important}
 /* donat: ruas lebih tipis dan rapi */
 html[data-style="modern"] .dpie circle.ps{stroke-linecap:round}
+
+/* kapsul aktif: isi tombol tetap terlihat di atas kapsul hitam */
+html[data-style="modern"] #nav.nav button[aria-current="true"],html[data-style="modern"] #nav.nav button[aria-current="true"] span{color:#FFFFFF!important}
+html[data-style="modern"][data-theme="dark"] #nav.nav button[aria-current="true"],html[data-style="modern"][data-theme="dark"] #nav.nav button[aria-current="true"] span{color:#111113!important}
+html[data-style="modern"] #nav.nav button:not([aria-current="true"]){color:#8A8A90!important}
+html[data-style="modern"] #nav .navind{border-radius:999px!important}
+/* layar PIN: latar polos */
+html[data-style="modern"] #lock{background:var(--bg)!important}
