@@ -3983,7 +3983,7 @@ document.addEventListener('click',function(ev){if(!PAY_ENFORCE)return;var t=ev.t
  if(t.closest(GATE_MAX)&&!isMax()){ev.preventDefault();ev.stopPropagation();needMax();return}
  if(t.closest(GATE_PRO)&&!isPro()){ev.preventDefault();ev.stopPropagation();needPro();return}},true);
 document.addEventListener('focusin',function(ev){if(!PAY_ENFORCE||isPro())return;var t=ev.target;if(t.tagName==='INPUT'&&t.closest('#ptarD,#ptarM,#dtgt')){t.blur();needPro()}},true);
-function chatGate(q){if(isMax())return false;var l=aNorm(q);return aIsAndai(l)||/analisis lengkap|prediksi|saran|tips|rekomendasi|kondisi usaha|evaluasi|titik impas|balik modal|harus laku/.test(l)}
+function chatGate(q){if(isMax())return false;return /analisis lengkap|prediksi|saran|tips|rekomendasi/i.test(q)}
 
 /* ===== Mata uang & kurs ===== */
 function reAll(){try{build()}catch(e){}try{if(!$('p2').hidden)dasbor()}catch(e){}try{renDash()}catch(e){}try{if(!$('p3').hidden)seg(SEG)}catch(e){}try{curUI()}catch(e){}}
