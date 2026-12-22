@@ -644,6 +644,8 @@ jobs:
               }
               if (req == REQ_GACC) {
                 if (res != RESULT_OK) { js("window.onAcc&&onAcc(null,\"batal\")"); return; }
+                /* akun sudah dipilih: web langsung menutup layar dengan logo, sebelum email selesai dibaca */
+                js("window.onAccPicked&&onAccPicked()");
                 try { akunDari(com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data)); }
                 catch (Throwable e) { pilihAkunSistem(); }
                 return;
