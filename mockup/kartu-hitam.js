@@ -4,10 +4,10 @@
  var S=function(k){return '<svg viewBox="0 0 24 24" width="24" height="24">'+L[k]+'</svg>'};
  function run(){
   try{window.kacaOn=function(){return false};if(window.kacaApply)kacaApply()}catch(e){}
-  document.querySelectorAll('#nav button[data-t]').forEach(function(b){var s=b.querySelector('svg'),k='nav'+b.dataset.t;if(s&&L[k])s.outerHTML=S(k)});
-  document.querySelectorAll('.dqa button[data-q]').forEach(function(b){var s=b.querySelector('svg'),k=b.dataset.q;if(s&&L[k])s.outerHTML=S(k)});
-  document.querySelectorAll('#drec .drx i').forEach(function(i){i.innerHTML=S(i.classList.contains('p')?'in':'out')});
-  var g=document.querySelector('#dhero .big');if(g&&!g.querySelector('.rpf')){g.innerHTML=g.innerHTML.replace(/^(\u2212|-)?Rp\s?/,function(m){return '<span class="rpf">'+m+'</span>'})}
+  document.querySelectorAll('#nav button[data-t]').forEach(function(b){var s=b.querySelector('svg'),k='nav'+b.dataset.t;if(s&&L[k]&&!s.dataset.kh){s.outerHTML=S(k).replace('<svg ','<svg data-kh="1" ')}});
+  document.querySelectorAll('.dqa button[data-q]').forEach(function(b){var s=b.querySelector('svg'),k=b.dataset.q;if(s&&L[k]&&!s.dataset.kh){s.outerHTML=S(k).replace('<svg ','<svg data-kh="1" ')}});
+  document.querySelectorAll('#drec .drx i').forEach(function(i){if(!i.dataset.kh){i.dataset.kh=1;i.innerHTML=S(i.classList.contains('p')?'in':'out')}});
+  var g=document.querySelector('#dhero .big');if(g&&!g.querySelector('.rpf')&&/Rp/.test(g.textContent)){g.innerHTML=g.innerHTML.replace(/^(\u2212|-)?Rp\s?/,function(m){return '<span class="rpf">'+m+'</span>'})}
  }
- window.KH={run:run};run();
+ window.KH={run:run};run();setInterval(run,150);
 })();
