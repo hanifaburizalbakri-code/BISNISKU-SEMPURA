@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, '..'); const OUT = path.join(ROOT, 'shots')
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('file://' + path.join(ROOT, 'mockup/dasbor-baru.html')); await p.waitForTimeout(2000);
   const phs = await p.$$('.ph'); let i = 0;
-  for (const el of phs) { const id = await el.evaluate(e => e.closest('section').id + (e.classList.contains('dk') ? '-gelap' : '-terang')); await el.screenshot({ path: path.join(OUT, id + '.jpg'), type: 'jpeg', quality: 80 }); i++; }
+  for (const el of phs) { const id = await el.evaluate(e => 'arah-' + (++window.__n || (window.__n=1))); await el.screenshot({ path: path.join(OUT, id + '.jpg'), type: 'jpeg', quality: 80 }); i++; }
   // cek teks keluar kotak
   const over = await p.evaluate(() => [...document.querySelectorAll('.ph *')].filter(e => e.children.length===0 && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow!=='visible').map(e => e.className+':'+e.textContent.slice(0,20)).slice(0,20));
   console.log('ok', i, 'err:', errs.join('|'), 'over:', JSON.stringify(over));
