@@ -3983,7 +3983,7 @@ document.addEventListener('click',function(ev){if(!PAY_ENFORCE)return;var t=ev.t
  if(t.closest(GATE_MAX)&&!isMax()){ev.preventDefault();ev.stopPropagation();needMax();return}
  if(t.closest(GATE_PRO)&&!isPro()){ev.preventDefault();ev.stopPropagation();needPro();return}},true);
 document.addEventListener('focusin',function(ev){if(!PAY_ENFORCE||isPro())return;var t=ev.target;if(t.tagName==='INPUT'&&t.closest('#ptarD,#ptarM,#dtgt')){t.blur();needPro()}},true);
-function chatGate(q){if(isMax())return false;return /analisis lengkap|prediksi|saran|tips|rekomendasi/i.test(q)}
+function chatGate(q){if(isMax())return false;var l=aNorm(q);return aIsAndai(l)||/analisis lengkap|prediksi|saran|tips|rekomendasi|kondisi usaha|evaluasi|titik impas|balik modal|harus laku/.test(l)}
 
 /* ===== Mata uang & kurs ===== */
 function reAll(){try{build()}catch(e){}try{if(!$('p2').hidden)dasbor()}catch(e){}try{renDash()}catch(e){}try{if(!$('p3').hidden)seg(SEG)}catch(e){}try{curUI()}catch(e){}}
@@ -4437,22 +4437,85 @@ function A_saran(){var d=mdata(yy,mm),tips=[];if(!d.inc)return 'Mulai catat omse
 function A_utang(){return 'Catatan utang dan piutang akan hadir di pembaruan berikutnya, bersama neraca dan arus kas.';var D=(db.debts||[]).filter(function(d){return d.paid<d.amt});if(!D.length)return 'Tidak ada utang atau piutang yang belum lunas.';var pi=0,ut=0;D.forEach(function(d){if(d.type==='piutang')pi+=d.amt-d.paid;else ut+=d.amt-d.paid});
  return 'Piutang (orang utang ke kamu) <b>'+rpf(pi)+'</b>, utangmu <b>'+rpf(ut)+'</b>.'+(D.filter(function(d){return d.due&&d.due<=todayK()}).length?' Ada yang sudah jatuh tempo, cek di Bisnis → Utang.':'')}
 var INTENTS=[[/saran|tips|rekomendasi|biar|gimana|bagaimana|cara|naikin|tingkat/,A_saran],[/prediksi|perkira|akhir bulan|ramal/,A_prediksi],[/target|kejar|capai/,A_target],[/banding|bulan lalu|kenapa|turun|naik|beda/,A_banding],[/produk|laris|menu|jualan apa|porsi/,A_produk],[/stok|bahan|habis|belanja|harga bahan/,A_stok],[/utang|piutang|ngutang/,A_utang],[/keluar|biaya|boros|pengeluaran|ongkos/,A_keluar],[/ramai|sepi|hari apa|terbaik|terlemah|rame/,A_ramai],[/omset|omzet|penjualan|pendapatan|pemasukan/,A_omset],[/untung|laba|profit|margin|rugi|cuan/,A_untung]];
-var QS=['Bulan ini untung berapa?','Omset hari ini berapa?','Cek angka yang tidak cocok','Untung bulan lalu?','Kenapa omset turun?','Cara pakai kasir','Target bulan ini aman?','Hari apa paling ramai?','Cara pasang QRIS','Pengeluaran terbesar apa?','Produk mana paling laris?','Prediksi akhir bulan','Stok apa yang mau habis?','Kasih saran dong','Analisis lengkap'];
+var QS=['Bulan ini untung berapa?','Omset hari ini berapa?','Cek angka yang tidak cocok','Gimana kondisi usahaku?','Sehari harus laku berapa?','Kalau harga naik 500?','Untung bulan lalu?','Kenapa omset turun?','Cara pakai kasir','Target bulan ini aman?','Hari apa paling ramai?','Cara pasang QRIS','Pengeluaran terbesar apa?','Produk mana paling laris?','Prediksi akhir bulan','Stok apa yang mau habis?','Kasih saran dong','Analisis lengkap'];
+/* ===== Asisten pintar: semua dihitung di HP, tidak ada data yang dikirim ===== */
+function aNorm(l){var M={brp:'berapa',brapa:'berapa',gmn:'gimana',gmna:'gimana',gimna:'gimana',bln:'bulan',hr:'hari',mgg:'minggu',kmrn:'kemarin',duit:'uang',doang:'saja',klo:'kalau',kalo:'kalau',klu:'kalau',gw:'aku',gua:'aku',gue:'aku',sy:'saya',untg:'untung',omzet:'omset',pengeluran:'pengeluaran',gk:'tidak',ga:'tidak',gak:'tidak',nggak:'tidak',bgt:'banget'};
+ return String(l).toLowerCase().replace(/[a-z]+/g,function(w){return M.hasOwnProperty(w)?M[w]:w})}
+/* angka dalam kalimat: 500, 1.500, 500rb, 1,5 juta */
+function aNum(l){var m=l.match(/(?:rp\s*)?(\d+(?:[.,]\d+)*)\s*(juta|jt|ribu|rb|k)?\b(?!\s*%)/);if(!m)return 0;var s=m[1],u=m[2];s=u?parseFloat(s.replace(',','.')):parseFloat(s.replace(/[.,]/g,''));return Math.round(s*(!u?1:/j/.test(u)?1e6:1e3))}
+function aPc(l){var m=l.match(/(\d+(?:[.,]\d+)?)\s*(%|persen)/);return m?parseFloat(m[1].replace(',','.'))/100:0}
+function aRange(from,len){var n=new Date(),i=0,o=0,d=0,k;for(var j=from;j<from+len;j++){k=dk2(new Date(n.getFullYear(),n.getMonth(),n.getDate()-j));var e=db.days[k];if(e){var a=incOf(e),b=dayOut(e);i+=a;o+=b;if(a||b)d++}}return {i:i,o:o,d:d}}
+function aSold(pfx){var q={};Object.keys(db.sales||{}).forEach(function(k){if(k.indexOf(pfx)===0){var x=db.sales[k];for(var id in x)q[id]=(q[id]||0)+x[id]}});return q}
+/* untung rata-rata per porsi, ditimbang jumlah terjual */
+function aMargin(){var P=(db.prod||[]).filter(function(p){return mg(p)>0&&p.cost>0}),q=aSold(pre(yy,mm)),t=0,n=0;P.forEach(function(p){t+=mg(p)*(q[p.id]||0);n+=q[p.id]||0});if(n)return t/n;return P.length?P.reduce(function(a,p){return a+mg(p)},0)/P.length:0}
+var A_ARTI=[
+ [/\bhpp\b|harga pokok|modal per porsi/,'<b>HPP</b> (modal per porsi) = biaya bahan untuk membuat satu porsi. Contoh: adonan Rp20.000 jadi 20 porsi, berarti HPP Rp1.000 per porsi. Hitung otomatis di halaman Produk lewat <b>Resep</b>.'],
+ [/laba kotor/,'<b>Laba kotor</b> = omset dikurangi modal bahan saja. Belum dipotong gaji, sewa, dan biaya lain.'],
+ [/laba bersih/,'<b>Laba bersih</b> = omset dikurangi semua biaya usaha.'],
+ [/\bmargin\b/,'<b>Margin</b> = untung dibagi harga jual. Jual Rp3.000, untung Rp1.000, berarti margin 33%.'],
+ [/markup/,'<b>Markup</b> = untung dibagi modal. Modal Rp2.000, untung Rp1.000, berarti markup 50% (marginnya 33%).'],
+ [/bep|titik impas|balik modal/,'<b>Titik impas</b> = jumlah jualan yang pas menutup biaya, belum untung dan belum rugi. Tanya aku <i>sehari harus laku berapa?</i>'],
+ [/arus kas|cash ?flow/,'<b>Arus kas</b> = uang yang benar-benar masuk dan keluar. Bisa saja untung tapi uang menipis, misalnya karena banyak belanja stok atau pembeli belum bayar.'],
+ [/prive|pribadi/,'<b>Prive</b> = uang usaha yang dipakai untuk keperluan pribadi. Menurut akuntansi ini <b>bukan biaya usaha</b>, tapi mengurangi modal.'],
+ [/\baset\b|penyusutan/,'<b>Aset</b> = barang yang dipakai lama, misalnya gerobak atau kompor. Menurut akuntansi harganya tidak dibebankan sekaligus, tapi dicicil sedikit tiap bulan (penyusutan).'],
+ [/piutang/,'<b>Piutang</b> = orang lain yang utang ke kamu.'],[/\butang\b|hutang/,'<b>Utang</b> = kamu yang harus bayar ke orang lain.'],
+ [/omset/,'<b>Omset</b> = semua uang hasil jualan sebelum dipotong biaya apa pun.'],
+ [/food ?cost|biaya bahan/,'<b>Food cost</b> = persentase modal bahan dari omset. Patokan umum usaha makanan sekitar 30–40%, tiap usaha bisa beda.']];
+function aArti(l){if(!/apa itu|apa sih|arti|maksud|cara (meng)?hitung|beda(nya)? /.test(l))return null;var L=A_ARTI.filter(function(x){return x[0].test(l)}).slice(0,2);return L.length?L.map(function(x){return x[1]}).join('<br><br>'):null}
+function aKondisi(){var d=mdata(yy,mm);if(!d.inc)return 'Belum ada omset di '+BL[mm]+', jadi kondisinya belum bisa dinilai. Catat beberapa hari dulu.';
+ var mc=modalCol(),bahan=mc?(d.s.v[mc.id]||0):0,pr=d.s.v.pribadi||0,as=d.s.v.aset||0,akt=d.net+pr+as,L=[];
+ L.push('Margin laba '+Math.round(d.net/d.inc*100)+'%'+(d.net<0?' (rugi)':''));
+ if(bahan){var f=Math.round(bahan/d.inc*100);L.push('Modal bahan '+f+'% dari omset, '+(f>45?'tergolong tinggi (patokan umum 30–40%)':f>40?'sedikit di atas patokan 30–40%':'masih wajar'))}
+ var a=aRange(0,7),b=aRange(7,7);if(a.i&&b.i)L.push('Omset 7 hari terakhir '+(a.i>=b.i?'naik ':'turun ')+Math.abs(pct(a.i,b.i))+'% dari 7 hari sebelumnya');
+ var t='Kondisi '+BL[mm]+':<br>• '+L.join('<br>• ');
+ if(pr||as)t+='<br><br><small>Catatan akuntansi: aplikasi menghitung '+[pr?'pengeluaran pribadi '+rpf(pr):'',as?'beli aset '+rpf(as):''].filter(Boolean).join(' dan ')+' sebagai pengeluaran. Menurut akuntan itu bukan biaya usaha, jadi laba usahamu sekitar <b>'+rpf(akt)+'</b> (belum dikurangi penyusutan aset).</small>';return t}
+function aImpas(){var fx=fixedInfo(pre(yy,mm)),m=aMargin();if(!m)return 'Aku butuh produk yang sudah diisi <b>harga jual</b> dan <b>modal per porsi</b>. Isi di halaman Produk dulu.';
+ if(!fx.pd)return 'Belum ada biaya tetap (gaji, sewa, operasional) di '+BL[mm]+', jadi tiap porsi yang laku sudah untung rata-rata '+rpf(Math.round(m))+'.';
+ var n=Math.ceil(fx.pd/m),pr=stat(pre(yy,mm)).v.pribadi||0;return 'Supaya tidak rugi, sehari harus laku sekitar <b>'+n+' porsi</b>. Hitungannya: biaya tetap '+rpf(Math.round(fx.pd))+' per hari dibagi untung rata-rata '+rpf(Math.round(m))+' per porsi.'+(pr?'<br><small>Angka ini ikut menghitung pengeluaran pribadi ('+rpf(pr)+' bulan ini).</small>':'')}
+function aCukup(l){var v=aNum(l);if(!v)return 'Sebutkan uang yang kamu pegang sekarang, misalnya <i>uang 500rb cukup berapa hari?</i>';var r=aRange(0,30),n=new Date(),first=Object.keys(db.days).sort()[0];
+ var span=first?Math.min(30,Math.max(1,Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(first+'T00:00:00'))/864e5)+1)):0;if(!r.o||!span)return 'Belum ada catatan pengeluaran, jadi belum bisa kuhitung.';
+ var pd=r.o/span;return rpf(v)+' cukup sekitar <b>'+Math.floor(v/pd)+' hari</b> kalau tidak ada pemasukan sama sekali. Hitungannya dari rata-rata pengeluaran '+rpf(Math.round(pd))+' per hari.'}
+function aAndai(l){var pc=aPc(l),turun=/turun|kurang/.test(l),sgn=turun?-1:1,d=mdata(yy,mm),P=db.prod||[],q=aSold(pre(yy,mm)),mc=modalCol(),bahan=mc?(d.s.v[mc.id]||0):0;
+ if(/porsi|laku|terjual/.test(l)&&!/harga/.test(l)){var j=aNum(l),m=aMargin();if(!j||!m)return 'Contoh: <i>kalau laku 10 porsi lebih banyak sehari?</i> Produk juga perlu diisi harga dan modalnya.';var hr=d.open.length||30;return 'Kalau '+(turun?'berkurang ':'bertambah ')+j+' porsi sehari, untung '+(turun?'turun':'naik')+' sekitar <b>'+rpf(Math.round(j*m*hr))+'</b> untuk '+hr+' hari jualan.'}
+ if(/harga/.test(l)&&!/bahan|modal/.test(l)){var v=aNum(l);if(!v&&!pc)return 'Contoh: <i>kalau harga naik 500?</i> atau <i>kalau harga naik 10%?</i>';if(!P.length)return 'Isi dulu produkmu di halaman Produk.';
+  var tot=0,n=0,rows=P.slice(0,4).map(function(p){var h=p.price+sgn*(pc?Math.round(p.price*pc):v);return esc(p.name)+': untung per porsi '+rpf(mg(p))+' jadi <b>'+rpf(h-p.cost)+'</b>'});P.forEach(function(p){var s=q[p.id]||0;n+=s;tot+=s*sgn*(pc?Math.round(p.price*pc):v)});
+  return rows.join('<br>')+(n?'<br><br>Kalau yang laku tetap '+n+' porsi seperti '+BL[mm]+', untung sebulan '+(tot>=0?'naik ':'turun ')+'<b>'+rpf(Math.abs(tot))+'</b>. Kalau pembeli berkurang, hasilnya lebih kecil.':'<br><small>Catat penjualan lewat Kasir supaya bisa kuhitung dampak sebulan.</small>')}
+ if(!d.inc)return 'Belum ada data '+BL[mm]+' untuk disimulasikan.';if(!pc)return 'Sebutkan persennya, misalnya <i>kalau bahan naik 10%?</i>';
+ if(/bahan|modal/.test(l)){if(!bahan)return 'Belum ada modal bahan tercatat di '+BL[mm]+'.';var x=Math.round(bahan*pc*sgn);return 'Kalau harga bahan '+(turun?'turun ':'naik ')+Math.round(pc*100)+'%, laba '+BL[mm]+' dari '+rpf(d.net)+' jadi <b>'+rpf(d.net-x)+'</b>.'}
+ if(/omset|penjualan|pembeli/.test(l)){var nw=d.net+Math.round((d.inc-bahan)*pc*sgn);return 'Kalau omset '+(turun?'turun ':'naik ')+Math.round(pc*100)+'%, laba '+BL[mm]+' dari '+rpf(d.net)+' jadi sekitar <b>'+rpf(nw)+'</b>. Anggapannya modal bahan ikut '+(turun?'turun':'naik')+', biaya lain tetap.'}
+ return null}
+function aMinggu(){var a=aRange(0,7),b=aRange(7,7);if(!a.d)return 'Belum ada catatan 7 hari terakhir.';var h=labaHid();
+ var t='7 hari terakhir: omset <b>'+rpf(a.i)+'</b>, pengeluaran '+rpf(a.o)+(h?'':', laba '+rpf(a.i-a.o))+'.';var c=[],u=function(n,x,y){if(y)c.push(n+' '+(pct(x,y)===0?'hampir sama':(x>y?'naik ':'turun ')+Math.abs(pct(x,y))+'%'))};u('omset',a.i,b.i);u('pengeluaran',a.o,b.o);if(c.length)t+=' Dibanding 7 hari sebelumnya: '+c.join(', ')+'.';return t}
+function aIsAndai(l){return /kalau|andai|misal/.test(l)&&/naik|turun|lebih|bertambah|berkurang/.test(l)&&/harga|bahan|modal|omset|penjualan|pembeli|porsi|laku/.test(l)&&!/cara(nya)? /.test(l)}
+function aPintar(q){var l=aNorm(q),x=aArti(l);if(x)return x;
+ var hid=labaHid(),kunci='Info laba khusus pemilik. Minta pemilik membuka <b>mode pemilik</b> di Pengaturan → Pemilik &amp; karyawan.';
+ if(/(uang|modal|kas|saldo|tabungan).*(cukup|tahan|bertahan)|cukup.*berapa hari/.test(l))return aCukup(l);
+ if(/minggu ini|seminggu|7 hari|minggu lalu/.test(l)&&/omset|untung|laba|keluar|pengeluaran|gimana|ringkas/.test(l))return aMinggu();
+ if(aIsAndai(l)){if(hid)return kunci;return aAndai(l)}
+ if(/^(kamu |lu |lo )?siapa( kamu| lu| lo)?\b|kamu (itu )?siapa|bisa apa/.test(l))return 'Aku asisten Bisnisku. Aku menghitung dari catatanmu di HP ini: kondisi usaha, untung, omset, pengeluaran, titik impas, simulasi <i>kalau harga naik</i>, sisa uang cukup berapa hari, arti istilah, dan cara pakai aplikasi. Aku belum bisa ngobrol bebas atau mencari data di internet.';
+ if(/titik impas|\bbep\b|balik modal|harus laku|harus jual|biar (tidak )?rugi|supaya tidak rugi/.test(l)){if(hid)return kunci;return aImpas()}
+ if(!/stok|bahan|target/.test(l)&&/kondisi|kesehatan|sehat|gimana usaha|usaha(ku| saya| aku)? (gimana|bagaimana|aman)|evaluasi/.test(l)){if(hid)return kunci;return aKondisi()}
+ return null}
+/* satu temuan penting saat obrolan dibuka */
+function aTemuan(){try{var a=aRange(0,7),b=aRange(7,7),t='';if(!a.d||!b.d)return;
+ if(b.o&&a.o>b.o*1.2)t='pengeluaran 7 hari terakhir naik <b>'+pct(a.o,b.o)+'%</b>';else if(b.i&&a.i<b.i*.85)t='omset 7 hari terakhir turun <b>'+Math.abs(pct(a.i,b.i))+'%</b>';else if(b.i&&a.i>b.i*1.15)t='omset 7 hari terakhir naik <b>'+pct(a.i,b.i)+'%</b>';
+ if(t)chatAdd('b','Sekadar info: '+t+' dibanding minggu sebelumnya. Tanya <i>'+(/pengeluaran/.test(t)?'pengeluaran terbesar apa?':'gimana kondisi usahaku?')+'</i> untuk lihat rinciannya.')}catch(e){}}
 function chatAdd(cls,html){var c=$('chat'),d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;c.appendChild(d);c.scrollTop=c.scrollHeight;return d}
-function chatChips(){var used=CHU||{},Q2=labaHid()?QS.filter(function(q){return !/untung|prediksi|analisis/i.test(q)}):QS;$('chips').innerHTML=Q2.filter(function(q){return !used[q]}).concat(Q2.filter(function(q){return used[q]})).slice(0,7).map(function(q){return '<button>'+q+'</button>'}).join('')}
+function chatChips(){var used=CHU||{},Q2=labaHid()?QS.filter(function(q){return !/untung|prediksi|analisis|kondisi|harus laku|harga naik/i.test(q)}):QS;$('chips').innerHTML=Q2.filter(function(q){return !used[q]}).concat(Q2.filter(function(q){return used[q]})).slice(0,7).map(function(q){return '<button>'+q+'</button>'}).join('')}
 var CHU={};
-function chatReset(){CHU={};var nm=(db.prof&&db.prof.name)||'';$('chat').innerHTML='';chatAdd('b',L3('Halo','Hello','Helo')+(nm?' '+esc(nm):'')+'! '+L3('Aku asisten Bisnisku. Tanya soal usahamu, cara pakai aplikasi, atau minta aku <b>cek angka yang tidak cocok</b>. Mau lihat bulan lain? Sebut saja bulannya, misalnya <i>untung bulan Oktober</i>.','I\'m the Bisnisku assistant. Ask about your business, how to use the app, or ask me to <b>check numbers that don\'t match</b>. Want another month? Just name it, for example <i>profit in October</i>.','Saya pembantu Bisnisku. Tanya tentang perniagaan anda, cara guna aplikasi, atau minta saya <b>semak angka yang tidak sepadan</b>. Mahu bulan lain? Sebut sahaja bulannya, contohnya <i>untung bulan Oktober</i>.'));chatChips()}
+function chatReset(){CHU={};var nm=(db.prof&&db.prof.name)||'';$('chat').innerHTML='';chatAdd('b',L3('Halo','Hello','Helo')+(nm?' '+esc(nm):'')+'! '+L3('Aku asisten Bisnisku. Tanya soal usahamu, cara pakai aplikasi, atau minta aku <b>cek angka yang tidak cocok</b>. Mau lihat bulan lain? Sebut saja bulannya, misalnya <i>untung bulan Oktober</i>.','I\'m the Bisnisku assistant. Ask about your business, how to use the app, or ask me to <b>check numbers that don\'t match</b>. Want another month? Just name it, for example <i>profit in October</i>.','Saya pembantu Bisnisku. Tanya tentang perniagaan anda, cara guna aplikasi, atau minta saya <b>semak angka yang tidak sepadan</b>. Mahu bulan lain? Sebut sahaja bulannya, contohnya <i>untung bulan Oktober</i>.'));aTemuan();chatChips()}
 function chatAsk(q){q=String(q||'').trim();if(!q)return;if(PAY_ENFORCE&&chatGate(q)){chatAdd('u',esc(q));chatAdd('b','Pertanyaan ini bagian dari <b>asisten lengkap</b> di paket Max. <button class="lnk" data-pwo="1">Lihat paket</button>');return}CHU[q]=1;chatAdd('u',esc(q));var t=chatAdd('b','<span class="typ"><i></i><i></i><i></i></span>');chatChips();
  setTimeout(function(){var ans,l=q.toLowerCase(),P=qPer(l),sy=yy,sm=mm;yy=P.y;mm=P.m;try{
-  var faq=appFaq(l);
-  if(faq)ans=faq;
+  var faq=appFaq(l),ap=aPintar(q);l=aNorm(l);
+  if(ap)ans=ap;
+  else if(faq)ans=faq;
   else if(labaHid()&&(/untung|laba|profit|margin|rugi|cuan|prediksi|analisis lengkap|forecast/.test(l)))ans=L3('Info laba khusus pemilik. Minta pemilik membuka <b>mode pemilik</b> di Pengaturan → Pemilik &amp; karyawan.','Profit info is for the owner only. Ask the owner to open <b>owner mode</b> in Settings → Owner &amp; staff.','Maklumat untung khas untuk pemilik. Minta pemilik membuka <b>mod pemilik</b> di Tetapan → Pemilik &amp; pekerja.');
   else if(/analisis lengkap|semua|lengkap/i.test(q)){var s0=SEG;SEG=1;analisis();SEG=s0;t.className='msg b w';t.innerHTML=$('ai').innerHTML;$('chat').scrollTop=$('chat').scrollHeight;return}
   else if(/cocok|sesuai|selisih|salah hitung|cek angka|periksa angka|angka.*(salah|aneh|beda)|(salah|aneh|beda).*angka|kok beda|kok salah/.test(l))ans=A_cek();
   else if(P.day&&/omset|omzet|untung|laba|keluar|pengeluaran|jual|dapat|pemasukan|rugi|catat/.test(l))ans=A_hari(P.day);
   else if(P.year&&/omset|omzet|untung|laba|keluar|pengeluaran|jual|dapat|pemasukan|rugi|ringkas/.test(l))ans=A_tahun(P.y);
   else{var f=null,l2=/banding|\bvs\b|versus/.test(l)?l:l.replace(/bulan (lalu|kemarin|sebelumnya)|bln lalu|tahun (lalu|kemarin)/g,' ');for(var i=0;i<INTENTS.length;i++)if(INTENTS[i][0].test(l2)){f=INTENTS[i][1];break}
-   ans=f?f():L3('Aku belum paham pertanyaan itu. Aku bisa jawab soal untung, omset, target, hari ramai, pengeluaran, produk, stok, utang, prediksi, saran, cara pakai aplikasi, dan cek angka yang tidak cocok. Sebut bulannya kalau mau bulan lain, misalnya <i>omset bulan Oktober</i>.','I didn\'t catch that yet. I can answer about profit, sales, targets, busy days, expenses, products, stock, debts, forecasts, tips, how to use the app, and numbers that don\'t match. Name a month for another month, for example <i>sales in October</i>.','Saya belum faham soalan itu. Saya boleh jawab tentang untung, jualan, sasaran, hari sibuk, perbelanjaan, produk, stok, hutang, ramalan, cadangan, cara guna aplikasi dan angka yang tidak sepadan. Sebut bulannya untuk bulan lain, contohnya <i>jualan bulan Oktober</i>.')}
+   ans=f?f():L3('Aku belum paham pertanyaan itu. Aku bisa jawab soal untung, omset, target, hari ramai, pengeluaran, produk, stok, utang, prediksi, saran, cara pakai aplikasi, dan cek angka yang tidak cocok, kondisi usaha, titik impas, simulasi <i>kalau harga naik</i>, dan arti istilah. Sebut bulannya kalau mau bulan lain, misalnya <i>omset bulan Oktober</i>.','I didn\'t catch that yet. I can answer about profit, sales, targets, busy days, expenses, products, stock, debts, forecasts, tips, how to use the app, and numbers that don\'t match. Name a month for another month, for example <i>sales in October</i>.','Saya belum faham soalan itu. Saya boleh jawab tentang untung, jualan, sasaran, hari sibuk, perbelanjaan, produk, stok, hutang, ramalan, cadangan, cara guna aplikasi dan angka yang tidak sepadan. Sebut bulannya untuk bulan lain, contohnya <i>jualan bulan Oktober</i>.')}
   if(P.ex&&!faq&&!P.day&&!P.year&&typeof ans==='string'&&ans.indexOf(BL[mm])<0)ans='<small class="aper">'+BL[mm]+' '+yy+'</small>'+ans}catch(e){ans='Maaf, ada yang salah saat menghitung. Coba lagi.'}finally{yy=sy;mm=sm}
   t.innerHTML=ans;$('chat').scrollTop=$('chat').scrollHeight},650)}
 function L3(i,e,m){return LANG==='en'?e:LANG==='ms'?m:i}
