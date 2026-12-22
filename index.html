@@ -810,6 +810,13 @@ html.nt .ai-c p{font-size:.86rem;line-height:1.55}
 html.nt .wrap{margin:0 12px}
 html.nt th{font-size:.78rem;letter-spacing:.01em}
 html.nt td.k{font-weight:700}
+/* kolom Hari menempel saat digeser: latarnya harus padat supaya angka di belakangnya tidak tembus */
+html.nt td.k{background:linear-gradient(var(--surf),var(--surf)),var(--bg)}
+html.nt tr.w td.k{background:linear-gradient(var(--soft),var(--soft)),var(--bg)}
+html.nt tfoot td.k,html.nt td.k[style]{background:linear-gradient(var(--tf),var(--tf)),var(--bg)!important}
+html[data-style="modern"] .wrap tbody td.k{background:linear-gradient(var(--surf),var(--surf)),var(--bg)!important}
+html[data-style="modern"] .wrap tbody tr.w td.k{background:linear-gradient(var(--soft),var(--soft)),var(--bg)!important}
+html[data-style="modern"] .wrap tfoot td.k{background:linear-gradient(var(--tf),var(--tf)),var(--bg)!important}
 html.nt .zlr{padding:11px 0}
 html.nt .zlr small{color:var(--mut)}
 html.nt .sp h3{font-size:1.1rem;font-weight:800}
