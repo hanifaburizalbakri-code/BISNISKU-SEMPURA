@@ -63,7 +63,7 @@ function fake(route) {
 
   // batas pengiriman & tanpa internet
   await p.fill('#sct', 'spam'); await p.click('#scs'); await p.waitForTimeout(500);
-  ok(/Terlalu banyak pesan/.test(await p.evaluate(() => document.getElementById('scb').innerText)) && await p.evaluate(() => document.getElementById('sct').value === 'spam'), 'dibatasi server: pesan error jelas, teks tidak hilang');
+  ok(/Terlalu banyak pesan/.test(await p.evaluate(() => document.getElementById('scb').innerText)) && await p.evaluate(() => { const m = [...document.querySelectorAll('#scb .scm.err')].pop(); return !!m && /spam/.test(m.innerText) && !!m.querySelector('[data-scr]') }), 'dibatasi server: pesan error jelas, pesan tetap di chat dengan Kirim ulang');
   SV.down = true; await p.fill('#sct', 'tanpa internet'); await p.click('#scs'); await p.waitForTimeout(800);
   ok(/Tidak ada internet/.test(await p.evaluate(() => document.getElementById('scb').innerText)), 'tanpa internet: diberi tahu, bisa kirim ulang');
   SV.down = false;
