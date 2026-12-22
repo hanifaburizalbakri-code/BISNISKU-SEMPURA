@@ -43,7 +43,7 @@ async function open(b, opt) {
     ok(!s.seen.some(x => x.bot), scheme + ': robot asisten tidak tampil di layar kosong sebelum dasbor');
     const shown = s.seen.filter(x => x.op > .9).map(x => x.t);
     ok(shown.length && Math.max(...shown) >= 1200 && Math.max(...shown) < 2600, scheme + ': layar buka tampil sampai animasi logo selesai (±1,3 dtk) lalu hilang (' + Math.max(...shown) + 'ms)');
-    ok(await p.evaluate(() => { const d = document.querySelectorAll('#spl .sbd i'); return d.length === 4 && /BISNISKU/.test(($('spl').querySelector('.spn') || {}).textContent || '') }), scheme + ': layar buka berisi logo, nama aplikasi, dan titik naik turun');
+    ok(await p.evaluate(() => { const d = document.querySelectorAll('#spl .sbd i'); return d.length === 1 && /BISNISKU/.test(($('spl').querySelector('.spn') || {}).textContent || '') }), scheme + ': layar buka berisi logo, nama aplikasi, dan garis jalan');
     const spl = await p.evaluate(() => JSON.parse(localStorage.getItem('bisnisku-spl') || 'null'));
     ok(spl && /^#[0-9a-f]{6}$/i.test(spl.bg) && spl.ic === 'pro' && spl.d === (scheme === 'dark'), scheme + ': warna latar & ikon layar buka berikutnya disimpan (' + JSON.stringify(spl) + ')');
     ok(await p.evaluate(() => { const x = $('botb'); return getComputedStyle(x).display !== 'none' && +getComputedStyle(x).opacity > .9 }), scheme + ': robot asisten tampil di dasbor');

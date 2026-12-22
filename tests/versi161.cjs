@@ -14,7 +14,7 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
     step = 'loading logo ' + scheme;
     await p.waitForTimeout(500);
     const sp = await ev(p, () => ({ dots: document.querySelectorAll('#spl .sbd i').length, bar: document.querySelectorAll('#spl .sb').length, anim: getComputedStyle(document.querySelector('#spl .sbd i')).animationName }));
-    ok(sp.dots === 4 && sp.bar === 0 && sp.anim === 'sbdb', scheme + ': layar buka aplikasi memakai 4 titik naik turun, garis lurus sudah tidak ada');
+    ok(sp.dots === 1 && sp.bar === 0 && sp.anim === 'sbdrun', scheme + ': layar buka aplikasi memakai garis jalan');
     await p.waitForTimeout(2800);
 
     step = 'unduhan ' + scheme;
