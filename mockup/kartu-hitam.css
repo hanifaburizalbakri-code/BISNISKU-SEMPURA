@@ -86,3 +86,6 @@ html[data-style="modern"] #nav.nav button:not([aria-current="true"]){color:#8A8A
 html[data-style="modern"] #nav .navind{border-radius:999px!important}
 /* layar PIN: latar polos */
 html[data-style="modern"] #lock{background:var(--bg)!important}
+/* tabel pembukuan: kepala tabel hitam (malam: abu gelap) */
+html[data-style="modern"] table th,html[data-style="modern"] .tbl th,html[data-style="modern"] thead th{background:#111113!important;background-image:none!important;color:#FFFFFF!important;border-color:#111113!important}
+html[data-style="modern"][data-theme="dark"] table th,html[data-style="modern"][data-theme="dark"] .tbl th,html[data-style="modern"][data-theme="dark"] thead th{background:#2A2A2F!important;border-color:#2A2A2F!important}
