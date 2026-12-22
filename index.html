@@ -4273,7 +4273,7 @@ function supImg(file){return new Promise(function(res,rej){if(!file||!/^image\//
    res({b64:out.split(',')[1],th:t.toDataURL('image/jpeg',.7)})})()};im.onerror=function(){URL.revokeObjectURL(u);rej('rusak')};im.src=u})}
 function supPv(){var v=$('scpv');if(!SUPC.img){v.hidden=true;v.innerHTML='';return}v.hidden=false;v.innerHTML='<img alt="" src="'+SUPC.img.th+'"><span>Foto siap dikirim</span><button class="lnk" id="scpx">Hapus</button>'}
 function supGrow(){var t=$('sct');t.style.height='42px';t.style.height=Math.min(120,t.scrollHeight)+'px'}
-function supSend(retry){if(SUPC.busy)return;var t=$('sct'),tx,img,L=supCache(),tmp;
+function supSend(retry){if(SUPC.busy)return;if(typeof retry!=="number")retry=0;var t=$('sct'),tx,img,L=supCache(),tmp;
  if(retry){tmp=L.filter(function(x){return x.err&&x.at===retry})[0];if(!tmp)return;tx=tmp.t||'';img=(SUPC.fimg&&SUPC.fimg[retry])||null;
   if(!tx&&!img){toast('Fotonya perlu dipilih ulang');supSave(L.filter(function(x){return x!==tmp}));supRender(true);return}delete tmp.err;tmp.pend=1}
  else{tx=t.value.replace(/\s+$/,'');img=SUPC.img;if(!tx.trim()&&!img)return;if(tx.length>1000){toast('Pesan maksimal 1.000 huruf');return}tx=tx.trim();
@@ -4285,7 +4285,7 @@ function supSend(retry){if(SUPC.busy)return;var t=$('sct'),tx,img,L=supCache(),t
   supSave(L2);supRender(true)})}
 (function(){var P=$('sp-supc');if(!P)return;
  $('sct').addEventListener('input',supGrow);
- $('scs').onclick=supSend;
+ $('scs').onclick=function(){supSend()};
  $('scf').onchange=function(){var f=this.files&&this.files[0];this.value='';if(!f)return;supImg(f).then(function(r){SUPC.img=r;supPv()},function(e){toast(e==='besar'?'Foto terlalu besar':'Foto tidak bisa dibaca. Pilih foto lain.')})};
  P.addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;
   if(b.id==='scpx'){SUPC.img=null;supPv();return}
