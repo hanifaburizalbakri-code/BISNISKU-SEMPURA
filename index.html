@@ -3221,6 +3221,7 @@ function dAnim(root){setTimeout(tgH,0);setTimeout(tgWatch,0);requestAnimationFra
 /* gambar ulang karena data berubah: grafik langsung di bentuk akhirnya, tidak mulai dari nol lagi */
 function dNow(root){setTimeout(tgH,0);setTimeout(tgWatch,0);[].forEach.call(root.querySelectorAll('.dbars i'),function(b){b.style.height=b.dataset.h+'%'});var cv=root.querySelector('.dtg circle.v');if(cv)cv.setAttribute('stroke-dasharray',cv.dataset.v+' 100');[].forEach.call(root.querySelectorAll('circle.ps'),function(c){c.setAttribute('stroke-dasharray',c.dataset.d+' '+(100-c.dataset.d))});void root.offsetHeight}
 function dSet(id,html){var e=$(id);if(e){e.innerHTML=html;dAnim(e)}}
+var DASH_H='';/* jangan simpan di renDash.h: renDash dibungkus lagi di bawah, ingatannya hilang dan grafik mengulang animasi */
 function renDash(){ensureX();var el=$('dash');if(!el)return;var n=new Date(),nm=(db.prof&&db.prof.name)||'Usaha utama',h='';
  h+='<div class="dtop"><small>'+HR[n.getDay()]+', '+n.getDate()+' '+BL[n.getMonth()]+(innerWidth<400?'':' '+n.getFullYear())+'</small><button class="dsw dcur" id="dcur" aria-label="Ganti mata uang">'+curK()+' ▾</button><button class="dsw" id="dsw" style="margin-left:0">'+esc(nm.length>16?nm.slice(0,15)+'…':nm)+' ▾</button></div>'+waBanner();
  h+='<div class="dper" role="group">'+[['d','Hari ini'],['w','Minggu ini'],['m','Bulan ini'],['y','Tahun ini']].map(function(x){return '<button data-p="'+x[0]+'" aria-pressed="'+(x[0]===DPER)+'">'+x[1]+'</button>'}).join('')+'</div>';
@@ -3230,7 +3231,7 @@ function renDash(){ensureX();var el=$('dash');if(!el)return;var n=new Date(),nm=
  var LY=dLay();h+=LY.o.filter(function(id){return LY.h.indexOf(id)<0}).map(function(id){return W[id]||''}).join('');
  if(pFree())h+='<div class="dsec dr dfree"><b>Paket Free</b><p>Catat harian & bulanan gratis selamanya. Buka grafik, target, Kasir, dan Stok dengan Pro.</p><button class="zbt" data-pwo="1">Lihat paket Pro</button></div>';
  h+='<button class="dedit dr" data-q="dlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"/><path d="M17 15l3 3-3 3"/></svg>Atur tampilan dasbor</button><div style="height:8px"></div>';
- if(h===renDash.h&&el.childElementCount){try{renGate()}catch(e){}return}var re=!!renDash.h&&el.childElementCount&&!$('p0').hidden;renDash.h=h;
+ if(h===DASH_H&&el.childElementCount){try{renGate()}catch(e){}return}var re=!!DASH_H&&el.childElementCount&&!$('p0').hidden;DASH_H=h;
 if(re)el.classList.add('nore');el.innerHTML=h;if(re)dNow(el);else{rv(el.querySelectorAll('.dr,.dqa button'));dAnim(el);pieAnim(el);bigRun()}if(re)setTimeout(function(){el.classList.remove('nore')},260);money(['dtd','dtm']);try{renGate()}catch(e){}fitNum(el);setTimeout(function(){fitNum($('dash'))},350);setTimeout(function(){fitNum($('dash'))},1700)}
 function dPer(){[].forEach.call($('dash').querySelectorAll('.dper button'),function(b){b.setAttribute('aria-pressed',String(b.dataset.p===DPER))});dSet('dhero',dHero());bigRun();dSet('dxp',dXp());var pe=$('dpie');if(pe){pe.innerHTML=dPie();pieAnim(pe)}if(DXP)$('dxp').classList.add('in')}
 $('dash').onclick=function(ev){var b=ev.target.closest('button');if(!b)return;
