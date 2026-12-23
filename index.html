@@ -5051,7 +5051,7 @@ try{$('ptarD').onclick=onTarClick}catch(e){}
 __step('target');var _bld=build;build=function(){_bld.apply(this,arguments);try{renTarD()}catch(e){}};
 
 /* ---- Utang & piutang ---- */
-function fmtD(k){try{var a=k.split('-');return new Date(+a[0],+a[1]-1,+a[2]).toLocaleDateString('id-ID',{day:'numeric',month:'short'})}catch(e){return k}}
+function fmtD(k){try{var a=k.split('-');var o={day:'numeric',month:'short'};if(+a[0]!==new Date().getFullYear())o.year='numeric';return new Date(+a[0],+a[1]-1,+a[2]).toLocaleDateString('id-ID',o)}catch(e){return k}}
 function renDebt(){ensureX();var el=$('pdebt'),D=db.debts,h='',pi=0,ut=0,tk=todayK();
  D.forEach(function(x){if(!x.paid){if(x.type==='piutang')pi+=x.amt;else ut+=x.amt}});
  h+='<div class="kpi" style="padding:0 12px 10px"><div><small>Piutang (orang utang ke saya)</small><b class="pos">'+rpf(pi)+'</b></div><div><small>Utang saya</small><b class="neg">'+rpf(ut)+'</b></div></div>';
