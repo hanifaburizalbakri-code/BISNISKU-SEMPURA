@@ -84,7 +84,10 @@ function tgFake(route) {
   await p.evaluate(() => pwAuto()); await p.waitForTimeout(250);
   ok(!(await dlg()), 'pemberitahuan tidak muncul lagi (tidak menagih tiap hari)');
   ok(await vis('#dhero') && await vis('.dfree') && !(await vis('#dch')) && !(await vis('#dtgt')), 'beranda ringkas: angka utama tampil, grafik & target disembunyikan, ada kartu Paket Free');
-  ok(!(await vis('.botb')) && !(await vis('.botq')), 'asisten analisis tidak tampil di Free');
+  ok(await vis('.botb') && !(await vis('.botq')) && await p.evaluate(() => getComputedStyle($('botb'), ':after').backgroundImage.includes('svg') && !botHint()), 'Free: robot terlihat bergembok, tanpa balon');
+  await p.click('#botb', { force: true }); await p.waitForTimeout(300); ok(/Tanya apa saja ke robot/.test(await dlg()) && await p.evaluate(() => $('ais').hidden), 'Free: ketuk robot -> penjelasan, obrolan tetap terkunci');
+  await p.click('#dlg [data-v="1"]'); await p.waitForTimeout(300); ok(!(await p.evaluate(() => document.getElementById('pw').hidden)), 'Free: Lihat paket membuka halaman paket'); await p.evaluate(() => pwClose()); await p.waitForTimeout(200);
+  { const g = await p.evaluate(() => ['5', '3'].map(t => { const e = document.querySelector('#nav [data-t="' + t + '"]'), a = getComputedStyle(e, ':after'); return a.top + a.right })); ok(g[0] === g[1], 'Free: gembok Kasir sejajar dengan gembok Stok (' + g + ')') }
 
   // catat harian tetap bisa
   await p.evaluate(() => qeOpen()); await p.waitForTimeout(500);
