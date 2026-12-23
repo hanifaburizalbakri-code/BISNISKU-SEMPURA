@@ -8,7 +8,7 @@ const fs = require('fs');
 const ROOT = path.resolve(__dirname, '..');
 const findLib = rel => { for (const base of [process.env.LIBNM, path.join(ROOT, 'node_modules')].filter(Boolean)) { const f = path.join(base, rel); if (fs.existsSync(f)) return f } return null };
 const LIB = { '/lib/jsQR.js': findLib('jsqr/dist/jsQR.js'), '/lib/qrcode.js': findLib('qrcode-generator/qrcode.js') };
-const serve = route => { const u = new URL(route.request().url()); if (LIB[u.pathname] && LIB[u.pathname]) return route.fulfill({ path: LIB[u.pathname] }); const f = path.join(ROOT, decodeURIComponent(u.pathname)); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: '' }); return route.fulfill({ path: f }) };
+const serve = route => { const u = new URL(route.request().url()); if (u.pathname === '/index.html') return require('./_tema_buka.cjs')(route, ROOT); if (LIB[u.pathname] && LIB[u.pathname]) return route.fulfill({ path: LIB[u.pathname] }); const f = path.join(ROOT, decodeURIComponent(u.pathname)); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: '' }); return route.fulfill({ path: f }) };
 const MIN = 3;
 // dijalankan di halaman: cari semua teks terlihat di dalam root dan hitung kontrasnya
 const AUDIT = ([sel, MIN]) => {
