@@ -270,7 +270,7 @@ jobs:
 
             /* ---- ikon aplikasi ikut tema (activity-alias IkonPro / IkonClean / IkonFoto) ---- */
             @Override
-            public void onStop() { super.onStop(); try { applyIcon(); } catch (Throwable x) { } }
+            public void onStop() { super.onStop(); try { recBatal(); } catch (Throwable x) { } try { applyIcon(); } catch (Throwable x) { } }
             private void applyIcon() {
               try {
                 String want = "Pro"; /* satu ikon untuk semua tema (tidak lagi ganti ikon otomatis) */
@@ -509,26 +509,61 @@ jobs:
               return (l != null && !l.isEmpty()) ? l.get(0) : null;
             }
 
+            /* mic: tiap sesi punya nomor, jadi balasan telat dari sesi lama tidak mengganggu sesi baru */
+            private int recId = 0, recTry = 0;
+            private boolean recOn = false;
+            private final android.os.Handler recH = new android.os.Handler(android.os.Looper.getMainLooper());
+            private void recBuang() {
+              recOn = false;
+              try { if (rec != null) rec.destroy(); } catch (Throwable x) { }
+              rec = null;
+            }
+            private void recBatal() {
+              recId++;
+              try { if (rec != null && recOn) rec.cancel(); } catch (Throwable x) { }
+              recOn = false;
+            }
+            private void recNanti(int ms) {
+              final int id = ++recId;
+              recH.postDelayed(new Runnable() { public void run() { if (id == recId) listenNow(); } }, ms);
+            }
+            private boolean recUlang() {
+              if (recTry >= 3) return false;
+              recTry++;
+              recBuang();
+              recNanti(350 * recTry);
+              return true;
+            }
             private void startListen() {
+              recTry = 0;
+              boolean aktif = recOn;
+              recBatal();
+              if (aktif) recNanti(200); else listenNow();
+            }
+            private void listenNow() {
               if (!SpeechRecognizer.isRecognitionAvailable(this)) {
                 sendEnd("Pengenalan suara tidak tersedia di HP ini. Pastikan aplikasi Google aktif.");
                 return;
               }
-              if (rec != null) { rec.destroy(); rec = null; }
-              rec = SpeechRecognizer.createSpeechRecognizer(this);
+              final int id = ++recId;
+              /* sambungan ke pengenal suara dipakai ulang; dibuang hanya kalau memang rusak */
+              if (rec == null) rec = SpeechRecognizer.createSpeechRecognizer(this);
               rec.setRecognitionListener(new RecognitionListener() {
                 public void onReadyForSpeech(Bundle p) {}
                 public void onBeginningOfSpeech() {}
                 private long lastRms;
-                public void onRmsChanged(float v) { long n = System.currentTimeMillis(); if (n - lastRms > 80 && !Float.isNaN(v)) { lastRms = n; js("window.onNativeRms&&window.onNativeRms(" + v + ")"); } }
+                public void onRmsChanged(float v) { if (id != recId) return; long n = System.currentTimeMillis(); if (n - lastRms > 80 && !Float.isNaN(v)) { lastRms = n; js("window.onNativeRms&&window.onNativeRms(" + v + ")"); } }
                 public void onBufferReceived(byte[] b) {}
                 public void onEndOfSpeech() {}
                 public void onEvent(int t, Bundle b) {}
                 public void onPartialResults(Bundle p) {
+                  if (id != recId) return;
                   String t = first(p);
                   if (t != null) sendText(t, false);
                 }
                 public void onResults(Bundle r) {
+                  if (id != recId) return;
+                  recOn = false; recTry = 0;
                   java.util.ArrayList<String> L = r == null ? null : r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                   if (L != null && L.size() > 0) {
                     StringBuilder sb = new StringBuilder();
@@ -538,9 +573,15 @@ jobs:
                   sendEnd(null);
                 }
                 public void onError(int e) {
+                  if (id != recId) return;
+                  recOn = false;
+                  /* 5 klien, 8 sibuk, 10 terlalu sering, 11 terputus: sambungan diperbaiki sendiri lalu dicoba lagi */
+                  if ((e == SpeechRecognizer.ERROR_CLIENT || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || e == 10 || e == 11) && recUlang()) return;
                   if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) sendEnd(null);
                   else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) sendEnd("Izin mikrofon belum diberikan.");
-                  else if (e == SpeechRecognizer.ERROR_CLIENT || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) sendEnd("retry");
+                  else if (e == SpeechRecognizer.ERROR_CLIENT || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || e == 10 || e == 11) sendEnd("Mic belum bisa tersambung. Coba lagi sebentar.");
+                  else if (e == SpeechRecognizer.ERROR_AUDIO) sendEnd("Mic sedang dipakai aplikasi lain. Tutup dulu, lalu coba lagi.");
+                  else if (e == 12 || e == 13) sendEnd("Bahasa Indonesia belum terpasang di pengenal suara HP ini. Unduh di aplikasi Google.");
                   else if (e == SpeechRecognizer.ERROR_NETWORK || e == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) sendEnd("Mic butuh internet. Cek koneksi lalu coba lagi.");
                   else sendEnd("Mic bermasalah (kode " + e + "). Coba lagi sebentar.");
                 }
@@ -553,7 +594,9 @@ jobs:
               i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
               i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L);
               i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 4000L);
-              rec.startListening(i);
+              recOn = true;
+              try { rec.startListening(i); }
+              catch (Throwable x) { recOn = false; if (!recUlang()) sendEnd("Mic belum bisa tersambung. Coba lagi sebentar."); }
             }
 
             private void ensureAndListen() {
@@ -1382,9 +1425,13 @@ jobs:
               }
 
               @JavascriptInterface
+              public void cancelListen() {
+                runOnUiThread(new Runnable() { public void run() { recBatal(); } });
+              }
+              @JavascriptInterface
               public void stopListen() {
                 runOnUiThread(new Runnable() {
-                  public void run() { if (rec != null) rec.stopListening(); }
+                  public void run() { try { if (rec != null && recOn) rec.stopListening(); else recBatal(); } catch (Throwable x) { } }
                 });
               }
 
