@@ -3233,7 +3233,7 @@ function renDash(){ensureX();var el=$('dash');if(!el)return;var n=new Date(),nm=
 if(re)el.classList.add('nore');el.innerHTML=h;if(re)dNow(el);else{rv(el.querySelectorAll('.dr,.dqa button'));dAnim(el);pieAnim(el);bigRun()}if(re)setTimeout(function(){el.classList.remove('nore')},260);money(['dtd','dtm']);try{renGate()}catch(e){}fitNum(el);setTimeout(function(){fitNum($('dash'))},350);setTimeout(function(){fitNum($('dash'))},1700)}
 function dPer(){[].forEach.call($('dash').querySelectorAll('.dper button'),function(b){b.setAttribute('aria-pressed',String(b.dataset.p===DPER))});dSet('dhero',dHero());bigRun();dSet('dxp',dXp());var pe=$('dpie');if(pe){pe.innerHTML=dPie();pieAnim(pe)}if(DXP)$('dxp').classList.add('in')}
 $('dash').onclick=function(ev){var b=ev.target.closest('button');if(!b)return;
- if(b.dataset.p){DPER=b.dataset.p;dPer();return}
+ if(b.dataset.p){if(b.dataset.p!==DPER)bigRun.once=0;DPER=b.dataset.p;dPer();return}/* ganti periode: angka menghitung lagi */
  if(b.dataset.x){var k=b.dataset.x;DXP=DXP===k?null:k;[].forEach.call($('dash').querySelectorAll('.dtc'),function(c){var on=c.dataset.x===DXP;c.classList.toggle('on',on);c.setAttribute('aria-expanded',String(on))});var x=$('dxp');x.classList.remove('in');x.innerHTML=dXp();if(DXP){void x.offsetWidth;x.classList.add('in')}return}
  if(b.dataset.pm){DPM=b.dataset.pm;var pe=$('dpie');pe.innerHTML=dPie();pieAnim(pe);return}
  if(b.dataset.rg){if(b.dataset.rg==='c'){rgOpen();return}DRG=b.dataset.rg==='m'?'m':+b.dataset.rg;dSet('dch',dChart());return}
