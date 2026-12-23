@@ -1,0 +1,25 @@
+// Pemberitahuan update: minta cek ke Android sekali, hormati jeda 3 hari, bar "Update siap" jalan.
+const {chromium}=require('playwright'),path=require('path'),fs=require('fs');const ROOT=path.join(__dirname,'..');
+let fail=0;const ok=(c,m)=>{console.log((c?'OK   ':'GAGAL ')+m);if(!c)fail=1};
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:360,height:740}});const err=[];p.on('pageerror',e=>err.push(e.message));
+await p.addInitScript(()=>{window.__u=[];window.__i=0;window.BisnisAndroid={updCheck:v=>window.__u.push(v),updInstall:()=>window.__i++}});
+await p.route('https://bisnisku.test/**',r=>{const f=path.join(ROOT,new URL(r.request().url()).pathname);if(!fs.existsSync(f))return r.fulfill({status:404,body:''});r.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':'application/octet-stream',body:fs.readFileSync(f)})});
+const siapkan=async()=>{await p.goto('https://bisnisku.test/index.html');await p.waitForTimeout(1500);await p.evaluate(()=>{db.onb=1;db.coach={dash:1};ensureX();save()})};
+const santai=()=>p.evaluate(()=>{['lock','glog','onb','coach'].forEach(i=>{const e=document.getElementById(i);if(e)i==='lock'?e.hidden=true:e.remove()});document.querySelectorAll('.subp,.sheet,#busy').forEach(e=>e.hidden=true);DLG=null;document.documentElement.classList.remove('lk0','pre','spon');updCek()});
+await siapkan();await santai();await santai();
+ok(JSON.stringify(await p.evaluate(()=>__u))==='[true]','cek update dipanggil sekali, boleh tanya');
+ok(await p.evaluate(()=>!document.getElementById('updbar')),'bar tidak muncul sebelum unduhan selesai');
+await p.evaluate(()=>onUpd('tolak'));await p.reload();await p.waitForTimeout(1500);await santai();
+ok(JSON.stringify(await p.evaluate(()=>__u))==='[false]','setelah ditolak, tidak ditanya lagi dalam 3 hari');
+await p.evaluate(()=>localStorage.setItem('bisnisku-updnanti',String(Date.now()-4*864e5)));await p.reload();await p.waitForTimeout(1500);await santai();
+ok(JSON.stringify(await p.evaluate(()=>__u))==='[true]','lewat 3 hari ditanya lagi');
+await p.evaluate(()=>{onUpd('siap');onUpd('siap')});await p.waitForTimeout(600);
+ok(await p.evaluate(()=>document.querySelectorAll('#updbar').length)===1,'bar muncul satu saja');
+const g=await p.evaluate(()=>{const r=e=>document.querySelector(e).getBoundingClientRect();const a=r('#updbar'),n=r('#nav'),k=r('#botb');return{atasMenu:a.bottom<=n.top,robot:k.height===0||k.bottom<=a.top+6,muat:a.left>=0&&a.right<=innerWidth&&document.querySelector('#updbar .um').getBoundingClientRect().right<=a.right}});
+ok(g.atasMenu,'bar di atas menu bawah');ok(g.robot,'robot tidak ketutupan bar');ok(g.muat,'tombol muat di layar 360px');
+await p.click('#updbar .um');ok(await p.evaluate(()=>__i)===1,'Mulai ulang memanggil pemasangan');
+await p.click('#updbar .un');ok(await p.evaluate(()=>!document.getElementById('updbar')&&!document.documentElement.classList.contains('updon')),'Nanti menutup bar');
+await p.evaluate(()=>onUpd('siap'));ok(await p.evaluate(()=>!document.getElementById('updbar')),'setelah Nanti, tidak nongol lagi di sesi ini');
+const yml=fs.readFileSync(path.join(ROOT,'.github/workflows/build.yml'),'utf8');
+ok(yml.includes('com.google.android.play:app-update:2.1.0')&&yml.includes('public void updCheck(')&&yml.includes('public void updInstall(')&&yml.includes('req == REQ_UPD'),'bagian Android terpasang');
+ok(!err.length,'tanpa error halaman '+err.join('|'));await b.close();process.exit(fail)})();
