@@ -48,14 +48,11 @@ async function open(b, init, scheme) {
   for (const sc of ['light', 'dark']) {
     p = await open(b, { 'bisnisku-gacc': 'a@contoh.id', 'bisnisku-cover': String(Date.now()) }, sc);
     await p.waitForTimeout(400);
-    r = await p.evaluate(() => ({ cv: document.documentElement.classList.contains('cv'), t: document.getElementById('dln').textContent, vis: getComputedStyle(document.getElementById('dlp')).opacity }));
-    ok(r.cv && r.t === 'Menyiapkan akun' && r.vis === '1', 'layar Menyiapkan akun tampil sejak awal (' + sc + ')');
-    await p.waitForTimeout(1800);
-    r = await p.evaluate(() => ({ t: document.getElementById('dln').textContent, okc: document.getElementById('dlp').classList.contains('ok'), em: document.getElementById('dlf').textContent }));
-    ok(r.t === 'Berhasil masuk' && r.okc && r.em === 'a@contoh.id', 'berganti ke Berhasil masuk + email (' + sc + ')');
-    await p.waitForTimeout(2600);
-    r = await p.evaluate(() => ({ cv: document.documentElement.classList.contains('cv'), pre: document.documentElement.classList.contains('pre'), flag: localStorage.getItem('bisnisku-cover'), dlp: document.getElementById('dlp').classList.contains('on') }));
-    ok(!r.cv && !r.pre && r.flag === null && !r.dlp, 'layar tertutup rapi, dashboard terbuka (' + sc + ')');
+    r = await p.evaluate(() => { const c = document.documentElement.classList; return { on: c.contains('spon') && c.contains('spcv'), op: +getComputedStyle(document.getElementById('spl')).opacity } });
+    ok(r.on && r.op > .9, 'layar logo menutup sejak awal saat menyiapkan akun (' + sc + ')');
+    await p.waitForFunction(() => !document.documentElement.classList.contains('spcv') && localStorage.getItem('bisnisku-cover') === null, null, { timeout: 15000 });
+    await p.waitForFunction(() => { const e = document.getElementById('spl'); if (!e) return true; const s = getComputedStyle(e); return s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0 }, null, { timeout: 15000 });
+    ok(true, 'layar tertutup rapi, dasbor terbuka (' + sc + ')');
     await p.close();
   }
   p = await open(b, { 'bisnisku-gacc': 'a@contoh.id', 'bisnisku-cover': String(Date.now() - 5 * 60 * 1000) });

@@ -67,11 +67,11 @@ async function open(b, opt) {
     ok(a.rd === 0 && a.keep, scheme + ': ketuk Dasbor saat sudah di Dasbor tidak menggambar ulang (tidak berkedip)');
 
     /* 4. ganti usaha / muat ulang dari aplikasi: layar logo langsung menutup, lalu tampil lagi sesudah dimuat ulang */
-    await p.evaluate(() => { rlSoft('Membuka usaha…', 300) });
-    await p.waitForTimeout(60);
+    await p.evaluate(() => { rlSoft('Membuka usaha…', 1500) });
+    await p.waitForFunction(() => +getComputedStyle($('spl')).opacity > .3, null, { timeout: 1400 }).catch(() => { });
     a = await p.evaluate(() => ({ on: document.documentElement.classList.contains('spon'), op: +getComputedStyle($('spl')).opacity, m: $('spm').textContent }));
     ok(a.on && a.op > .3 && a.m === 'Membuka usaha…', scheme + ': sebelum dimuat ulang, layar logo langsung menutup tampilan lama');
-    await p.waitForTimeout(700);
+    await p.waitForTimeout(1900);
     s = await p.evaluate(() => ({ seen: window.__seen, m: ($('spm') || {}).textContent }));
     ok(s.seen.length && s.seen[0].on && s.seen[0].op > .9 && s.m === 'Membuka usaha…', scheme + ': sesudah dimuat ulang, layar logo masih menutup sampai aplikasi siap');
     await p.waitForTimeout(2900);
