@@ -899,7 +899,7 @@ html.nt .zst button{width:34px;height:34px;border-radius:50%}
 .cqr button{flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;padding:0;background:rgba(128,128,128,.2);color:var(--ink)}.cqr button svg{width:20px;height:20px}.cqr #cqk{background:var(--p1);color:var(--onp)}#cqo b{width:14px;height:14px;border-radius:3px;background:currentColor}
 #cqw{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;height:36px;overflow:hidden;color:var(--ink)}#cqw i{flex:0 0 3px;border-radius:2px;background:currentColor;height:4px}
 .msg .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.msg .acts button{font:inherit;font-weight:700;font-size:.82rem;padding:9px 16px;border-radius:999px;border:1px solid var(--bd);background:var(--card,var(--bg));color:var(--ink)}.msg .acts button.pri{background:var(--p1);border-color:var(--p1);color:var(--onp)}.msg .acts button.del{background:#d32f2f;border-color:#d32f2f;color:#fff}
-.rbt{margin:8px 0;border-top:1px solid var(--bd)}.rbt>div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--bd)}.rbt b{text-align:right}
+.rbt{margin:8px 0;border-top:1px solid var(--bd)}.rbt>div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--bd)}.rbt b{text-align:right}.rxs{margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
 
 .snd{display:grid;gap:8px;margin-top:8px}
 .snd button{display:flex;align-items:center;gap:10px;font:inherit;text-align:left;padding:11px 12px;border-radius:14px;border:1px solid var(--bd);background:var(--surf);color:var(--ink)}
@@ -4449,7 +4449,7 @@ function A_utang(){return 'Catatan utang dan piutang akan hadir di pembaruan ber
 var INTENTS=[[/saran|tips|rekomendasi|biar|gimana|bagaimana|cara|naikin|tingkat/,A_saran],[/prediksi|perkira|akhir bulan|ramal/,A_prediksi],[/target|kejar|capai/,A_target],[/banding|bulan lalu|kenapa|turun|naik|beda/,A_banding],[/produk|laris|menu|jualan apa|porsi/,A_produk],[/stok|bahan|habis|belanja|harga bahan/,A_stok],[/utang|piutang|ngutang/,A_utang],[/keluar|biaya|boros|pengeluaran|ongkos/,A_keluar],[/ramai|sepi|hari apa|terbaik|terlemah|rame/,A_ramai],[/omset|omzet|penjualan|pendapatan|pemasukan/,A_omset],[/untung|laba|profit|margin|rugi|cuan/,A_untung]];
 var QS=['Bulan ini untung berapa?','Omset hari ini berapa?','Cek angka yang tidak cocok','Gimana kondisi usahaku?','Sehari harus laku berapa?','Kalau harga naik 500?','Untung bulan lalu?','Kenapa omset turun?','Cara pakai kasir','Target bulan ini aman?','Hari apa paling ramai?','Cara pasang QRIS','Pengeluaran terbesar apa?','Produk mana paling laris?','Prediksi akhir bulan','Stok apa yang mau habis?','Kasih saran dong','Analisis lengkap'];
 /* ===== Asisten pintar: semua dihitung di HP, tidak ada data yang dikirim ===== */
-function aNorm(l){var M={naek:'naik',rame:'ramai',ilang:'hilang',ngga:'tidak',nggk:'tidak',brp:'berapa',brapa:'berapa',gmn:'gimana',gmna:'gimana',gimna:'gimana',bln:'bulan',hr:'hari',mgg:'minggu',kmrn:'kemarin',duit:'uang',doang:'saja',klo:'kalau',kalo:'kalau',klu:'kalau',gw:'aku',gua:'aku',gue:'aku',sy:'saya',untg:'untung',omzet:'omset',pengeluran:'pengeluaran',gk:'tidak',ga:'tidak',gak:'tidak',nggak:'tidak',bgt:'banget'};
+function aNorm(l){var M={naek:'naik',rame:'ramai',ilang:'hilang',kemaren:'kemarin',kmren:'kemarin',kmaren:'kemarin',ngga:'tidak',nggk:'tidak',brp:'berapa',brapa:'berapa',gmn:'gimana',gmna:'gimana',gimna:'gimana',bln:'bulan',hr:'hari',mgg:'minggu',kmrn:'kemarin',duit:'uang',doang:'saja',klo:'kalau',kalo:'kalau',klu:'kalau',gw:'aku',gua:'aku',gue:'aku',sy:'saya',untg:'untung',omzet:'omset',pengeluran:'pengeluaran',gk:'tidak',ga:'tidak',gak:'tidak',nggak:'tidak',bgt:'banget'};
  return String(l).toLowerCase().replace(/[a-z]+/g,function(w){return M.hasOwnProperty(w)?M[w]:w})}
 /* angka dalam kalimat: 500, 1.500, 500rb, 1,5 juta */
 function aNum(l){var m=l.match(/(?:rp\s*)?(\d+(?:[.,]\d+)*)\s*(juta|jt|ribu|rb|k)?\b(?!\s*%)/);if(!m)return 0;var s=m[1],u=m[2];s=u?parseFloat(s.replace(',','.')):parseFloat(s.replace(/[.,]/g,''));return Math.round(s*(!u?1:/j/.test(u)?1e6:1e3))}
@@ -4519,7 +4519,8 @@ var A_KATA=('yang,dan,di,ke,dari,ini,itu,ada,apa,aku,saya,kamu,kita,untuk,buat,d
 'pisang,cokelat,coklat,keju,gula,tepung,telur,mentega,kulit,goreng,adonan,kemasan,plastik,minyak,kasih,tolong,bantu,minta,coba,kira,kayak,seperti,bayar,jalan,hasil,lewat,tetap,pasti,mulai,baru,lama,sampai,antara,setiap,tiap,dalam,pada,oleh,punya,buka,tutup,barang,orang,'+
 'januari,februari,maret,april,mei,juni,juli,agustus,september,oktober,november,desember,today,sales,profit,expense,stock,how,'+
 'nol,satu,dua,tiga,empat,lima,enam,tujuh,delapan,sembilan,sepuluh,sebelas,belas,puluh,ratus,seratus,ribu,seribu,juta,sejuta,setengah,ceban,noban,goban,seceng,noceng,goceng,gocap,cepek,gopek,'+
-'isi,isiin,masukin,masukkan,input,tambahin,hapusin,apus,apusin,buang,bersihin,bersihkan,kosongin,kosongkan,delete,reset,ubahin,gantiin,edit,koreksi,benerin,betulin,ralat,ternyata,harusnya,seharusnya,urungkan,balikin,kembalikan,undo,batal,lusa,barusan,tadi,sampe,hingga,kebelakang,belakang,belakangan,sebelumnya,seminggu,seluruh,semuanya,awal,data,tabel,cuman,bukan,benar,sip,deh').split(',');
+'isi,isiin,masukin,masukkan,input,tambahin,hapusin,apus,apusin,buang,bersihin,bersihkan,kosongin,kosongkan,delete,reset,ubahin,gantiin,edit,koreksi,benerin,betulin,ralat,ternyata,harusnya,seharusnya,urungkan,balikin,kembalikan,undo,batal,lusa,barusan,tadi,sampe,hingga,kebelakang,belakang,belakangan,sebelumnya,seminggu,seluruh,semuanya,awal,data,tabel,cuman,bukan,benar,sip,deh,'+
+'gas,elpiji,rokok,jajan,obat,galon,parkir,ongkir,kantong,dapat,dapet,kejual,kelewat,terlewat,bolong,kosong,lupa,diisi,dicatat,tercatat,rincian,detail,terbesar,totalnya,tambahan,maksudnya,maksudku,keliru,emang,memang,terus,iya,yoi,siap,setuju,simpan,oke,okeh').split(',');
 function aRangka(w){return w.replace(/[aeiou]/g,'').replace(/(.)\1+/g,'$1')}
 function aSisip(a,b){for(var i=0,j=0;j<b.length&&i<a.length;j++)if(a[i]===b[j])i++;return i===a.length}
 function aSatu(a,b){if(Math.abs(a.length-b.length)>1)return false;var i=0;while(i<a.length&&a[i]===b[i])i++;var x=a.slice(i),y=b.slice(i);return x.slice(1)===y.slice(1)||x.slice(1)===y||x===y.slice(1)||(x[0]===y[1]&&x[1]===y[0]&&x.slice(2)===y.slice(2))}
@@ -4538,7 +4539,7 @@ function aSatuKat(l){if(!/berapa|total|habis|keluar|pengeluaran|biaya|uang/.test
 function chatAdd(cls,html){var c=$('chat'),d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;c.appendChild(d);c.scrollTop=c.scrollHeight;return d}
 function chatChips(){var used=CHU||{},Q2=labaHid()?QS.filter(function(q){return !/untung|prediksi|analisis|kondisi|harus laku|harga naik/i.test(q)}):QS;$('chips').innerHTML=Q2.filter(function(q){return !used[q]}).concat(Q2.filter(function(q){return used[q]})).slice(0,7).map(function(q){return '<button>'+q+'</button>'}).join('')}
 var CHU={};
-function chatReset(){CHU={};var nm=(db.prof&&db.prof.name)||'';$('chat').innerHTML='';chatAdd('b',L3('Halo','Hello','Helo')+(nm?' '+esc(nm):'')+'! '+L3('Aku asisten Bisnisku. Tanya soal usahamu, cara pakai aplikasi, atau suruh aku <b>isi, ubah, atau hapus</b> catatan. Mau lihat bulan lain? Sebut saja bulannya, misalnya <i>untung bulan Oktober</i>.','I\'m the Bisnisku assistant. Ask about your business, how to use the app, or ask me to <b>check numbers that don\'t match</b>. Want another month? Just name it, for example <i>profit in October</i>.','Saya pembantu Bisnisku. Tanya tentang perniagaan anda, cara guna aplikasi, atau minta saya <b>semak angka yang tidak sepadan</b>. Mahu bulan lain? Sebut sahaja bulannya, contohnya <i>untung bulan Oktober</i>.'));aTemuan();chatChips()}
+function chatReset(){CHU={};CX={};var nm=(db.prof&&db.prof.name)||'';$('chat').innerHTML='';chatAdd('b',L3('Halo','Hello','Helo')+(nm?' '+esc(nm):'')+'! '+L3('Aku asisten Bisnisku. Tanya soal usahamu, cara pakai aplikasi, atau suruh aku <b>isi, ubah, atau hapus</b> catatan. Mau lihat bulan lain? Sebut saja bulannya, misalnya <i>untung bulan Oktober</i>.','I\'m the Bisnisku assistant. Ask about your business, how to use the app, or ask me to <b>check numbers that don\'t match</b>. Want another month? Just name it, for example <i>profit in October</i>.','Saya pembantu Bisnisku. Tanya tentang perniagaan anda, cara guna aplikasi, atau minta saya <b>semak angka yang tidak sepadan</b>. Mahu bulan lain? Sebut sahaja bulannya, contohnya <i>untung bulan Oktober</i>.'));aTemuan();chatChips()}
 function chatAsk(q){q=String(q||'').trim();if(!q)return;try{if(rxAsk(q))return}catch(e){RX=null}var asli=q;q=aFix(q);if(PAY_ENFORCE&&chatGate(q)){chatAdd('u',esc(asli));chatAdd('b','Pertanyaan ini bagian dari <b>asisten lengkap</b> di paket Max. <button class="lnk" data-pwo="1">Lihat paket</button>');return}CHU[asli]=1;chatAdd('u',esc(asli));var t=chatAdd('b','<span class="typ"><i></i><i></i><i></i></span>');chatChips();
  setTimeout(function(){var ans,l=q.toLowerCase(),P=qPer(l),sy=yy,sm=mm;yy=P.y;mm=P.m;try{
   var faq=appFaq(l),ap=aPintar(q)||(!faq&&!P.day&&!P.year&&!labaHid()&&aSatuKat(l));l=aNorm(l);
@@ -4550,9 +4551,9 @@ function chatAsk(q){q=String(q||'').trim();if(!q)return;try{if(rxAsk(q))return}c
   else if(P.day&&/omset|omzet|untung|laba|keluar|pengeluaran|jual|dapat|pemasukan|rugi|catat/.test(l))ans=A_hari(P.day);
   else if(P.year&&/omset|omzet|untung|laba|keluar|pengeluaran|jual|dapat|pemasukan|rugi|ringkas/.test(l))ans=A_tahun(P.y);
   else{var f=null,l2=/banding|\bvs\b|versus/.test(l)?l:l.replace(/bulan (lalu|kemarin|sebelumnya)|bln lalu|tahun (lalu|kemarin)/g,' ');for(var i=0;i<INTENTS.length;i++)if(INTENTS[i][0].test(l2)){f=INTENTS[i][1];break}
-   ans=f?f():L3('Aku belum paham pertanyaan itu. Aku bisa jawab soal untung, omset, target, hari ramai, pengeluaran, produk, stok, utang, prediksi, saran, cara pakai aplikasi, dan cek angka yang tidak cocok, kondisi usaha, titik impas, simulasi <i>kalau harga naik</i>, dan arti istilah. Sebut bulannya kalau mau bulan lain, misalnya <i>omset bulan Oktober</i>.','I didn\'t catch that yet. I can answer about profit, sales, targets, busy days, expenses, products, stock, debts, forecasts, tips, how to use the app, and numbers that don\'t match. Name a month for another month, for example <i>sales in October</i>.','Saya belum faham soalan itu. Saya boleh jawab tentang untung, jualan, sasaran, hari sibuk, perbelanjaan, produk, stok, hutang, ramalan, cadangan, cara guna aplikasi dan angka yang tidak sepadan. Sebut bulannya untuk bulan lain, contohnya <i>jualan bulan Oktober</i>.')}
+   ans=f?f():LANG!=='en'&&LANG!=='ms'?rxBingung(asli):L3('Aku belum paham pertanyaan itu. Aku bisa jawab soal untung, omset, target, hari ramai, pengeluaran, produk, stok, utang, prediksi, saran, cara pakai aplikasi, dan cek angka yang tidak cocok, kondisi usaha, titik impas, simulasi <i>kalau harga naik</i>, dan arti istilah. Sebut bulannya kalau mau bulan lain, misalnya <i>omset bulan Oktober</i>.','I didn\'t catch that yet. I can answer about profit, sales, targets, busy days, expenses, products, stock, debts, forecasts, tips, how to use the app, and numbers that don\'t match. Name a month for another month, for example <i>sales in October</i>.','Saya belum faham soalan itu. Saya boleh jawab tentang untung, jualan, sasaran, hari sibuk, perbelanjaan, produk, stok, hutang, ramalan, cadangan, cara guna aplikasi dan angka yang tidak sepadan. Sebut bulannya untuk bulan lain, contohnya <i>jualan bulan Oktober</i>.')}
   if(P.ex&&!faq&&!P.day&&!P.year&&typeof ans==='string'&&ans.indexOf(BL[mm])<0)ans='<small class="aper">'+BL[mm]+' '+yy+'</small>'+ans}catch(e){ans='Maaf, ada yang salah saat menghitung. Coba lagi.'}finally{yy=sy;mm=sm}
-  t.innerHTML=ans;$('chat').scrollTop=$('chat').scrollHeight},650)}
+  t.innerHTML=ans+rxSisa();$('chat').scrollTop=$('chat').scrollHeight},650)}
 function L3(i,e,m){return LANG==='en'?e:LANG==='ms'?m:i}
 /* baca periode dari pertanyaan: nama bulan, tahun, bulan/tahun lalu, hari ini, kemarin, tanggal N */
 var BLL=['januari','februari','maret','april','mei','juni','juli','agustus','september','oktober','november','desember'],BLS=['jan','feb','mar','apr','mei','jun','jul','agu','sep','okt','nov','des'];
@@ -4588,6 +4589,7 @@ function A_cek(){var p=pre(yy,mm),C=dcols(),oc=C.filter(function(c){return c.id=
 /* tanya cara pakai aplikasi */
 var FAQ=[
  [/qris/,'Pasang di Pengaturan → Kasir → <b>QRIS usaha</b>, cukup foto QRIS dari bank atau e-wallet. Setelah itu di Kasir ketuk <b>QRIS</b>, nominalnya otomatis sesuai pesanan. Ganti atau hapus QRIS perlu PIN pemilik.','Set it up in Settings → Cashier → <b>Business QRIS</b> by taking a photo of the QRIS from your bank or e-wallet. Then tap <b>QRIS</b> in the Cashier and the amount matches the order automatically. Changing or removing QRIS needs the owner PIN.','Pasang di Tetapan → Juruwang → <b>QRIS perniagaan</b>, cukup ambil foto QRIS daripada bank atau e-dompet. Selepas itu di Juruwang ketik <b>QRIS</b>, jumlahnya automatik ikut pesanan. Tukar atau padam QRIS perlu PIN pemilik.'],
+ [/(tambah|bikin|buat|ganti|ubah|add|change|atur|pasang).*(produk|menu|product)|(produk|menu|product).*(tambah|baru|new)/,'Buka tab <b>Kasir</b>, lalu ketuk <b>+ Tambah produk</b>. Isi nama, harga jual, dan modal per porsi supaya untungnya bisa dihitung. Fotonya boleh menyusul.','Open the <b>Cashier</b> tab, then tap <b>+ Add product</b>. Fill in the name, selling price, and cost per portion so profit can be calculated. The photo can come later.','Buka tab <b>Juruwang</b>, kemudian ketik <b>+ Tambah produk</b>. Isi nama, harga jual dan modal setiap porsi supaya untung boleh dikira. Gambar boleh kemudian.'],
  [/printer|struk|nota|receipt/,'Printer: Pengaturan → Kasir → <b>Printer struk</b> (Bluetooth atau WiFi). Kalimat di struk bisa diubah di Pengaturan → Kasir → <b>Teks struk</b>. Tanpa printer, nota bisa dikirim ke WhatsApp atau disimpan sebagai gambar.','Printer: Settings → Cashier → <b>Receipt printer</b> (Bluetooth or WiFi). The receipt wording can be changed in Settings → Cashier → <b>Receipt text</b>. Without a printer, receipts can be sent to WhatsApp or saved as an image.','Pencetak: Tetapan → Juruwang → <b>Pencetak resit</b> (Bluetooth atau WiFi). Ayat pada resit boleh diubah di Tetapan → Juruwang → <b>Teks resit</b>. Tanpa pencetak, nota boleh dihantar ke WhatsApp atau disimpan sebagai gambar.'],
  [/karyawan|pemilik|owner|staff|employee/,'Pengaturan → Akun → <b>Pemilik &amp; karyawan</b>. Buat PIN pemilik (beda dengan PIN buka aplikasi). Ganti nomor WA, QRIS, dan akun Google selalu minta PIN pemilik. Laba bisa disembunyikan dari karyawan, dan mode pemilik dikunci lagi secara manual.','Settings → Account → <b>Owner &amp; staff</b>. Create an owner PIN (different from the app PIN). Changing the WA number, QRIS, and Google account always asks for the owner PIN. Profit can be hidden from staff, and owner mode is locked again manually.','Tetapan → Akaun → <b>Pemilik &amp; pekerja</b>. Buat PIN pemilik (berbeza daripada PIN aplikasi). Tukar nombor WA, QRIS dan akaun Google sentiasa minta PIN pemilik. Untung boleh disembunyikan daripada pekerja, dan mod pemilik dikunci semula secara manual.'],
  [/kalkulator|kembalian|calculator/,'Kalkulator ada di Kasir. Hasilnya bisa langsung dimasukkan ke omset atau pengeluaran hari ini, dan kalkulator tetap terbuka sampai kamu tutup.','The calculator is in the Cashier. The result can go straight into today\'s sales or expenses, and the calculator stays open until you close it.','Kalkulator ada di Juruwang. Hasilnya boleh terus dimasukkan ke jualan atau perbelanjaan hari ini, dan kalkulator kekal terbuka sehingga anda tutup.'],
@@ -4662,7 +4664,7 @@ function rxColLabel(ids){if(ids.length>=db.cols.length)return 'Semua catatan';va
 function rxAmts(s){var t=s.replace(/rp\.?/g,' ').replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9.,\s]/g,' ').split(/\s+/).map(function(w){return w.replace(/^[.,]+|[.,]+$/g,'')}).filter(Boolean),A=[],i=0;
  while(i<t.length){if(isNum(t[i])){var run=[];while(i<t.length&&isNum(t[i]))run.push(t[i++]);var a=amt(run);if(a>0)A.push(a);else if(/^0+$/.test(run.join('')))A.push(0)}else i++}return A}
 var RXDEL=/\b(hapus|hapusin|hapuskan|dihapus|apus|apusin|buang|bersihin|bersihkan|kosongin|kosongkan|delete|reset)\b/,RXED=/\b(ubah|ubahin|ganti|gantiin|edit|koreksi|benerin|betulin|ralat|ternyata|harusnya|seharusnya)\b/,RXFILL=/\b(isi|isiin|isikan|catat|catet|catatin|masukin|masukkan|input|tambah|tambahin|tambahkan|nambah)\b/;
-function rxIntent(s){
+function rxIntent(s){s=s.replace(/\b(\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh) (hari|minggu|bulan|tahun) (yang )?(terakhir|lalu|kebelakang|ke belakang|belakangan|sebelumnya)\b/g,function(m,n,u){return RXDEL.test(s)||u==='hari'&&/lalu/.test(m)?m:'periode'});if(/\btotal\b/.test(s)&&!rxAmts(aTgl(s).rest).length&&!RXDEL.test(s)&&!RXFILL.test(s))return null;
  if(/\b(cara|caranya|bagaimana|berapa|kenapa|cukup|prediksi|saran|analisis)\b|\bkalau\b.*\b(naik|turun|laku)\b|\b(target|harga|qris|printer|akun|pin|tema|cabang|pesanan|nomor|pengingat|nada|struk|aplikasi|kasir|chat|foto|logo|notifikasi|pesan|nota|menu|hutang|utang|piutang)\b/.test(s))return null;
  var c=rxCols(s),a=rxAmts(aTgl(s).rest),data=/\b(data|catatan|angka|tabel)\b/.test(s),per=!!rxRange(s);
  if(!c.ids.length&&/\b(produk|stok|bahan)\b/.test(s))return null;
@@ -4676,21 +4678,148 @@ function rxSay(html,now){var t=chatAdd('b','<span class="typ"><i></i><i></i><i><
 function rxBtns(L){return '<div class="acts">'+L.map(function(x){return '<button data-rx="'+esc(x[1]||x[0])+'"'+(x[2]?' class="'+x[2]+'"':'')+(x[1]==='Ya'||x[1]==='Tidak'?' data-rxn="'+RXN+'"':'')+'>'+esc(x[0])+'</button>'}).join('')+'</div>'}
 /* tombol pilihan yang sudah dijawab dibuang supaya tidak diketuk lagi; Urungkan hanya untuk perubahan terakhir */
 function rxBersih(all){[].forEach.call(document.querySelectorAll('#chat .acts'),function(w){if(all||!w.querySelector('[data-rx="urungkan"]'))w.parentNode.removeChild(w)})}
+/* ---- lapisan obrolan: ingat topik, basa-basi, ralat, tanya angka per kolom, dan kalimat sehari-hari ---- */
+var CX={},RXYA=/^(ya|iya|yoi|yes|yup|oke|okeh|ok|okay|gas|gaskan|lanjut|betul|benar|bener|sip|siap|boleh|setuju|simpan|mantap|hooh|(sudah|udah|dah) (benar|betul|pas|oke)|pas)\b/,
+ RXNO=/^(batal|tidak|cancel|jangan|stop|nanti|gausah|enggak|engga|no)\b/,
+ RXKO=/\b(salah|bukan|maksud|maksudnya|maksudku|eh|harusnya|seharusnya|ralat|koreksi|ternyata|keliru|jadi|jadiin|yang|saja|aja)\b/,
+ RXSK=/\b(banding|dibanding|vs|target|prediksi|saran|tips|cara|caranya|kenapa|mengapa|naik|turun|harga|ramai|sepi|kondisi|analisis|cocok|selisih|boros|hemat|cukup|impas|bep|balik modal|arti|artinya|rata|stok|bahan|produk|laris|tertinggi|terendah|kapan|utang|hutang|piutang|persen|margin|hpp|porsi|laku|jual)\b/;
+function rxKol(id){return db.cols.filter(function(z){return z.id===id})[0]||{}}
+/* nama kolom di tengah kalimat: "Modal belanja" -> "modal belanja", singkatan seperti "BBM" dibiarkan */
+function rxNm(id){var n=String(rxName(id));return esc(/^[A-Z][a-z]/.test(n)?n[0].toLowerCase()+n.slice(1):n)}
+function rxCap(t){return t.replace(/^((?:<b>)?)(.)/,function(m,a,h){return a+h.toUpperCase()})}
+/* "gajinya", "modalku" -> "gaji", "modal" */
+function rxAkhir(q){var V=aKataKu().concat(A_KATA);return aNorm(q).replace(/[a-z]{6,}/g,function(w){if(V.indexOf(w)>=0)return w;var b=w.replace(/(nya|ku|mu)$/,'');return b!==w&&V.indexOf(b)>=0?b:w}).replace(/\bgajian\b/g,'gaji')}
+function rxPick(L){return L[Math.floor(Math.random()*L.length)]}
+function rxKata(s){return s.split(/\s+/).filter(Boolean).length}
+function rxHari(k){var t=rxTgl(k);return k===todayK()?'hari ini':k===dk(hPlus(-1))?'kemarin ('+t+')':t}
+function rxPer(R){return R.all?'semua bulan':R.one?rxHari(R.from):/^\d|hari terakhir|minggu/.test(R.label)?R.label+' ('+rxPd(R.from)+' – '+rxPd(R.to>todayK()?todayK():R.to)+')':R.label.replace(' '+new Date().getFullYear(),'')}
+function rxPd(k){return rxPend(k).replace(' '+new Date().getFullYear(),'')}
+function rxJarak(l){if(/\bminggu (lalu|kemarin)\b/.test(l))return {from:dk(hPlus(-13)),to:dk(hPlus(-7)),label:'minggu lalu'};return rxRange(l)||(/\bsekarang\b/.test(l)&&!/\bbulan\b/.test(l)?rxRange('hari ini'):null)}
+/* jumlah satu kolom dalam satu periode; bulan utuh memakai angka laporan supaya sama dengan Dasbor */
+function rxJml(id,R){var c=rxKol(id),t=0,M={},T=todayK();Object.keys(db.days).concat(Object.keys(db.mv||{})).forEach(function(k){M[k.slice(0,7)]=1});
+ Object.keys(M).forEach(function(p){var a=p+'-01',b=p+'-'+String(new Date(+p.slice(0,4),+p.slice(5),0).getDate()).padStart(2,'0');if(b<R.from||a>R.to)return;
+  if((R.from<=a&&(R.to>=b||R.to>=T))||!c.daily){t+=stat(p).v[id]||0;return}
+  Object.keys(db.days).forEach(function(k){if(k.indexOf(p)===0&&k>=R.from&&k<=R.to)t+=db.days[k][id]||0})});return t}
+/* tanya angka: "kemarin pengeluaran pribadi berapa", "kalau modal?", "yang tanggal 5?" */
+function rxTanya(asli,l){
+ if(RXSK.test(l)||chatGate(l))return null;var n=rxKata(l),c=rxCols(l),ids=c.all?[]:c.ids,laba=/\b(laba|untung|untungnya|labanya|profit|cuan)\b/.test(l),R=rxJarak(l),rinci=/\b(apa saja|apa aja|rincian|rinciannya|detail|terbesar|terbanyak)\b/.test(l),lanj=0;
+ if(rxAmts(aTgl(l.replace(/\b\d+ (hari|bulan|minggu|tahun)\b/g,' ')).rest.replace(/\b20\d\d\b/g,' ')).length&&!/\b(berapa|total)\b/.test(l))return null;
+ if(!ids.length&&!laba&&CX.ids&&n<=6&&(R||/\b(berapa|emang|memang)\b/.test(l))&&!/\b(jam|tanggal|hari) (berapa|apa)\b/.test(l)){ids=CX.ids;laba=CX.laba;c={generic:CX.gen};R=R||CX.range;lanj=1}
+ else if((ids.length||laba)&&!R&&CX.range&&n<=5&&/^(kalau|terus|trus|nah|lalu|dan)\b|nya\b/.test(l)){R=CX.range;lanj=1}
+ if(!ids.length&&!laba&&R&&n<=5&&/\b(gimana|bagaimana|rekap|ringkas|ringkasan)\b/.test(l)&&!/\b(usaha|cara|cuaca|hujan|berita|bola|politik|macet)\b/.test(l)&&!labaHid())laba=1;
+ if(!ids.length&&!laba)return null;
+ if(!lanj&&!/\b(berapa|apa|cek|lihat|liat|total|jumlah|gimana|info)\b|\?/.test(l+(/\?/.test(asli)?'?':''))&&n>5)return null;
+ if(laba&&labaHid())return null;
+ var khusus=!laba&&ids.length&&!c.generic&&ids.some(function(i){return rxKol(i).type!=='in'}),bulan=R&&!R.one&&/^[A-Z][a-z]+ 20\d\d$/.test(R.label);
+ if(!khusus&&!lanj&&(!R||bulan))return null;
+ R=R||rxRange('bulan ini');CX.ids=ids;CX.range=R;CX.laba=laba;CX.gen=c.generic;CX.umur=0;
+ if(R.one&&R.from>todayK())return 'Tanggal itu belum lewat, jadi belum ada angkanya.';
+ var per=rxPer(R),Tb=function(L){return '<div class="rbt">'+L.map(function(x){return '<div><span>'+x[0]+'</span><b>'+rpf(x[1])+'</b></div>'}).join('')+'</div>'};
+ if(laba){var a=0,o=0;vis().forEach(function(x){var v=rxJml(x.id,R);if(x.type==='in')a+=v;else o+=v});if(!a&&!o)return rxCap(per)+' belum ada catatannya.';return rxCap(per)+(a>=o?' kamu untung <b>'+rpf(a-o)+'</b>.':' kamu rugi <b>'+rpf(o-a)+'</b>.')+' Uang masuk '+rpf(a)+', yang keluar '+rpf(o)+'.'}
+ var L=ids.map(function(i){return [esc(rxName(i)),rxJml(i,R),i]}),tot=L.reduce(function(s,x){return s+x[1]},0);
+ if(L.length>1){var ada=L.filter(function(x){return x[1]}).sort(function(x,y){return y[1]-x[1]});if(!ada.length)return rxCap(per)+' '+(c.generic?'belum ada pengeluaran yang dicatat.':'belum ada isinya.');
+  return rxCap(per)+' '+(c.generic?'uang yang keluar':'totalnya')+' <b>'+rpf(tot)+'</b>'+(ada.length>1?', rinciannya:'+Tb(ada)+(c.generic?'Paling besar buat <b>'+rxNm(ada[0][2])+'</b>, sekitar '+Math.round(ada[0][1]/tot*100)+'%.':''):', semuanya '+rxNm(ada[0][2])+'.')}
+ var nm=rxNm(L[0][2]),v=L[0][1],k=rxKol(ids[0]);
+ if(R.one&&!k.daily)return rxCap(nm)+' dicatatnya per bulan, bukan per hari. Untuk '+BL[+R.from.slice(5,7)-1]+' angkanya <b>'+rpf(v)+'</b>.';
+ if(!v)return rxCap(per)+' '+nm+' masih kosong, belum ada yang dicatat.'+(R.one&&isMax()&&!RX?' Mau diisi? Sebut saja angkanya, misalnya <i>20 ribu</i>.':'');
+ var ex='';if(R.one&&k.type==='in'){var s7=0,n7=0;for(var j=1;j<=7;j++){var q=R.from.split('-'),e=db.days[dk(new Date(+q[0],+q[1]-1,+q[2]-j))];if(e&&e[ids[0]]){s7+=e[ids[0]];n7++}}if(n7>=3){var rt=s7/n7,pp=Math.round((v-rt)/rt*100);ex=Math.abs(pp)<5?' Kurang lebih sama dengan biasanya.':pp>0?' Lebih ramai dari biasanya, naik '+pp+'% dibanding rata-rata seminggu sebelumnya.':R.from===todayK()?' Rata-rata seminggu kemarin '+rpf(Math.round(rt))+', jadi masih kurang '+rpf(Math.round(rt-v))+'.':' Agak di bawah biasanya, turun '+(-pp)+'% dibanding rata-rata seminggu sebelumnya.'}}
+ return rxCap(per)+' '+nm+' '+(k.type==='in'&&R.one&&R.from===todayK()?'sudah ':'')+'<b>'+rpf(v)+'</b>.'+ex}
+/* hari yang belum dicatat */
+function rxKosong(l){if(!/\b(belum|lupa|kosong|bolong|kelewat|terlewat|kelewatan)\b/.test(l)||!/\b(isi|diisi|keisi|catat|dicatat|tercatat|nyatat|catatan|kosong|bolong|kelewat|terlewat|kelewatan|input)\b/.test(l)||rxAmts(aTgl(l).rest).length||/\b(cara|stok|produk|bahan)\b/.test(l))return null;
+ var kc=rxCols(l),R=rxJarak(l),T=todayK();if(kc.ids.length===1&&!kc.generic&&rxKol(kc.ids[0]).type!=='in'&&R&&R.one){var kv=rxJml(kc.ids[0],R);CX.ids=kc.ids;CX.range=R;CX.laba=0;CX.gen=0;CX.umur=0;return kv?'Sudah. '+rxCap(rxNm(kc.ids[0]))+' '+rxHari(R.from)+' tercatat <b>'+rpf(kv)+'</b>.':'Belum. '+rxCap(rxNm(kc.ids[0]))+' '+rxHari(R.from)+' masih kosong.'+(isMax()?' Mau diisi berapa?':'')}
+ var isi=function(k){var e=db.days[k];return !!e&&(incOf(e)>0||dayOut(e)>0)},inc=dcols().filter(function(c){return c.type==='in'})[0];
+ if(R&&R.one){if(isi(R.from)){var es=db.days[R.from];return 'Sudah kok. '+rxCap(rxHari(R.from))+' tercatat uang masuk <b>'+rpf(incOf(es))+'</b> dan yang keluar <b>'+rpf(dayOut(es))+'</b>.'}if(inc){CX.ids=[inc.id];CX.range=R;CX.laba=0;CX.gen=0;CX.umur=0}return 'Iya, '+rxHari(R.from)+' belum diisi.'+(isMax()?' Mau aku isikan? Sebut omsetnya dulu, misalnya <i>500 ribu</i>.':'')}
+ var D=Object.keys(db.days).filter(isi).sort(),a=(R&&R.from)||T.slice(0,7)+'-01',b=R&&R.to<T?R.to:T,L=[];if(!D.length)return 'Belum ada catatan sama sekali. Mulai saja dari hari ini, misalnya <i>isi omset 500 ribu</i>.';if(a<D[0])a=D[0];
+ var x=a.split('-');for(var d=new Date(+x[0],+x[1]-1,+x[2]);dk(d)<=b;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))if(!isi(dk(d)))L.push(dk(d));
+ if(!L.length)return 'Aman, semua hari '+(R?rxPer(R):'bulan ini')+' sudah ada catatannya.';
+ return 'Ada <b>'+L.length+' hari</b> yang belum dicatat: '+L.slice(0,8).map(rxTgl).join('; ')+(L.length>8?', dan lainnya':'')+'. Kalau hari itu memang tutup, biarkan saja.'}
+/* kalimat sehari-hari: "tadi beli gas 25rb", "hari ini laku 800rb" */
+var RXBRG=[['pribadi',/\b(jajan|makan|minum|rokok|obat|anak|istri|suami|keluarga|sekolah|pribadi)\b/],['gaji',/\b(gaji|gajian|upah|karyawan|pegawai)\b/],['ops',/\b(gas|elpiji|plastik|listrik|bensin|parkir|kemasan|box|dus|kantong|galon|air|sewa|pulsa|kuota|ongkir|ongkos|tisu|sabun|transport|kebersihan|retribusi|iuran)\b/],['modal',/\b(tepung|terigu|pisang|minyak|gula|coklat|cokelat|meses|keju|telur|susu|mentega|margarin|ayam|beras|daging|ikan|sayur|cabe|cabai|bawang|bumbu|bahan|kopi|teh|sirup|adonan|kulit|garam|es)\b/]];
+function rxTebak(s){var c=rxCols(s);if(c.ids.length===1&&!c.generic)return c.ids[0];var b=(db.bahan||[]).some(function(x){return (String(x.name).toLowerCase().match(/[a-z]{4,}/g)||[]).some(function(w){return new RegExp('\\b'+w+'\\b').test(s)})}),V=vis().map(function(x){return x.id});if(b&&modalCol())return modalCol().id;
+ for(var i=0;i<RXBRG.length;i++)if(RXBRG[i][1].test(s)&&V.indexOf(RXBRG[i][0])>=0)return RXBRG[i][0];return null}
+function rxAlami(asli,l){if(/\?/.test(asli)||/\b(berapa|kalau|andai|misal|target|harga|cukup|utang|hutang|piutang|pinjam|kenapa|apa|mau|rencana|besok|cara|stok)\b/.test(l))return false;
+ var t=aTgl(l),s=t.rest,A=rxAmts(s);if(!A.length)return false;var inn=/\b(jual|laku|dapat|dapet|terjual|kejual|masuk)\b/.test(s),out=/\b(beli|belanja|bayar|keluar|habis|jajan|ongkos|dibelikan|kasih|ngasih|buat|untuk)\b/.test(s);if(!inn&&!out)return false;
+ var date=t.date||new Date();if(dk(date)>todayK())return false;
+ if(inn&&!(out&&!/\b(jual|laku|terjual|kejual)\b/.test(s))){var ic=dcols().filter(function(c){return c.type==='in'})[0];if(!ic)return false;RX={act:'fill',date:dk(date),month:null,mode:'set',amt:A[A.length-1],items:[{id:ic.id,amt:A[A.length-1],mode:'set'}]};
+  if(rxCur(ic.id)>0)RX.need='mode';return true}
+ var K={},ok=1,tot=0,P=s.split(/\s*(?:,(?!\d)|;|\bsama\b|\bdan\b|\bterus\b|\+)\s*/).filter(function(x){return x&&rxAmts(x).length});P.forEach(function(x){var a=rxAmts(x),v=a[a.length-1],id=rxTebak(x);tot+=v;if(!id)ok=0;else K[id]=(K[id]||0)+v});
+ RX={act:'fill',date:dk(date),month:null,mode:'add',amt:tot,items:ok?Object.keys(K).map(function(i){return {id:i,amt:K[i],mode:'add'}}):null,pre:{generic:1}};
+ if(ok)RX.note=Object.keys(K).length===1&&!rxCols(s).ids.length?'Kalau mau ke kolom lain, sebut saja kolomnya.':'';return true}
+/* ada perubahan yang masih menunggu: ralat angka/tanggal/kolom, tanya angka sekarang, ya, atau tidak */
+function rxTunda(asli,l,me){var tanya=/\?/.test(asli)||/\bberapa\b/.test(l),t=aTgl(l),a=rxAmts(t.rest),c=rxCols(t.rest),satu=c.ids.length===1&&!c.generic,set=RX.act!=='del';
+ if(RX.need==='pop')return false;
+ if(RX.need==='mode'){if(/\b(tambah|tambahan|tambahannya|tambahin|nambah)\b/.test(l)){me();RX.items[0].mode='add';RX.mode='add';rxNext();return true}if(/\b(total|totalnya|semua|semuanya|ganti|jadi)\b/.test(l)||RXYA.test(l)){me();RX.need='';rxNext(1);return true}}
+ if(set&&!tanya&&!RXDEL.test(l)&&(a.length||t.date||satu)&&(!rxIntent(l)||/\b(salah|bukan|maksud|maksudnya|maksudku|eh|harusnya|seharusnya|ralat|keliru|ternyata)\b/.test(l))&&!(a.length&&/\b(beli|bayar|laku|dapat|dapet|terjual|keluar|habis|jajan|ongkos)\b/.test(l)&&!/\b(salah|maksud|maksudnya|harusnya|seharusnya|ralat|keliru)\b/.test(l))){
+  if(t.date&&dk(t.date)>todayK()){me();rxSay('Tanggal itu belum lewat, jadi belum bisa diisi.');return true}
+  me();if(t.date){RX.date=dk(t.date);RX.month=null}var v=a.length?a[a.length-1]:null,I=RX.items;
+  if(v!==null)RX.amt=v;if(satu&&(!I||I.length<=1)){RX.items=[{id:c.ids[0],amt:v!==null?v:I&&I[0]?I[0].amt:RX.amt===undefined?null:RX.amt,mode:RX.mode}];RX.note=''}else if(I&&v!==null){if(satu)I.forEach(function(x){if(x.id===c.ids[0])x.amt=v});else if(I.length===1)I[0].amt=v}
+  if(v===null&&satu&&I&&I.length>1&&/\b(saja|aja)\b/.test(l))RX.items=I.filter(function(x){return x.id===c.ids[0]});
+  RX.ral=RX.need==='ok';rxNext();return true}
+ if(!set&&!tanya&&RX.need==='ok'&&!RXDEL.test(l)){var r=rxRange(l);if(r||c.ids.length){me();if(r)RX.range=r;if(c.ids.length)RX.cols=c.ids;rxNext();return true}}
+ if(RX.need==='ok'&&RXYA.test(l)&&!/\b(salah|bukan|tapi)\b/.test(l)){me();rxDo();return true}
+ if(RX.need!=='ok'&&RXYA.test(l)&&rxKata(l)<=3){me();rxNext();return true}
+ if(RXNO.test(l)&&!tanya){RX=null;me();rxSay('Oke, tidak jadi. Datamu aman, tidak ada yang berubah.');return true}
+ if(set&&tanya&&RX.items&&RX.items.length&&(!c.ids.length||(satu&&c.ids[0]===RX.items[0].id))&&(!t.date||dk(t.date)===RX.date)&&!RXSK.test(l)&&rxKata(l)<=8&&/\b(berapa|sekarang|emang|memang|tadi|sebelumnya)\b/.test(l)){me();
+  var x=RX.items[0],nm=esc(rxName(x.id)),w=RX.month?BL[+RX.month.slice(5)-1]:rxHari(RX.date),cur=rxCur(x.id)?rxCap(w)+' '+rxNm(x.id)+' tercatat <b>'+rpf(rxCur(x.id))+'</b>.':rxCap(w)+' '+rxNm(x.id)+' masih kosong.';
+  if(RX.need==='amt')rxSay(cur+' Mau '+(rxCur(x.id)?'diganti jadi':'diisi')+' berapa?');else{rxSay(cur+' Mau aku ubah jadi <b>'+rpf(x.mode==='add'?rxCur(x.id)+x.amt:x.amt)+'</b>. Lanjut?'+rxBtns([['Ya','Ya','pri'],['Tidak','Tidak']]))}return true}
+ return false}
+/* basa-basi */
+function rxBasa(asli,l){var r=' '+asli.toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/(.)\1{2,}/g,'$1').replace(/\s+/g,' ').trim()+' ',n=rxKata(r),h=new Date().getHours(),e=db.days[todayK()],oi=incOf(e),S=CX.save&&CX.umur<4?CX.save:null,pick=function(L){return L[Math.floor(Math.random()*L.length)]},
+  hari=oi?'Omset hari ini sudah tercatat <b>'+rpf(oi)+'</b>.':'Omset hari ini belum dicatat.',ajak=oi?' Ada yang mau dicatat atau ditanyakan?':isMax()?' Kalau mau, bilang saja misalnya <i>omset hari ini 500 ribu</i>.':'';
+ if(/\d/.test(r)||n>9)return null;
+ if(/ (tanggal|tgl) (berapa|brp)( (sekarang|ini|hari ini))? $| (sekarang|hari ini) (tanggal|tgl) (berapa|brp) | hari apa (sekarang|ini) | (sekarang|hari ini) hari apa /.test(r))return 'Hari ini <b>'+rxTgl(todayK())+' '+todayK().slice(0,4)+'</b>.';
+ if(/ jam (berapa|brp)( sekarang)? $| sekarang jam (berapa|brp) /.test(r))return 'Sekarang jam <b>'+String(h).padStart(2,'0')+'.'+String(new Date().getMinutes()).padStart(2,'0')+'</b>.';
+ if(/ (makasih|makasi|mksh|mksih|terima ?kasih|trims|thanks|thank|thx|tq|nuhun|suwun|hatur nuhun|tengkyu) /.test(r))return pick(['Sama-sama.','Siap, sama-sama.','Sama-sama, semoga laris.']);
+ if(/ (goblok|bodoh|bego|tolol|dongo|ngaco|payah|jelek|tidak jelas|ga jelas|gak jelas|ga nyambung|gak nyambung|nggak nyambung|tidak nyambung|ga paham|gak paham|ga ngerti|gak ngerti|kok gitu|bukan itu|bukan gitu|salah paham) /.test(r)||(/ (salah|keliru|bukan) /.test(r)&&n<=4)){
+  if(S&&S.items&&/salah|keliru|bukan/.test(r))return 'Yang terakhir aku simpan: '+S.txt+' Sebut angka yang benar, atau urungkan.'+rxBtns([['Urungkan','urungkan']]);
+  return 'Maaf, aku salah tangkap. Maksudmu mau <b>tanya angka</b> atau <b>ubah catatan</b>? Contohnya <i>modal kemarin berapa</i> atau <i>ubah modal kemarin jadi 100 ribu</i>.'}
+ if(/ (cuaca|hujan|presiden|gubernur|politik|berita|bola|resep|lagu|film|saham|crypto|togel|zodiak|jodoh|pacar|macet|gempa) /.test(r))return 'Kalau itu aku belum bisa jawab, soalnya aku tidak tersambung ke internet. Aku bantunya soal catatan usahamu. '+hari;
+ if(/ (uang|duit|saldo|kas) /.test(r)&&/ (sisa|sisanya|tinggal|saldo) /.test(r)&&!/ (hari|cukup|tahan) /.test(r)){if(labaHid())return null;var bl=stat(todayK().slice(0,7));return 'Saldo uangmu aku tidak tahu pasti, karena yang dicatat di sini cuma uang masuk dan keluar usaha. Bulan ini masuk <b>'+rpf(bl.inc)+'</b> dan keluar <b>'+rpf(bl.out)+'</b>, jadi selisihnya <b>'+rpf(bl.inc-bl.out)+'</b>. Uang modal awal dan uang di luar catatan belum terhitung.'}
+ if(/ (bantu|bantuin|bisa|tolong) /.test(r)&&/ (catat|catet|nyatat|isi|ubah|hapus|bantu|bantuin) /.test(r)&&n<=8)return isMax()?'Bisa dong. Bilang saja seperti ngobrol biasa, misalnya <i>omset hari ini 500 ribu</i> atau <i>tadi beli gas 25 ribu</i>. Sebelum disimpan pasti aku tanya dulu.':RXMAX;
+ if(/ (capek|cape|lelah|pusing|stres|stress|males|malas|sedih|bingung) /.test(r)&&n<=6)return 'Wajar kok, jualan memang menguras tenaga. Istirahat dulu kalau bisa. '+hari+' Soal catatan, biar aku yang bantu.';
+ if(/ (sepi|ramai|rame|laris|lancar) /.test(r)&&!/ (apa|kapan|paling|kenapa|mana|biar|cara|hari apa|jam) /.test(r)&&n<=7&&!/\?/.test(asli)){var a=aRange(1,14),av=a.d?a.i/a.d:0;if(!oi)return 'Dicatat dulu omset hari ini, nanti aku bandingkan dengan biasanya'+(av?' (rata-rata '+rpf(Math.round(av))+' per hari)':'')+'.';if(!av)return hari;var p=Math.round((oi-av)/av*100);return hari+' '+(Math.abs(p)<5?'Itu setara':p<0?'Itu '+Math.abs(p)+'% di bawah':'Itu '+p+'% di atas')+' rata-rata 14 hari sebelumnya ('+rpf(Math.round(av))+').'+(p<-5?' Satu hari sepi itu biasa, yang penting lihat seminggu.':'')}
+ if(/ (apa kabar|gimana kabar\w*|lagi apa|lagi ngapain|kabarnya) /.test(r))return 'Baik, siap bantu catatan usahamu. '+hari+ajak;
+ if(/^ (halo|hallo|hai|hay|hi|hey|hei|woi|oi|assalamualaikum|assalamu|asalamualaikum|permisi|p|pagi|siang|sore|malam|malem|met|selamat|bro|bang|kak|min|test|tes) /.test(r)&&n<=4)return (/assalam|asalam/.test(r)?'Waalaikumsalam. ':h<11?'Selamat pagi! ':h<15?'Selamat siang! ':h<18?'Selamat sore! ':'Selamat malam! ')+hari+ajak;
+ if(/ (dadah|dah dulu|bye|udahan|sampai jumpa|besok lagi|cukup dulu|segitu dulu|itu aja|itu saja) /.test(r))return 'Siap. '+hari+' Sampai nanti, semoga laris.';
+ if(/^ (gak|ga|nggak|ngga|enggak|engga|tidak|kagak|nanti|jangan|belum|gausah) /.test(r)&&n<=4)return 'Oke. Kalau butuh, tinggal bilang.';
+ if(/ (mantap|mantul|keren|bagus|hebat|pinter|pintar|cakep|good|nice|jos|top) /.test(r)&&n<=5)return pick(['Siap, senang bisa bantu.','Makasih! Ada lagi yang bisa aku bantu?']);
+ if(/ (wkwk\w*|haha\w*|hehe\w*|hihi\w*|kwk\w*|lol) /.test(r)&&n<=4)return 'Hehe. Ada yang mau dicatat atau ditanyakan?';
+ if(/^ (ya|iya|iyaa|yoi|yup|oke|okeh|ok|okay|oce|sip|siap|bener|benar|betul|nah|udah|sudah|dah|gas|hooh|he eh|oh|ooh|oalah|gitu|begitu|hmm|hm|noted) /.test(r)&&n<=4)return S?pick(['Sip, sudah aman tersimpan ya.','Oke, berarti sudah pas ya.','Sip. Ada lagi yang mau dicatat?']):'Oke. Ada lagi yang mau dicatat atau ditanyakan?';
+ return null}
+/* belum paham: tawarkan yang paling dekat, bukan daftar panjang */
+function rxBingung(asli){var l=sNorm(aFix(asli)),c=rxCols(l),B=[],o=c.ids.length===1&&rxName(c.ids[0]);
+ if(o)B=[[o+' hari ini',o.toLowerCase()+' hari ini berapa'],[o+' bulan ini',o.toLowerCase()+' bulan ini berapa']].concat(isMax()?[['Isi '+o.toLowerCase(),'isi '+o.toLowerCase()+' hari ini']]:[]);
+ else B=[['Kondisi usahaku','Gimana kondisi usahaku?'],['Omset hari ini','Omset hari ini berapa?'],['Hari yang belum dicatat','hari apa saja yang belum dicatat']];
+ return (o?'Soal <b>'+esc(o)+'</b>, maksudmu yang mana?':/\?|\b(apa|siapa|kenapa|berapa|gimana|kapan|dimana|mana)\b/.test(l+(/\?/.test(asli)?'?':''))?'Itu belum bisa aku jawab. Yang aku tahu cuma catatan usahamu dan cara pakai aplikasi ini. Mungkin salah satu ini?':'Aku belum nangkap maksudnya. Coba pakai kata lain, atau pilih:')+rxBtns(B)}
+/* pertanyaan lain dijawab dulu, lalu perubahan yang menunggu diingatkan */
+function rxSisa(){if(!RX||RX.need!=='ok')return '';rxBersih();var x=RX.items&&RX.items[0];return '<div class="rxs">'+(RX.act==='del'?'Yang tadi, jadi dihapus?':'Yang tadi, <b>'+esc(rxName(x.id))+'</b> jadi <b>'+rpf(x.mode==='add'?rxCur(x.id)+x.amt:x.amt)+'</b>, mau disimpan?')+rxBtns([['Ya','Ya',RX.act==='del'?'del':'pri'],['Tidak','Tidak']])+'</div>'}
+var RXMAX='Isi, ubah, dan hapus catatan lewat obrolan ada di paket <b>Max</b>. Kamu tetap bisa mengubahnya sendiri di tab Pembukuan. <button class="lnk" data-pwo="1">Lihat paket</button>';
 function rxAsk(asli){
- var l=sNorm(aFix(asli)).replace(/\s+/g,' ').trim(),me=function(){rxBersih();chatAdd('u',esc(asli))};
- if(/^(urungkan|balikin|kembalikan|undo)\b|\bbatalkan (hapus|ubah|perubahan|yang tadi)/.test(l)){me();rxUndo();return true}
+ var l=sNorm(aFix(rxAkhir(asli))).replace(/\s+/g,' ').trim(),me=function(){rxBersih();chatAdd('u',esc(asli))},id=LANG!=='en'&&LANG!=='ms',x;CX.umur=(CX.umur||0)+1;if(CX.umur>6)CX={umur:9};
+ if(/^(urungkan|balikin|kembalikan|undo)\b|\bbatalkan (hapus|ubah|perubahan|yang tadi)/.test(l)||(!RX&&RXU&&CX.save&&CX.umur<4&&/^(batal|batalin|cancel)\b/.test(l)&&rxKata(l)<=3)||(RXU&&!RX&&/^(tolong )?(hapus|hapusin|batalin|batalkan|cancel|buang) (catatan |data )?(yang )?(tadi|barusan|terakhir)( .{0,8})?$/.test(l))){me();rxUndo();return true}
  if(RX){
-  if(/^(batal|tidak jadi|cancel|tidak|jangan|stop)\b/.test(l)){RX=null;me();rxSay('Oke, tidak jadi. Datamu aman, tidak ada yang berubah.');return true}
-  if(RX.need==='ok'){if(/^(ya|iya|iyaa|yoi|yes|oke|okeh|ok|gas|lanjut|betul|benar|sip)\b/.test(l)){me();rxDo();return true}}
-  else if(RX.need==='range'){var r=rxRange(l);if(r){me();RX.range=r;rxNext();return true}}
-  else if(RX.need==='cols'){var c=rxCols(l);if(c.ids.length){me();RX.cols=c.ids;var r2=rxRange(l);if(r2)RX.range=r2;rxNext();return true}}
-  else if(RX.need==='col'){var c2=rxCols(l);if(c2.ids.length===1){me();RX.items=[{id:c2.ids[0],amt:RX.amt,mode:RX.mode}];rxNext();return true}}
-  else if(RX.need==='amt'){var a=rxAmts(l);if(a.length&&!rxIntent(l)){me();RX.amt=a[0];if(RX.items)RX.items[0].amt=a[0];rxNext();return true}}}
- var act=rxIntent(l);
- if(!act){if(RX&&RX.need==='ok')RX=null;return false}
- me();RX=null;
- if(!isMax()){rxSay('Isi, ubah, dan hapus catatan lewat obrolan ada di paket <b>Max</b>. Kamu tetap bisa mengubahnya sendiri di tab Pembukuan. <button class="lnk" data-pwo="1">Lihat paket</button>');return true}
- if(act==='del')rxStartDel(l);else rxStartSet(l,act);return true}
+  if(rxTunda(asli,l,me))return true;
+  if(RX.need==='range'){var r=rxRange(l);if(r){me();RX.range=r;rxNext();return true}}
+  else if(RX.need==='cols'){var c=rxCols(l);if(c.ids.length){me();RX.cols=c.ids;var r2=rxRange(l);if(r2)RX.range=r2;rxNext();return true}}}
+ var act=rxIntent(l),A=rxAmts(aTgl(l).rest),S=CX.save&&CX.umur<4?CX.save:null,tanya=/\?/.test(asli)||/\bberapa\b/.test(l);
+ if(id&&!RX&&act&&act!=='del'&&!A.length&&(x=rxKosong(l))){me();rxSay(x);return true}
+ if(act&&!(id&&act!=='del'&&/\b(beli|bayar)\b/.test(l)&&!RXED.test(l))){me();RX=null;if(!isMax()){rxSay(RXMAX);return true}if(act==='del')rxStartDel(l);else rxStartSet(l,act);return true}
+ if(!id)return false;
+ var sbl=RX,alami=rxAlami(asli,l);
+ if(alami&&sbl&&sbl!==RX&&sbl.need==='ok'&&sbl.act==='fill'&&sbl.date===RX.date&&!sbl.month&&RX.items&&RX.need!=='mode'){RX.items.forEach(function(x){var y=sbl.items.filter(function(z){return z.id===x.id})[0];if(!y)sbl.items.push(x);else if(x.mode==='add')y.amt+=x.amt;else{y.amt=x.amt;y.mode=x.mode}});RX=sbl;RX.note='Aku gabung sama yang tadi ya.'}
+ if(alami){me();if(!isMax()){RX=null;rxSay(RXMAX);return true}if(RX.need==='mode'){var y=RX.items[0];rxSay('Omset '+rxHari(RX.date)+' sudah ada <b>'+rpf(rxCur(y.id))+'</b>. Yang <b>'+rpf(y.amt)+'</b> ini totalnya, atau tambahan?'+rxBtns([['Totalnya','totalnya','pri'],['Tambahan','tambahan']]))}else rxNext();return true}
+ /* ralat setelah disimpan: "salah, harusnya gasnya 30rb" */
+ if(A.length&&S&&S.items&&!tanya&&/\b(salah|harusnya|seharusnya|keliru|ralat|ternyata|maksudnya)\b/.test(l)){var gi=rxTebak(l)||(S.items.length===1?S.items[0].id:null);if(gi){me();if(!isMax()){rxSay(RXMAX);return true}RX={act:'edit',date:S.date,month:S.month,mode:'set',amt:null,items:[{id:gi,amt:null,mode:'set'}],need:'amt'};if(S.items.length===1&&S.items[0].mode!=='add'){RX.items[0].amt=RX.amt=A[A.length-1];rxNext()}else rxSay('Oke. '+rxCap(rxNm(gi))+' '+(S.month?BL[+S.month.slice(5)-1]:rxHari(S.date))+' sekarang totalnya <b>'+rpf(rxCur(gi))+'</b>. Totalnya mau jadi berapa?');return true}}
+ /* angka saja: lanjutkan topik terakhir */
+ if(A.length&&!tanya&&rxKata(l)<=6&&!RXSK.test(l)){var br=l.replace(/\b(rp|jadi|jadiin|isi|aja|saja|deh|dong|ya|eh|salah|bukan|harusnya|seharusnya|ternyata|ralat|maksudnya|\d[\d.,]*|rb|ribu|juta|jt|k|puluh|ratus|belas|setengah|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|sejuta)\b|\d+(rb|k|jt)\b/g,'').trim();
+  if(!br){me();if(!isMax()){rxSay(RXMAX);return true}var v=A[A.length-1];
+   if(S&&S.items&&S.items.length===1)RX={act:'edit',date:S.date,month:S.month,mode:'set',amt:v,items:[{id:S.items[0].id,amt:v,mode:'set'}]};
+   else if(CX.ids&&CX.ids.length===1&&!CX.laba&&CX.range&&CX.range.one)RX={act:'edit',date:CX.range.from,month:null,mode:'set',amt:v,items:[{id:CX.ids[0],amt:v,mode:'set'}]};
+   else RX={act:'fill',date:todayK(),month:null,mode:'set',amt:v,items:null,pre:{}};
+   rxNext();return true}}
+ x=rxKosong(l)||rxTanya(asli,l);if(!x&&!RX)x=rxBasa(asli,l);else if(!x&&!tanya)x=rxBasa(asli,l);
+ if(x){me();rxSay(x+rxSisa());return true}
+ return false}
 function rxStartDel(l){var c=rxCols(l),r=rxRange(l);
  RX={act:'del',cols:c.ids.length?c.ids:null,range:r};rxNext()}
 function rxStartSet(l,act){var t=aTgl(l),per=rxRange(l),c=rxCols(t.rest),a=rxAmts(t.rest.replace(new RegExp('\\b(bulan )?'+BLR+'( 20\\d\\d)?\\b|\\bbulan (ini|lalu|kemarin)\\b','g'),' '));
@@ -4708,12 +4837,12 @@ function rxStartSet(l,act){var t=aTgl(l),per=rxRange(l),c=rxCols(t.rest),a=rxAmt
    if(id)RX.items=[{id:id,amt:RX.amt,mode:RX.mode}];RX.pre=c}}
  rxNext()}
 function rxCur(id){return ((RX.month?db.mv[RX.month]:db.days[RX.date])||{})[id]||0}
-function rxNext(){
+function rxNext(){if(RX.need==='mode'&&RX.items[0].mode==='set'&&!arguments[0])RX.need='';
  if(RX.act==='del'){
   if(!RX.range){RX.need='range';rxSay('Siap. Yang mau dihapus <b>kapan</b>?'+rxBtns([['Hari ini'],['Kemarin'],['Bulan ini'],['3 bulan terakhir'],['Semua data','semua data']]));return}
   if(!RX.cols){RX.need='cols';rxSay('Oke, '+esc(RX.range.label)+'. Apa yang dihapus: <b>semua</b>, atau pengeluaran saja?'+rxBtns([['Semua'],['Pengeluaran saja','pengeluaran'],['Omset saja','omset']]));return}
   rxDelPlan();return}
- if(RX.items&&RX.items.length&&RX.items[0].amt===null||!RX.items&&RX.amt===null){RX.need='amt';rxSay('Angkanya berapa? Misalnya <i>50 ribu</i>.');return}
+ if(RX.items&&RX.items.length&&RX.items[0].amt===null||!RX.items&&RX.amt===null){RX.need='amt';var x0=RX.items&&RX.items[0],w0=RX.month?BL[+RX.month.slice(5)-1]+' '+RX.month.slice(0,4):rxHari(RX.date);rxSay(x0?'Bisa. '+rxCap(w0)+' '+rxNm(x0.id)+(rxCur(x0.id)?' tercatat <b>'+rpf(rxCur(x0.id))+'</b>. Mau '+(RX.mode==='add'?'ditambah':'diganti jadi')+' berapa?':' masih kosong. Mau diisi berapa?'):'Siap, untuk '+w0+' ya. Berapa angkanya? Misalnya <i>50 ribu</i>.');return}
  if(!RX.items){RX.need='col';var gen=RX.pre&&RX.pre.generic;rxSay(rpf(RX.amt)+' itu untuk yang mana?'+rxBtns((RX.month?vis():vis().filter(function(c){return c.daily})).filter(function(c){return !gen||c.type!=='in'}).map(function(c){return [c.name,c.name.toLowerCase()]})));return}
  if(RX.month){var hasDay=Object.keys(db.days).some(function(k){return k.indexOf(RX.month)===0});var bad=RX.items.filter(function(x){var c=db.cols.filter(function(z){return z.id===x.id})[0];return c&&c.daily&&hasDay});
   if(bad.length){RX=null;rxSay('Bulan itu sudah ada catatan harian, jadi totalnya dihitung dari tiap hari. Sebut tanggalnya ya, misalnya <i>ubah omset tanggal 5 jadi 500 ribu</i>.');return}}
@@ -4721,7 +4850,10 @@ function rxNext(){
   if(nd.length){var m=RX.date.slice(0,7);RX.month=m;rxNext();return}}
  RX.need='ok';RXN++;
  var when=RX.month?BL[+RX.month.slice(5)-1]+' '+RX.month.slice(0,4):rxTgl(RX.date);
- rxSay((RX.act==='edit'?'Oke, aku ubah ya.':'Siap, aku catat ya.')+' Cek dulu untuk <b>'+when+'</b>:<div class="rbt">'+RX.items.map(function(x){var cur=rxCur(x.id),nv=x.mode==='add'?cur+x.amt:x.amt;return '<div><span>'+esc(rxName(x.id))+'</span><b>'+rpf(cur)+' → '+rpf(nv)+'</b></div>'}).join('')+'</div>Sudah benar?'+rxBtns([['Ya','Ya','pri'],['Tidak','Tidak']]))}
+ var wk=RX.month?when:rxHari(RX.date),bk=RX.ral?'Oke, aku ganti. ':RX.act==='edit'?'Oke. ':'Siap. ',I=RX.items,nt=RX.note?RX.note+' ':'';RX.ral=0;
+ if(I.length===1){var q=I[0],c0=rxCur(q.id),n0=q.mode==='add'?c0+q.amt:q.amt,nmq='<b>'+rxNm(q.id)+'</b>';
+  rxSay(bk+(c0===n0?rxCap(nmq)+' '+wk+' memang sudah <b>'+rpf(c0)+'</b>. Tetap disimpan?':q.mode==='add'&&c0?'<b>'+rpf(q.amt)+'</b> aku tambahkan ke '+nmq+' '+wk+', jadi <b>'+rpf(c0)+' → '+rpf(n0)+'</b>. ':c0?rxCap(nmq)+' '+wk+' aku ubah dari <b>'+rpf(c0)+' → '+rpf(n0)+'</b>. ':'<b>'+rpf(n0)+'</b> aku catat sebagai '+nmq+' '+wk+'. ')+nt+(c0===n0?'':'Sudah benar?')+rxBtns([['Ya','Ya','pri'],['Tidak','Tidak']]));return}
+ rxSay(bk+nt+'Untuk '+wk+' jadinya begini:<div class="rbt">'+I.map(function(x){var cur=rxCur(x.id),nv=x.mode==='add'?cur+x.amt:x.amt;return '<div><span>'+esc(rxName(x.id))+'</span><b>'+(cur?rpf(cur)+' → ':'')+rpf(nv)+'</b></div>'}).join('')+'</div>Sudah benar?'+rxBtns([['Ya','Ya','pri'],['Tidak','Tidak']]))}
 /* daftar angka yang akan dihapus */
 function rxDelList(R,ids){var L=[],skip=[],first=R.from,last=R.to,today=todayK();
  var months={};Object.keys(db.days).concat(Object.keys(db.mv||{})).forEach(function(k){months[k.slice(0,7)]=1});
@@ -4751,8 +4883,10 @@ function rxApply(){var B=RX,U=[];RX=null;
  else B.items.forEach(function(x){var o;if(B.month){db.mv[B.month]=db.mv[B.month]||{};o=db.mv[B.month]}else{o=db.days[B.date];if(!o){o=db.days[B.date]={};dcols().forEach(function(c){o[c.id]=0})}}
   var cur=o[x.id]||0,nv=x.mode==='add'?cur+x.amt:x.amt;U.push({d:B.month?null:B.date,m:B.month,id:x.id,old:cur,nw:nv});o[x.id]=nv});
  RXU={U:U,act:B.act};rxBersih(true);save();rxRefresh();hap(20);
- rxSay((B.act==='del'?'Beres, sudah aku hapus ('+esc(B.per)+').':'Beres, sudah aku simpan.')+' Kalau keliru, ketuk Urungkan.'+rxBtns([['Urungkan','urungkan']]))}
-function rxUndo(){if(!RXU){rxSay('Tidak ada perubahan lewat obrolan yang bisa diurungkan.');return}var lewat=0;
+ var wn=B.month?BL[+B.month.slice(5)-1]+' '+B.month.slice(0,4):B.date?rxTgl(B.date):'',tx=rxCap(B.act==='del'?'<b>'+rxColLabel(B.cols)+'</b> '+esc(B.per)+' sudah aku hapus.':B.items.map(function(x){return '<b>'+rxNm(x.id)+'</b> '+rpf(((B.month?db.mv[B.month]:db.days[B.date])||{})[x.id]||0)}).join(', ')+' untuk '+wn+'.');
+ CX={umur:0,save:{txt:tx,items:B.act==='del'?null:B.items,date:B.date,month:B.month},ids:B.items&&B.items.length===1?[B.items[0].id]:null,range:B.date&&!B.month?{from:B.date,to:B.date,label:rxTgl(B.date),one:1}:null};
+ rxSay((B.act==='del'?'Beres. ':rxPick(['Sip, sudah aku simpan. ','Beres, sudah masuk catatan. ','Oke, tersimpan. ']))+tx+' Kalau keliru, tinggal ketuk Urungkan.'+rxBtns([['Urungkan','urungkan']]))}
+function rxUndo(){CX={umur:0};if(!RXU){rxSay('Tidak ada perubahan lewat obrolan yang bisa diurungkan.');return}var lewat=0;
  RXU.U.forEach(function(u){var o;if(u.d){o=db.days[u.d];if(!o){o=db.days[u.d]={};dcols().forEach(function(c){o[c.id]=0})}}else{db.mv[u.m]=db.mv[u.m]||{};o=db.mv[u.m]}
   if((o[u.id]||0)===u.nw)o[u.id]=u.old;else lewat++});
  RXU=null;save();rxRefresh();hap(15);rxSay('Sudah aku kembalikan seperti semula.'+(lewat?' '+lewat+' angka yang sudah kamu ubah lagi setelah itu tidak aku timpa.':''))}
