@@ -4910,7 +4910,7 @@ function cmListen(){if(!CM.on||CM.end)return;CM.jeda=false;CM.dari=Date.now();cm
 /* batalkan mic sepenuhnya (tanpa menunggu hasil) */
 function micBatal(){try{if(window.BisnisAndroid&&BisnisAndroid.cancelListen)BisnisAndroid.cancelListen();else if(window.BisnisAndroid&&BisnisAndroid.stopListen)BisnisAndroid.stopListen()}catch(e){}}
 /* tidak ada suara terlalu lama atau mic terputus: panel tetap terbuka, mic istirahat */
-function cmJeda(m){CM.jeda=true;CM.salah=m||'';CM.sunyi=0;MV.l=0;clearTimeout(CM.ul);micBatal();cmShow()}
+function cmJeda(m){CM.jeda=true;CM.salah=m||'';CM.sunyi=0;mvNol();[].forEach.call($('cqw').children,function(b){b.style.height='4px'});clearTimeout(CM.ul);micBatal();cmShow()}
 function cmLanjut(){mvNol();CM.retry=0;CM.sunyi=0;CM.salah='';CM.mulai=Date.now();cmListen()}
 function cmHalt(){try{if(window.BisnisAndroid&&BisnisAndroid.stopListen)BisnisAndroid.stopListen();else if(CM.rec)CM.rec.stop()}catch(e){}}
 /* dari beberapa tebakan pengenal suara, pilih yang paling masuk akal untuk catatan usaha */

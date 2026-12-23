@@ -14,6 +14,7 @@ const T = { '.html': 'text/html', '.woff2': 'font/woff2', '.png': 'image/png', '
   await suara([-2], 2700); ok(Math.max(...await tinggi('#cqw')) < 6, 'berhenti bicara: rata lagi');
   let a = await n(); await end(null); await W(450); ok(await p.evaluate(() => !$('cql').hidden) && await n() === a + 1, 'tidak ngomong: panel tetap terbuka dan tetap mendengarkan');
   for (let i = 0; i < 6; i++) { await end(null); await W(400) } ok(await p.evaluate(() => !$('cql').hidden && CM.jeda && /belum dengar.*Ketuk mic/.test($('cqt').textContent)), 'diam terlalu lama: mic istirahat, panel tidak menutup');
+  await p.click('#cqo'); await W(150); await suara([8, 9, 7], 1500); await p.evaluate(() => cmJeda()); await W(30); const g0 = Math.max(...await tinggi('#cqw')); await suara([9], 600); ok(g0 <= 4 && Math.max(...await tinggi('#cqw')) <= 4, 'mic istirahat: gelombang langsung rata dan tetap rata');
   a = await n(); await p.click('#cqo'); await W(200); ok(await n() === a + 1 && await p.evaluate(() => !CM.jeda), 'ketuk mic: lanjut mendengarkan');
   a = await n(); await end('Mic bermasalah (kode 11). Coba lagi sebentar.'); await W(700); ok(await n() === a + 1 && !(await p.evaluate(() => /kode/.test(document.body.innerText))), 'terputus (kode 11): disambung lagi diam-diam');
   await p.evaluate(() => onNativeSpeech('omset hari ini 500 ribu', true)); await end(null); await W(400); await end(null); await W(200); ok(await p.evaluate(() => $('cql').hidden && /omset hari ini 500 ribu/.test($('cq').value)), 'ucapan masuk kolom ketik');
