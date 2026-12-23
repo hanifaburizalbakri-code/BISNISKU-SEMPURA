@@ -2480,7 +2480,6 @@ function legend(el,series){$(el).innerHTML=series.map(function(s){return "<span>
 
 function kpi(a){return a.map(function(x){var k=/omset/i.test(x[0])?'om':/pengeluaran/i.test(x[0])?'pg':'pf';return '<div><small><span class="ic '+k+'">'+(k==='om'?IC.up:k==='pg'?IC.dn:IC.wl)+'</span>'+x[0]+'</small>'+(x[3]?'<b class="dlk" data-q="ownl">Tersembunyi</b>':'<b class="'+(x[2]?cls(x[1]):'')+'">'+(x[2]?rps(x[1]):rpf(x[1]))+'</b>')+'</div>'}).join('')}
 var PAL={omset:'#1e4fd8',modal:'#0f2a5c',gaji:'#5b8def',pribadi:'#8fb1f5',ops:'#38bdf8',sewa:'#14b8a6',aset:'#a5b4fc'},XP=['#2563eb','#0891b2','#7c3aed','#0d9488','#4f46e5','#0369a1'];
-function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 function nm(s){return String(s).replace(/[~^<>"]/g,'').trim()}
 function vis(){return db.cols.filter(function(c){return !c.hid})}
 function dcols(){return vis().filter(function(c){return c.daily})}
@@ -2535,9 +2534,8 @@ $('tb').addEventListener('input',function(ev){
  e[i.dataset.f]=n(i.value);
  if(Object.keys(e).every(function(f){return !e[f]}))delete db.days[k];
  saveSoon();calcAll()});
-function fin(ev){var i=ev.target;if(i.tagName==='INPUT'&&(i.dataset.f||i.dataset.c))i.value=rpb(n(i.value))}
 function fout(ev){var i=ev.target;if(i.tagName==='INPUT'&&(i.dataset.f||i.dataset.c)&&!i.readOnly){live(i);setTimeout(function(){i.select()},0)}}
-$('tb').addEventListener('focusin',fout);$('tb').addEventListener('focusout',fin);
+$('tb').addEventListener('focusin',fout);
 var BLD=0;function buildSoon(){$('bln').value=BL[mm]+' '+yy;clearTimeout(BLD);BLD=setTimeout(function(){BLD=0;build();try{var t=$('tb');if(t&&t.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)t.animate([{opacity:.35},{opacity:1}],{duration:200,easing:'ease-out'})}catch(x){}},110)}
 $('prev').onclick=function(){mm--;if(mm<0){mm=11;yy--}buildSoon()};
 $('next').onclick=function(){mm++;if(mm>11){mm=0;yy++}buildSoon()};
@@ -2578,7 +2576,7 @@ function upd(){
 }
 $('ds').addEventListener('input',function(ev){var i=ev.target;if(!i.dataset.c||i.readOnly)return;live(i);
  var p=i.closest('tr').dataset.p;db.mv[p]=db.mv[p]||{};db.mv[p][i.dataset.c]=n(i.value);saveSoon();upd()});
-$('ds').addEventListener('focusin',fout);$('ds').addEventListener('focusout',fin);
+$('ds').addEventListener('focusin',fout);
 var PB=1;
 /* animasi kartu berurutan (stagger) saat pindah tab: tiap kartu/menu yang kelihatan muncul satu per satu (40ms), memakai Web Animations
    supaya tidak mengulang dari awal atau berkedip kalau ada gambar ulang di tengah jalan. Animasi tab sebelumnya dibatalkan dulu. */
@@ -2811,23 +2809,11 @@ function renderPV(){var C=dcols(),h='',e=db.days[dk(PVD)]||{};
   h+='<div class="vi"><select data-vi="'+i+'" data-k="id" aria-label="Kolom">'+C.map(function(c){return '<option value="'+c.id+'"'+(c.id===x.id?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select><input type="text" inputmode="numeric" data-vi="'+i+'" data-k="amt" value="'+rpb(x.amt)+'" style="width:118px;text-align:right" aria-label="Jumlah"><select data-vi="'+i+'" data-k="mode" aria-label="Cara"><option value="set"'+(x.mode==='set'?' selected':'')+'>Ganti</option><option value="add"'+(x.mode==='add'?' selected':'')+'>Tambah</option></select></div><div class="muted2">Sekarang '+rpf(cur)+' \u2192 '+rpf(x.mode==='add'?cur+x.amt:x.amt)+'</div>'});
  $('mpv').innerHTML=(PV.length?'<div class="muted2" style="margin-top:10px">Untuk: '+HRF[PVD.getDay()]+', '+PVD.getDate()+' '+BL[PVD.getMonth()]+' '+PVD.getFullYear()+'</div>':'<div class="muted2" style="margin-top:10px">Belum ketemu angka atau kolomnya. Contoh: "omset hari ini 1 juta 200 ribu" atau "modal belanja 300 ribu operasional 50 ribu".</div>')+h;
  $('mok').hidden=!PV.length}
-function doParse(){var r=parseCmd($('mtx').value);PV=r.items;PVD=r.date;renderPV()}
-function openSheet(){$('sh').hidden=false;$('mpv').innerHTML='';$('mok').hidden=true;$('mtx').value='';$('mst').textContent=(SRC||window.BisnisAndroid)?'Ketuk mic lalu bicara. Angka di bawah 1.000 dianggap ribuan.':'Mic langsung belum didukung di sini. Ketuk kolom ketik, lalu pakai ikon mikrofon di keyboard HP. Hasilnya otomatis dibaca.'}
 function closeSheet(){if(rec){try{rec.stop()}catch(e){}}$('sh').hidden=true}
 function noMic(msg){$('mbig').classList.remove('on');$('mst').textContent=msg+' Ketuk kolom ketik di bawah, lalu pakai ikon mikrofon di keyboard HP. Hasilnya otomatis dibaca.';$('mtx').focus()}
 var NL=false;
 window.onNativeSpeech=function(t,fin){$('mtx').value=t;if(fin){NL=false;$('mbig').classList.remove('on');$('mst').textContent='Cek hasilnya, lalu ketuk Catat.';doParse()}};
 window.onNativeSpeechEnd=function(err){NL=false;$('mbig').classList.remove('on');if(err)noMic(err);else if(!$('mtx').value.trim())$('mst').textContent='Tidak ada suara terdengar, coba lagi.'};
-function listen(){if(window.BisnisAndroid&&BisnisAndroid.listen){if(NL){try{BisnisAndroid.stopListen()}catch(e){}return}NL=true;$('mbig').classList.add('on');$('mst').textContent='Mendengarkan... silakan bicara';try{BisnisAndroid.listen('id-ID')}catch(e){NL=false;noMic('Mic tidak bisa dimulai.')}return}
- if(!SRC){noMic('Mic langsung belum didukung di aplikasi ini.');return}
- if(rec){try{rec.stop()}catch(e){}return}
- var heard=false;
- try{rec=new SRC();rec.lang='id-ID';rec.interimResults=true;rec.continuous=false}catch(e){rec=null;noMic('Mic tidak bisa dimulai.');return}
- rec.onstart=function(){$('mbig').classList.add('on');$('mst').textContent='Mendengarkan... silakan bicara'};
- rec.onresult=function(ev){heard=true;var s='';for(var j=0;j<ev.results.length;j++)s+=ev.results[j][0].transcript;$('mtx').value=s};
- rec.onerror=function(ev){var e=ev.error;rec=null;if(e==='no-speech'){$('mbig').classList.remove('on');$('mst').textContent='Tidak ada suara terdengar, coba lagi.';return}noMic(e==='not-allowed'||e==='service-not-allowed'?'Izin mikrofon belum diberikan.':'Pengenal suara tidak tersedia ('+e+').')};
- rec.onend=function(){$('mbig').classList.remove('on');rec=null;if(heard&&$('mtx').value.trim()){$('mst').textContent='Cek hasilnya, lalu ketuk Catat.';doParse()}else if(!heard&&$('mst').textContent.indexOf('Mendengarkan')===0)$('mst').textContent='Tidak ada suara terdengar, coba lagi.'};
- try{rec.start()}catch(e){rec=null;noMic('Mic tidak bisa dimulai.')}}
 $('mbig').onclick=listen;$('mgo').onclick=doParse;$('mx').onclick=closeSheet;
 $('sh').addEventListener('click',function(ev){if(ev.target.dataset&&ev.target.dataset.x)closeSheet()});
 $('mtx').addEventListener('keydown',function(ev){if(ev.key==='Enter')doParse()});
@@ -3111,14 +3097,6 @@ function shortRp(x){return shortC(x)}
 function tch(a,b,inv){if(!b)return '<span class="tc n">–</span>';var d=(a-b)/Math.abs(b)*100,up=d>=0,good=inv?!up:up;return '<span class="tc '+(Math.abs(d)<0.5?'n':(good?'g':'r'))+'">'+(up?'▲ ':'▼ ')+Math.abs(d).toFixed(1).replace('.',',')+'%</span>'}
 function tchp(a,b){if(b==null)return '<span class="tc n">–</span>';var d=a-b;return '<span class="tc '+(d===0?'n':(d>0?'g':'r'))+'">'+(d>=0?'▲ ':'▼ ')+Math.abs(d)+' poin</span>'}
 /* ---- bagian-bagian dasbor ---- */
-function dHero(){var P=perData(DPER),c=P.cur,net=c.inc-c.out,pn=P.prv.inc-P.prv.out,mg=c.inc?Math.round(net/c.inc*100):0,pmg=P.prv.inc?Math.round((P.prv.inc-P.prv.out)/P.prv.inc*100):null,R=perRows(DPER),od=R.filter(function(r){return r.inc>0}).length||1,ch;
- if(pn){var d=(net-pn)/Math.abs(pn)*100;ch='<div class="chg '+(d>=0?'up':'dn')+'">'+(d>=0?'▲ ':'▼ ')+Math.abs(d).toFixed(1).replace('.',',')+'% dari '+P.plab+'</div>'}else ch='<div class="chg" style="opacity:.7">Belum ada pembanding '+P.plab+'</div>';
- var unit=DPER==='y'?'bulan':'hari',div=DPER==='y'?R.filter(function(r){return r.inc>0}).length||1:od;
- function card(k,lab,val,chg,back){return '<button class="dtc'+(DXP===k?' on':'')+'" data-x="'+k+'" aria-expanded="'+(DXP===k)+'"><span class="fi"><span class="ff"><small>'+lab+'</small><b>'+val+'</b>'+chg+'</span><span class="fb"><small>'+back[0]+'</small><b>'+back[1]+'</b><span class="tc n">Tutup ▴</span></span></span></button>'}
- return '<small>Laba bersih · '+P.lab+'</small><div class="big" data-v="'+net+'">'+bigRp(net)+'</div>'+ch+dSpark(R)+'<div class="dtrio">'+
-  card('inc','Omset',shortRp(c.inc),tch(c.inc,P.prv.inc,false),['Rata-rata/'+unit,shortRp(c.inc/div)])+
-  card('out','Pengeluaran',shortRp(c.out),tch(c.out,P.prv.out,true),['Rata-rata/'+unit,shortRp(c.out/div)])+
-  card('mg','Margin',mg+'%',tchp(mg,pmg),['Laba/'+unit,shortRp(net/div)])+'</div>'}
 function bigRun(){var el=document.querySelector('#dhero .big');if(!el||!el.dataset.v)return;var R0=document.documentElement;if(R0.classList.contains('pre')||(R0.classList.contains('spon')&&!R0.classList.contains('spx')))return;if(bigRun.once){cancelAnimationFrame(bigRun.f);return}bigRun.once=1;var v=+el.dataset.v;if(!v||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;var t0=null,D=1300,dl=150;cancelAnimationFrame(bigRun.f);
  function st(t){if(!t0)t0=t+dl;var k=Math.max(0,Math.min(1,(t-t0)/D)),e=1-Math.pow(1-k,4);if(!el.isConnected)return;el.innerHTML=bigRp(k<1?Math.round(v*e):v);if(k<1)bigRun.f=requestAnimationFrame(st)}bigRun.f=requestAnimationFrame(st)}
 function bigRp(v){var s=rpf(v),m=/^(-?)([^\d-]*?)\s?(\d.*)$/.exec(s);if(!m||!m[2])return s;return m[1]+'<span class="cu">'+m[2]+'</span>'+m[3]}
@@ -3180,7 +3158,6 @@ function dXp(){if(!DXP)return '';var R=perRows(DPER).slice(),P=perData(DPER),k=D
  return h}
 function xrow(l,v,mx){return '<div class="dxr"><span>'+l+'</span>'+(mx?'<i style="--w:'+(Math.abs(v)/mx*100).toFixed(0)+'%"></i>':'')+'<b>'+rpf(v)+'</b></div>'}
 var DRA=null,DRB=null;
-function fmtD(k){var d=new Date(k+'T00:00:00');return d.getDate()+' '+BL[d.getMonth()].slice(0,3)+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')}
 function chartPts(){var n=new Date(),y=n.getFullYear(),m=n.getMonth(),P=[],a,b,d;
  if(DRG==='c'&&DRA&&DRB){a=new Date(DRA+'T00:00:00');b=new Date(DRB+'T00:00:00')}else{var cnt=DRG==='m'?n.getDate():DRG;b=n;a=new Date(y,m,n.getDate()-cnt+1)}
  var days=Math.round((b-a)/864e5)+1;
@@ -5558,16 +5535,6 @@ function bPrices(bid){return (db.buy||[]).filter(function(x){return x.bid===bid&
 function bChange(bid){var L=bPrices(bid);if(!L.length)return null;var c=L[0],cu=c.total/c.qty,cm=c.date.slice(0,7),p=null;for(var i=1;i<L.length;i++){if(L[i].date.slice(0,7)!==cm){p=L[i];break}}if(!p&&L[1])p=L[1];if(!p)return {u:cu,d:c.date};var pu=p.total/p.qty;return {u:cu,d:c.date,pu:pu,dif:cu-pu,pm:+p.date.slice(5,7)-1}}
 function stkTick(){var t=todayK(),ch=false;(db.bahan||[]).forEach(function(b){if(!(b.use>0)){return}if(!b.sd){b.sd=t;ch=true;return}if(b.sd<t){var d=Math.round((new Date(t+'T00:00:00')-new Date(b.sd+'T00:00:00'))/864e5);if(d>0){b.stock=Math.max(0,Math.round(((+b.stock||0)-b.use*d)*100)/100);b.sd=t;ch=true}}});if(ch)save()}
 function bTracked(b){return b.track!==undefined?!!b.track:((+b.stock||0)>0||(+b.min||0)>0)}
-function renBel2(){ensureX();var el=$('pbel'),B=db.bahan,h='',pfx=pre(yy,mm),spend=0,up=0;
- (db.buy||[]).forEach(function(x){if(x.date.indexOf(pfx)===0)spend+=x.total});
- var rows=B.map(function(b){var c=bChange(b.id);if(c&&c.dif>0&&c.d.indexOf(pfx)===0)up++;return {b:b,c:c}});
- h+='<div class="bsum"><small>Belanja bahan · '+BL[mm]+(yy!==new Date().getFullYear()?' '+yy:'')+'</small><b>'+rpf(spend)+'</b><span>'+(up?up+' bahan naik harga bulan ini':(B.length?'Harga bahan tidak ada yang naik':'Belum ada belanja tercatat'))+'</span></div>';
- if(!B.length)h+=card('i','Belum ada bahan','Ketuk <b>+ Catat belanja</b>, tulis nama bahan (mis. tepung, pisang, minyak) dan harganya. Nanti kelihatan kalau harganya naik.');
- rows.sort(function(a,b){var da=a.c?a.c.d:'',db2=b.c?b.c.d:'';return da<db2?1:da>db2?-1:0}).forEach(function(r){var b=r.b,c=r.c,ch='';
-  if(c&&c.pu!==undefined){var d=Math.round(c.dif);ch=Math.abs(d)<1?'<span class="bch eq">= tetap</span>':'<span class="bch '+(d>0?'up':'dn')+'">'+(d>0?'▲ ':'▼ ')+rpf(Math.abs(d))+'<small>vs '+BL[c.pm].slice(0,3)+'</small></span>'}
-  h+='<button class="blr" data-bh="'+b.id+'"><span class="kth">'+ini(b.name)+'</span><span class="kln"><b>'+esc(b.name)+'</b><small>'+(c?rpf(Math.round(c.u))+' / '+esc(b.unit)+' · '+fmtD(c.d):'Belum ada harga')+'</small></span>'+ch+'</button>'});
- h+='<button class="kadd" data-bn="1">+ Catat belanja</button>';
- el.innerHTML=h;fin(el)}
 function bChart(bid){var M=[],now=new Date(yy,mm,1);for(var i=5;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth()-i,1);M.push({l:BL[d.getMonth()].slice(0,3),v:avgPrice(bid,pre(d.getFullYear(),d.getMonth()))})}
  var V=M.filter(function(m){return m.v>0});if(V.length<1)return '<p class="muted2">Belum ada riwayat harga.</p>';var mx=Math.max.apply(null,V.map(function(m){return m.v})),mn=Math.min.apply(null,V.map(function(m){return m.v})),rg=mx-mn||mx*.2||1,W=300,H=70,pts=[];
  M.forEach(function(m,i){if(m.v>0)pts.push([25+i*50,10+(H-20)-(m.v-mn+rg*.1)/(rg*1.2)*(H-20),m])});
