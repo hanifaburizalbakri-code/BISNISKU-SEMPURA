@@ -519,7 +519,8 @@ jobs:
               rec.setRecognitionListener(new RecognitionListener() {
                 public void onReadyForSpeech(Bundle p) {}
                 public void onBeginningOfSpeech() {}
-                public void onRmsChanged(float v) {}
+                private long lastRms;
+                public void onRmsChanged(float v) { long n = System.currentTimeMillis(); if (n - lastRms > 80 && !Float.isNaN(v)) { lastRms = n; js("window.onNativeRms&&window.onNativeRms(" + v + ")"); } }
                 public void onBufferReceived(byte[] b) {}
                 public void onEndOfSpeech() {}
                 public void onEvent(int t, Bundle b) {}
