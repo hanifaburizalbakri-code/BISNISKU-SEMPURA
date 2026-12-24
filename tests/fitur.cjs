@@ -1,3 +1,4 @@
+// Yang diuji di sini robot biasa di HP (AI dimatikan). Robot dibantu AI diuji di robotai.cjs.
 // Tes fitur 04-12 m: dialog bergaya aplikasi (tanpa dialog bawaan HP), harga bahan per ½ kg, bar keranjang Stok di bawah,
 // Nota baru tidak berkedip, teks struk, asisten membaca bulan dari pertanyaan + cara pakai + cek angka, QRIS dengan PIN pemilik.
 const { chromium } = require('playwright');
@@ -14,7 +15,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   p.on('pageerror', e => errors.push(e.message));
   p.on('dialog', d => { native.push(d.message()); d.dismiss() });
   await p.route('https://bisnisku.test/**', serve);
-  await p.addInitScript(() => localStorage.setItem('bisnisku-r1', '1'));
+  await p.addInitScript(() => { localStorage.setItem('bisnisku-r1', '1'); localStorage.setItem('bisnisku-ai', '{"tamu":0}') });
   await p.goto(APP); await p.waitForTimeout(2500);
   const dlg = () => p.evaluate(() => { const d = document.getElementById('dlg'); return d && !d.hidden ? d.innerText : '' });
   await p.evaluate(() => {

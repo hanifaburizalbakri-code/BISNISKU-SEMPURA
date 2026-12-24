@@ -103,6 +103,7 @@ localStorage WebView  (isi terenkripsi "enc1:..." di Android)
 | `tests/store.cjs` | lapisan Store |
 | `tests/billing.cjs` | langganan Google Play (tiruan) |
 | `tests/tema.cjs` | tema, mode gelap, kunci tema per paket, widget dasbor |
+| `tests/robotai.cjs` | robot dibantu AI: izin dulu, satu kalimat satu kali kirim, data pribadi tidak dikirim, gagal jaringan, laba khusus pemilik |
 | `tests/bebanlayar.cjs` | beban gambar halaman Buku (kepala tabel tidak boleh hilang) |
 | `tests/bandingbulan.cjs` | banding bulan lalu di tanggal yang sama (Dasbor dan robot) |
 | `tests/akun.cjs` | masuk Google, simpan otomatis, HP baru, ganti akun, keluar |

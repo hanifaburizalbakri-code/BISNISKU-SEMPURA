@@ -1,3 +1,4 @@
+// Yang diuji di sini robot biasa di HP (AI dimatikan). Robot dibantu AI diuji di robotai.cjs.
 // Tes: robot isi/ubah/hapus catatan lewat obrolan (persetujuan, PIN, Urungkan, paket), mic di obrolan, dan pemahaman ucapan.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -9,7 +10,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errors.push(e.message));
   await p.route('https://bisnisku.test/**', serve);
-  await p.addInitScript(() => { localStorage.setItem('bisnisku-r1', '1') });
+  await p.addInitScript(() => { localStorage.setItem('bisnisku-r1', '1'); localStorage.setItem('bisnisku-ai', '{"tamu":0}') });
   await p.goto('https://bisnisku.test/index.html'); await p.waitForTimeout(2500);
   await p.evaluate(() => {
     try { bkSkip = true } catch (e) { } db.onb = 1; ensureX();

@@ -1,10 +1,11 @@
+// Robot biasa di HP (AI dimatikan). Robot dibantu AI diuji di robotai.cjs.
 // Tes wajah robot: tanpa bulatan, 14 ekspresi, hanya mata, mengikuti keadaan usaha, dan cocok dengan isi balon.
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs'); const ROOT = path.resolve(__dirname, '..'), errors = [];
 const T = { '.html': 'text/html', '.woff2': 'font/woff2', '.png': 'image/png', '.js': 'text/javascript' }; const ok = (c, m) => { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  ' + m) };
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', e => errors.push(e.message));
   await p.route('https://bisnisku.test/**', r => { const f = path.join(ROOT, new URL(r.request().url()).pathname); fs.existsSync(f) ? r.fulfill({ status: 200, contentType: T[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }) });
-  await p.addInitScript(() => localStorage.setItem('bisnisku-r1', '1')); await p.goto('https://bisnisku.test/index.html'); await p.waitForTimeout(2500);
+  await p.addInitScript(() => { localStorage.setItem('bisnisku-r1', '1'); localStorage.setItem('bisnisku-ai', '{"tamu":0}') }); await p.goto('https://bisnisku.test/index.html'); await p.waitForTimeout(2500);
   // jam tiruan: 23 Des 2026 pukul 12, supaya hasil tidak bergantung tanggal
   await p.evaluate(() => { const D = Date, geser = new D(2026, 11, 23, 12).getTime() - D.now(); class F extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + geser) } static now() { return D.now() + geser } } window.Date = F; try { bkSkip = true } catch (e) { } db.onb = 1; document.querySelectorAll('.onb').forEach(e => e.remove()); BM.idle = Date.now(); clearTimeout(BL0.t) });
   ok(await p.evaluate(() => { botMood(); return $('botb').dataset.m }) === 'sleep', 'aplikasi baru dibuka: masih tidur');

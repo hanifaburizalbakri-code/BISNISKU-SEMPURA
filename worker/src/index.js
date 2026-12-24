@@ -3,6 +3,10 @@
 // Tidak menyimpan data apa pun: setiap permintaan langsung ditanyakan ke Google lalu dilupakan.
 import { deriveKey, keyFromHex, signEnt, hashHex } from './key.js';
 import { Tg, hookSecret } from './tg.js';
+import { AiHub, pahami, kolomRapi, BATAS_AKUN } from './ai.js';
+import { p256 } from '@noble/curves/p256';
+import { sha256 } from '@noble/hashes/sha256';
+export { AiHub };
 
 const PRODUCTS = { bisnisku_pro: 'pro', bisnisku_max: 'max' };
 const AKTIF = ['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD'];
@@ -244,11 +248,53 @@ export class TrialHub {
   async fetch(req) {
     const b = await req.json();
     if (!/^[0-9a-f]{64}$/.test(String(b.a || ''))) return json({ ok: false, code: 'format_salah' }, 400);
+    if (b.cek) return json({ t: (this.sql('SELECT t FROM trial WHERE a = ?', b.a)[0] || { t: 0 }).t }); // hanya melihat, tidak mencatat masa coba baru
     const now = Date.now(), l = b.l > 0 ? Math.min(Math.floor(b.l), now) : now, ada = this.sql('SELECT t FROM trial WHERE a = ?', b.a)[0];
     if (!ada) { this.sql('INSERT INTO trial (a, t) VALUES (?, ?)', b.a, l); return json({ t: l }); }
     if (l < ada.t) { this.sql('UPDATE trial SET t = ? WHERE a = ?', l, b.a); return json({ t: l }); }
     return json({ t: ada.t });
   }
+}
+
+// Siapa yang boleh memakai AI: Max (status bertanda tangan), pemilik/tester (token Google), atau masa coba yang masih jalan (perangkat asli lewat Play Integrity).
+// Mengembalikan kode acak untuk menghitung jatah, atau '' kalau tidak berhak.
+const TRIAL_HARI = 7;
+async function hakAi(b, req, env, fetchFn) {
+  if (b.ent && b.sig) {
+    try {
+      const s = String(b.ent), e = JSON.parse(s), h = sha256(new TextEncoder().encode(s));
+      if (e.p === 'max' && e.e > Date.now() && e.a && e.a === b.acct && pubList(env).some(pk => { try { return p256.verify(String(b.sig), h, pk); } catch (x) { return false; } })) return hashHex('bisnisku-ai:a:' + e.a);
+    } catch (e) { }
+  }
+  if (typeof b.tok === 'string' && b.tok) {
+    const g = await emailDariToken({ token: b.tok }, fetchFn);
+    if (!g.res) { const em = normEmail(g.email); if (daftarOwner(env).has(em) || (daftarTester(env).has(em) && Date.now() < Date.parse(TESTER_UNTIL))) return hashHex('bisnisku-ai:e:' + em); }
+  }
+  const d = String(b.d || '').toLowerCase();
+  if (/^[0-9a-f]{64}$/.test(d) && env.TRIAL && await integritasOk(req, env, fetchFn)) {
+    const a = hashHex('bisnisku-trial-dev:' + d), t = (await kirimDo(env.TRIAL.get(env.TRIAL.idFromName('t-' + a[0])), '/trial', { a, cek: 1 })).t;
+    if (t > 0 && Date.now() < t + TRIAL_HARI * 864e5) return hashHex('bisnisku-ai:d:' + d);
+  }
+  return '';
+}
+// POST /v1/ai/paham { t: kalimat, k: [nama kolom], ent, sig, acct, tok, d } -> { ok, cmd, sisa }. Isi kalimat tidak disimpan dan tidak dicatat ke log.
+async function aiPaham(req, env, fetchFn) {
+  if (+(req.headers.get('content-length') || 0) > 12000) return json({ ok: false, code: 'terlalu_besar' }, 413);
+  let b; try { b = await req.json(); } catch (e) { return json({ ok: false, code: 'format_salah' }, 400); }
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return json({ ok: false, code: 'format_salah' }, 400);
+  if (!env.AI || !env.AIHUB) return json({ ok: false, code: 'belum_siap' }, 503);
+  const t = String(b.t || '').replace(/\s+/g, ' ').trim(), lihat = b.lihat === 1;
+  if (!lihat && (t.length < 2 || t.length > 200)) return json({ ok: false, code: 'format_salah' }, 400);
+  const k = await hakAi(b, req, env, fetchFn);
+  if (!k) return json({ ok: false, code: 'khusus_max' }, 403);
+  const hub = env.AIHUB.get(env.AIHUB.idFromName('ai'));
+  if (lihat) { const s = await kirimDo(hub, '/sisa', { k }); return json({ ok: !!s.ok, sisa: s.sisa, batas: BATAS_AKUN }); }
+  const j = await kirimDo(hub, '/ambil', { k });
+  if (!j.ok) return json({ ok: false, code: j.code || 'server_error', sisa: j.sisa, batas: BATAS_AKUN }, j.code ? 429 : 500);
+  const r = await pahami(env.AI, t, kolomRapi(b.k));
+  if (!r) { const x = await kirimDo(hub, '/batal', { k, h: j.h }); return json({ ok: false, code: 'ai_sibuk', sisa: x.sisa, batas: BATAS_AKUN }, 503); }
+  await kirimDo(hub, '/selesai', { k, h: j.h, unit: r.unit });
+  return json({ ok: true, cmd: r.cmd, sisa: j.sisa, batas: BATAS_AKUN });
 }
 
 function pubOrNull(env) { const L = pubList(env); return L.length ? L : null; }
@@ -369,7 +415,7 @@ async function hookRoute(req, env) {
 }
 
 // batas permintaan per alamat IP (Cloudflare Rate Limiting): cegah orang membanjiri server / menghabiskan kuota Google
-const BATAS = { '/v1/verify': 'RL_VERIFY', '/v1/tester': 'RL_VERIFY', '/v1/trial': 'RL_VERIFY', '/v1/tg/': 'RL_TG', '/v1/sup/': 'RL_SUP' };
+const BATAS = { '/v1/verify': 'RL_VERIFY', '/v1/tester': 'RL_VERIFY', '/v1/trial': 'RL_VERIFY', '/v1/tg/': 'RL_TG', '/v1/sup/': 'RL_SUP', '/v1/ai/': 'RL_VERIFY' };
 // Banyak HP di Indonesia berbagi satu IP operator (CGNAT): batas utama dihitung per IP + id sambungan/akun,
 // ditambah batas kasar per IP (jauh lebih longgar) supaya satu sumber tidak bisa membanjiri dengan id acak.
 async function kebanyakan(req, env, path) {
@@ -378,7 +424,7 @@ async function kebanyakan(req, env, path) {
   try {
     const ip = req.headers.get('cf-connecting-ip') || 'x';
     let sid = '';
-    try { const b = await req.clone().json(); sid = String((b && (b.id || b.acct || b.token || b.d)) || '').replace(/[^0-9a-zA-Z]/g, '').slice(0, 12); } catch (e) { }
+    try { const b = await req.clone().json(); sid = String((b && (b.id || b.acct || b.token || b.d || b.tok)) || '').replace(/[^0-9a-zA-Z]/g, '').slice(0, 12); } catch (e) { }
     if (env.RL_IP && typeof env.RL_IP.limit === 'function') { const r0 = await env.RL_IP.limit({ key: ip }); if (!r0.success) return true; }
     const r = await rl.limit({ key: ip + ':' + sid }); return !r.success;
   } catch (e) { return false; }
@@ -415,6 +461,7 @@ export async function handle(req, env, fetchFn = fetch) {
     if (url.pathname === '/v1/verify' && req.method === 'POST') return await verify(req, env, fetchFn);
     if (url.pathname === '/v1/tester' && req.method === 'POST') return await cekTester(req, env, fetchFn);
     if (url.pathname === '/v1/trial' && req.method === 'POST') return await trialAkun(req, env, fetchFn);
+    if (url.pathname === '/v1/ai/paham' && req.method === 'POST') return await aiPaham(req, env, fetchFn);
     if (url.pathname === '/v1/pubkey' && req.method === 'GET') { const L = pubList(env); return json({ pub: L[0], pubs: L }); }
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, app: 'bisnisku-billing' });
     return json({ ok: false, code: 'tidak_ada' }, 404);

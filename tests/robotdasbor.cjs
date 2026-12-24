@@ -1,3 +1,4 @@
+// Yang diuji di sini robot biasa di HP (AI dimatikan). Robot dibantu AI diuji di robotai.cjs.
 // Tes: angka robot harus sama dengan Dasbor. Biaya yang diisi per bulan (sewa, beli aset) pernah ikut dipotong penuh dari laba satu hari.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -13,7 +14,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
     p.on('pageerror', e => errors.push(e.message));
     await p.route('https://bisnisku.test/**', serve);
     await p.clock.install({ time: new Date(tgl + 'T18:30:00') });
-    await p.addInitScript(() => { localStorage.setItem('bisnisku-r1', '1') });
+    await p.addInitScript(() => { localStorage.setItem('bisnisku-r1', '1'); localStorage.setItem('bisnisku-ai', '{"tamu":0}') });
     await p.goto('https://bisnisku.test/index.html'); await p.clock.runFor(2500);
     await p.evaluate(() => {
       try { bkSkip = true } catch (e) { } db.onb = 1; ensureX(); db.days = {}; db.mv = {};

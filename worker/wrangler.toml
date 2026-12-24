@@ -30,6 +30,14 @@ class_name = "SupHub"
 name = "TRIAL"
 class_name = "TrialHub"
 
+# Robot: AI menerjemahkan kalimat yang sulit (jatah gratis Cloudflare). AIHUB menghitung pemakaian per akun per hari, tanpa isi kalimat.
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "AIHUB"
+class_name = "AiHub"
+
 [[migrations]]
 tag = "tg-v1"
 new_sqlite_classes = ["TgHub"]
@@ -41,6 +49,10 @@ new_sqlite_classes = ["SupHub"]
 [[migrations]]
 tag = "trial-v1"
 new_sqlite_classes = ["TrialHub"]
+
+[[migrations]]
+tag = "ai-v1"
+new_sqlite_classes = ["AiHub"]
 
 [triggers]
 crons = ["* * * * *"]

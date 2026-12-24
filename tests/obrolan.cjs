@@ -1,3 +1,4 @@
+// Yang diuji di sini robot biasa di HP (AI dimatikan). Robot dibantu AI diuji di robotai.cjs.
 // Tes: robot ngobrol (ingat topik, ralat, basa-basi, tanya per kolom, kalimat sehari-hari) tanpa mengubah data sebelum disetujui.
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs'); const ROOT = path.resolve(__dirname, '..');
 const T = { '.html': 'text/html', '.woff2': 'font/woff2', '.png': 'image/png', '.js': 'text/javascript' }, errors = []; let n = 0;
@@ -14,7 +15,7 @@ const S = [
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', e => errors.push(e.message));
   await p.route('https://bisnisku.test/**', r => { const f = path.join(ROOT, new URL(r.request().url()).pathname); fs.existsSync(f) ? r.fulfill({ status: 200, contentType: T[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }) });
-  await p.addInitScript(() => localStorage.setItem('bisnisku-r1', '1')); await p.goto('https://bisnisku.test/index.html'); await p.waitForTimeout(2300);
+  await p.addInitScript(() => { localStorage.setItem('bisnisku-r1', '1'); localStorage.setItem('bisnisku-ai', '{"tamu":0}') }); await p.goto('https://bisnisku.test/index.html'); await p.waitForTimeout(2300);
   const seed = () => p.evaluate(() => { try { bkSkip = true } catch (e) { } botClose(); db.onb = 1; ensureX(); db.days = {}; db.mv = {}; const n = new Date(); for (let i = 0; i < 110; i++)db.days[dk2(new Date(n.getFullYear(), n.getMonth(), n.getDate() - i))] = { omset: 600000 + i * 1000, modal: 200000 + i * 1000, gaji: 25000, ops: 0, pribadi: i % 2 ? 0 : 30000 }; save(); chatReset(); botOpen() });
   const say = async q => { await p.evaluate(q => chatAsk(q), q); await p.waitForTimeout(800); return p.evaluate(() => [...document.querySelectorAll('#chat .msg.b')].pop().innerText.replace(/\s+/g, ' ')) };
   for (const [nm, Q, akhir] of S) { console.log('— ' + nm); await seed(); for (const [q, re] of Q) { const a = await say(q); if (!re.test(a)) throw new Error('GAGAL: "' + q + '" dijawab: ' + a); console.log('  ok  ' + q); n++ } if (akhir) { const e = await p.evaluate(d => { const n = new Date(); return db.days[dk2(new Date(n.getFullYear(), n.getMonth(), n.getDate() - d))] }, akhir.d); for (const k in akhir) if (k !== 'd' && e[k] !== akhir[k]) throw new Error('GAGAL: ' + nm + ', ' + k + ' = ' + e[k]); console.log('  ok  angka akhir benar') } }
