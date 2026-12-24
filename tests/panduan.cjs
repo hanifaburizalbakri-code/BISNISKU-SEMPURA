@@ -61,7 +61,17 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR
     await tunggu(p, 'Tabel terisi');
     const g = await p.evaluate(() => { const h = document.getElementById('pndh').getBoundingClientRect(), i = document.querySelector('#tb tr[data-k="' + todayK() + '"] input[data-f="omset"]').getBoundingClientRect(); return { dalam: i.left >= h.left && i.right <= h.right && i.top >= h.top && i.bottom <= h.bottom && i.right <= innerWidth, v: document.querySelector('#tb tr[data-k="' + todayK() + '"] input[data-f="omset"]').value } });
     ok(g.dalam && /150/.test(g.v), 'baris hari ini tersorot, angka omset terlihat utuh');
-    await klik(p, '#pndl'); await tunggu(p, 'Beres');
+    await klik(p, '#pndl'); await tambahan(p); await tunggu(p, 'Beres');
+  };
+  const tambahan = async p => {
+    await tunggu(p, 'kalkulator juga'); await klik(p, '#pndl');
+    await tunggu(p, 'bisa dicatat'); const sebelum = await omset(p);
+    ok(await p.evaluate(() => !document.getElementById('calc').hidden), 'kalkulator terbuka');
+    await klik(p, '#calto .calgo'); await p.waitForTimeout(300); ok(await omset(p) === sebelum, 'tombol Tambah di sorotan tidak ikut tercatat');
+    await klik(p, '#pndl'); await tunggu(p, 'asisten Bisnisku');
+    ok(await p.evaluate(() => document.getElementById('calc').hidden && document.getElementById('botb').offsetHeight > 0), 'kalkulator tertutup, robot kelihatan');
+    await klik(p, '#pndl'); await tunggu(p, 'lewat chat'); ok(await p.evaluate(() => !document.getElementById('ais').hidden), 'chat terbuka');
+    await klik(p, '#pndl'); await tunggu(p, 'Beres'); ok(await p.evaluate(() => document.getElementById('ais').hidden && document.getElementById('pw').hidden), 'chat tertutup, tanpa popup paket');
   };
 
   for (const [gaya, mode] of [['foto', 'light'], ['foto', 'dark'], ['modern', 'light'], ['modern', 'dark']]) {
@@ -112,7 +122,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR
   const adaLatihan = () => (store['baru@contoh.id'] || []).some(f => /150000/.test(f.content));
   ok(!adaLatihan(), 'angka latihan belum dikirim ke Drive sebelum diputuskan');
   for (const t of ['laba hari ini', 'Grafik omset', 'Tersimpan di catatan']) { await tunggu(p, t); await klik(p, '#pndl') }
-  await tunggu(p, 'tabel juga'); await klik(p, '[data-t="1"]'); await tunggu(p, 'Tabel terisi'); await klik(p, '#pndl'); await tunggu(p, 'Beres'); await klik(p, '#pndp');
+  await tunggu(p, 'tabel juga'); await klik(p, '[data-t="1"]'); await tunggu(p, 'Tabel terisi'); await klik(p, '#pndl'); await tambahan(p); await klik(p, '#pndp');
   await p.waitForTimeout(6000); ok(adaLatihan(), 'Pakai angka ini: tersimpan ke Drive'); await ctx.close();
 
   step = 'akun lama di HP baru'; console.log(step);

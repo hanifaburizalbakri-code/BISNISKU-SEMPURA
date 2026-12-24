@@ -98,8 +98,8 @@ function tgFake(route) {
   ok(await p.evaluate(() => document.activeElement && document.activeElement.closest('#tb') && document.getElementById('pw').hidden), 'tabel harian bisa diketik');
   ok(!(await vis('#c1')) && !(await vis('#ptarD')), 'pembukuan: grafik & target disembunyikan');
   await p.click('#exp1'); await p.waitForTimeout(300);
-  ok(!(await p.evaluate(() => document.getElementById('pw').hidden)), 'unduh laporan -> paket Pro');
-  await p.evaluate(() => pwClose());
+  ok(await p.evaluate(() => document.getElementById('pw').hidden && !document.getElementById('ex').hidden), 'unduh laporan gratis, tanpa popup paket');
+  await p.evaluate(() => { document.getElementById('ex').hidden = true });
   await p.evaluate(() => { tab(1); try { seg(1) } catch (e) { } });
 
   // Kasir & Stok terkunci, kalkulator tetap bisa
