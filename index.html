@@ -4834,7 +4834,7 @@ function rxRange(s){var n=new Date(),T=hPlus(0),m,y=n.getFullYear(),mo=n.getMont
  if(m){var k=angkaKata(m[1]),a=new Date(y,mo-k,1),dim=new Date(a.getFullYear(),a.getMonth()+1,0).getDate();a.setDate(Math.min(n.getDate(),dim));return R(a,T,k+' bulan terakhir')}
  m=s.match(/\b(\d{1,3}|satu|dua|tiga|empat|lima|enam|tujuh|seminggu) (hari )?(yang |yg )?(terakhir|kebelakang|ke belakang|belakangan)\b/);
  if(m){var h=angkaKata(m[1]);return R(hPlus(1-h),T,h+' hari terakhir')}
- if(/\b(seminggu|minggu) (ini|terakhir)\b/.test(s))return R(hPlus(-6),T,'7 hari terakhir');
+ if(/\bminggu ini\b/.test(s))return R(monday(n),T,'minggu ini');if(/\b(seminggu|minggu) (ini|terakhir)\b/.test(s))return R(hPlus(-6),T,'7 hari terakhir');
  m=s.match(new RegExp('\\b'+BLR+' (?:sampai|hingga|sampe|-|s\\/d) '+BLR+'\\b'));
  if(m){var m1=BLL.indexOf(m[1]),m2=BLL.indexOf(m[2]),y2=thn(m2),y1=m1>m2?y2-1:y2;return R(new Date(y1,m1,1),new Date(y2,m2+1,0),BL[m1]+' – '+BL[m2]+' '+y2)}
  if(/\bbulan (ini|sekarang)\b/.test(s))return bul(y,mo);
@@ -4886,13 +4886,14 @@ function rxAkhir(q){var V=aKataKu().concat(A_KATA);return aNorm(q).replace(/[a-z
 function rxPick(L){return L[Math.floor(Math.random()*L.length)]}
 function rxKata(s){return s.split(/\s+/).filter(Boolean).length}
 function rxHari(k){var t=rxTgl(k);return k===todayK()?'hari ini':k===dk(hPlus(-1))?'kemarin ('+t+')':t}
-function rxPer(R){return R.all?'semua bulan':R.one?rxHari(R.from):/^\d|hari terakhir|minggu/.test(R.label)?R.label+' ('+rxPd(R.from)+' – '+rxPd(R.to>todayK()?todayK():R.to)+')':R.label.replace(' '+new Date().getFullYear(),'')}
+function rxPer(R){return R.all?'semua bulan':R.label==='tahun '+new Date().getFullYear()?'tahun ini':R.one?rxHari(R.from):/^\d|hari terakhir|minggu/.test(R.label)?R.label+' ('+rxPd(R.from)+' – '+rxPd(R.to>todayK()?todayK():R.to)+')':R.label.replace(' '+new Date().getFullYear(),'')}
 function rxPd(k){return rxPend(k).replace(' '+new Date().getFullYear(),'')}
-function rxJarak(l){if(/\bminggu (lalu|kemarin)\b/.test(l))return {from:dk(hPlus(-13)),to:dk(hPlus(-7)),label:'minggu lalu'};return rxRange(l)||(/\bsekarang\b/.test(l)&&!/\bbulan\b/.test(l)?rxRange('hari ini'):null)}
-/* jumlah satu kolom dalam satu periode; bulan utuh memakai angka laporan supaya sama dengan Dasbor */
-function rxJml(id,R){var c=rxKol(id),t=0,M={},T=todayK();Object.keys(db.days).concat(Object.keys(db.mv||{})).forEach(function(k){M[k.slice(0,7)]=1});
+function rxJarak(l){if(/\bminggu (lalu|kemarin)\b/.test(l)){var sn=(new Date().getDay()+6)%7;return {from:dk(hPlus(-sn-7)),to:dk(hPlus(-sn-1)),label:'minggu lalu'}};return rxRange(l)||(/\bsekarang\b/.test(l)&&!/\bbulan\b/.test(l)?rxRange('hari ini'):null)}
+/* jumlah satu kolom dalam satu periode; bulan utuh memakai angka laporan supaya sama dengan Dasbor.
+   utuh=1 (menjumlah semua kolom): biaya yang diisi per bulan hanya ikut di periode bulan/tahun, tidak dipotong dari harian/mingguan */
+function rxJml(id,R,utuh){var c=rxKol(id),t=0,M={},T=todayK();Object.keys(db.days).concat(Object.keys(db.mv||{})).forEach(function(k){M[k.slice(0,7)]=1});
  Object.keys(M).forEach(function(p){var a=p+'-01',b=p+'-'+String(new Date(+p.slice(0,4),+p.slice(5),0).getDate()).padStart(2,'0');if(b<R.from||a>R.to)return;
-  if((R.from<=a&&(R.to>=b||R.to>=T))||!c.daily){t+=stat(p).v[id]||0;return}
+  if(utuh&&!c.daily&&(R.one||/hari|minggu/.test(R.label||'')||!(R.from<=a&&(R.to>=b||R.to>=T))))return;if((R.from<=a&&(R.to>=b||R.to>=T))||!c.daily){t+=stat(p).v[id]||0;return}
   Object.keys(db.days).forEach(function(k){if(k.indexOf(p)===0&&k>=R.from&&k<=R.to)t+=db.days[k][id]||0})});return t}
 /* tanya angka: "kemarin pengeluaran pribadi berapa", "kalau modal?", "yang tanggal 5?" */
 function rxTanya(asli,l){
@@ -4909,8 +4910,8 @@ function rxTanya(asli,l){
  R=R||rxRange('bulan ini');CX.ids=ids;CX.range=R;CX.laba=laba;CX.gen=c.generic;CX.umur=0;
  if(R.one&&R.from>todayK())return 'Tanggal itu belum lewat, jadi belum ada angkanya.';
  var per=rxPer(R),Tb=function(L){return '<div class="rbt">'+L.map(function(x){return '<div><span>'+x[0]+'</span><b>'+rpf(x[1])+'</b></div>'}).join('')+'</div>'};
- if(laba){var a=0,o=0;vis().forEach(function(x){var v=rxJml(x.id,R);if(x.type==='in')a+=v;else o+=v});if(!a&&!o)return rxCap(per)+' belum ada catatannya.';return rxCap(per)+(a>=o?' kamu untung <b>'+rpf(a-o)+'</b>.':' kamu rugi <b>'+rpf(o-a)+'</b>.')+' Uang masuk '+rpf(a)+', yang keluar '+rpf(o)+'.'}
- var L=ids.map(function(i){return [esc(rxName(i)),rxJml(i,R),i]}),tot=L.reduce(function(s,x){return s+x[1]},0);
+ if(laba){var a=0,o=0;vis().forEach(function(x){var v=rxJml(x.id,R,1);if(x.type==='in')a+=v;else o+=v});if(!a&&!o)return rxCap(per)+' belum ada catatannya.';return rxCap(per)+(a>=o?' kamu untung <b>'+rpf(a-o)+'</b>.':' kamu rugi <b>'+rpf(o-a)+'</b>.')+' Uang masuk '+rpf(a)+', yang keluar '+rpf(o)+'.'}
+ var L=ids.map(function(i){return [esc(rxName(i)),rxJml(i,R,ids.length>1),i]}),tot=L.reduce(function(s,x){return s+x[1]},0);
  if(L.length>1){var ada=L.filter(function(x){return x[1]}).sort(function(x,y){return y[1]-x[1]});if(!ada.length)return rxCap(per)+' '+(c.generic?'belum ada pengeluaran yang dicatat.':'belum ada isinya.');
   return rxCap(per)+' '+(c.generic?'uang yang keluar':'totalnya')+' <b>'+rpf(tot)+'</b>'+(ada.length>1?', rinciannya:'+Tb(ada)+(c.generic?'Paling besar buat <b>'+rxNm(ada[0][2])+'</b>, sekitar '+Math.round(ada[0][1]/tot*100)+'%.':''):', semuanya '+rxNm(ada[0][2])+'.')}
  var nm=rxNm(L[0][2]),v=L[0][1],k=rxKol(ids[0]);
