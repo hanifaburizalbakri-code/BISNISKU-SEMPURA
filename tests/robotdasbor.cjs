@@ -38,6 +38,17 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
     D = await p.evaluate(() => { const s = monday(new Date()); return sumRange(dk2(new Date(s.getFullYear(), s.getMonth(), s.getDate() - 7)), dk2(new Date(s.getFullYear(), s.getMonth(), s.getDate() - 1))) });
     a = await tanya('laba minggu lalu berapa'); ok(a.includes(rp(D.inc - D.out)), 'minggu lalu: Senin sampai Minggu, tidak tumpang tindih dengan minggu ini');
     if (tgl === '2026-12-24') { a = await tanya('sewa hari ini berapa'); ok(/per bulan/.test(a) && /234\.000/.test(a), 'biaya bulanan yang ditanya langsung tetap dijawab: ' + a.slice(0, 80)) }
+    if (tgl === '2026-12-24') {
+      const D = await p.evaluate(() => perData('y').cur);
+      for (const q of ['setahun ini udah untung berapa', 'untung setahun', 'kinerja usaha 2026']) { a = await tanya(q); ok(!/ada yang salah/.test(a), 'tidak ada pesan error: ' + q + ' => ' + a.slice(0, 60)); if (/omset/.test(a)) ok(a.includes(rp(D.inc)), 'omset setahun = Dasbor') }
+      console.log('— angka yang disebut pakai kata');
+      for (const [s, n] of [['sejuta dua ratus', 1200000], ['sejuta dua ratus ribu', 1200000], ['dua juta tiga ratus', 2300000], ['1 juta 250', 1250000], ['1 jt 50', 1050000], ['sejuta', 1000000], ['sejuta setengah', 1500000], ['sejuta lima ratus rupiah', 1000500], ['1 juta 200 perak', 1000200], ['1.000.200', 1000200], ['1 juta 5 ribu', 1005000], ['seribu lima ratus', 1500], ['dua ratus', 200000], ['850 ribu', 850000], ['tujuh ratus lima puluh ribu', 750000]])
+        { const g = await p.evaluate(s => rxAmts(sNorm(s))[0], s); ok(g === n, s + ' = ' + rp(n) + (g === n ? '' : ', malah ' + g)) }
+      await p.evaluate(() => { RX = null; for (const k in CX) delete CX[k] });
+      a = await tanya('hari ini jualan dapet sejuta dua ratus'); ok(/Rp1\.200\.000/.test(a), 'robot: ' + a.slice(0, 90));
+      await p.evaluate(() => { RX = null });
+      const cmd = await p.evaluate(() => JSON.stringify(parseCmd('omset sejuta dua ratus'))); ok(/1200000/.test(cmd), 'catat pakai suara ikut benar');
+    }
     await p.close();
   }
   ok(errors.length === 0, 'tanpa error halaman' + (errors.length ? ': ' + errors[0] : ''));
