@@ -3134,7 +3134,7 @@ function blnSama(y,m){var s=stat(pre(y,m)),d=new Date().getDate(),r={s:s,d:0,lab
 function perData(p){var n=new Date(),y=n.getFullYear(),m=n.getMonth(),cur,prv,lab,plab;
  if(p==='d'){var t=dk2(n),yd=new Date(y,m,n.getDate()-1);cur=sumRange(t,t);prv=sumRange(dk2(yd),dk2(yd));lab='Hari ini';plab='kemarin'}
  else if(p==='w'){var a=monday(n),pa=new Date(a.getFullYear(),a.getMonth(),a.getDate()-7),pb=new Date(n.getFullYear(),n.getMonth(),n.getDate()-7);cur=sumRange(dk2(a),dk2(n));prv=sumRange(dk2(pa),dk2(pb));lab='Minggu ini';plab='minggu lalu'}
- else if(p==='y'){var c={inc:0,out:0},q={inc:0,out:0};for(var i=0;i<12;i++){var s1=stat(pre(y,i)),s2=stat(pre(y-1,i));if(i<=m){c.inc+=s1.inc;c.out+=s1.out;q.inc+=s2.inc;q.out+=s2.out}}cur=c;prv=q;lab='Tahun '+y;plab=(y-1)+' (periode sama)'}
+ else if(p==='y'){var c={inc:0,out:0},q={inc:0,out:0};for(var i=0;i<12;i++){var s1=stat(pre(y,i)),s2=i===m?blnSama(y-1,i).s:stat(pre(y-1,i));if(i<=m){c.inc+=s1.inc;c.out+=s1.out;q.inc+=s2.inc;q.out+=s2.out}}cur=c;prv=q;lab='Tahun '+y;plab=(y-1)+' (periode sama)'}
  else{var s=stat(pre(y,m)),pm=m?m-1:11,py=m?y:y-1,bs=blnSama(py,pm),ps=bs.s;cur={inc:s.inc,out:s.out};prv={inc:ps.inc,out:ps.out};lab=BL[m];plab=bs.lab}
  return {cur:cur,prv:prv,lab:lab,plab:plab}}
 /* baris rincian sesuai periode */

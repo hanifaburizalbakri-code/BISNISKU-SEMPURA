@@ -36,6 +36,16 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   r = await p.evaluate(() => { db.days = {}; isi(2026, 11, 1, 24, 500000, 200000); db.mv['2026-11'] = { omset: 15000000, modal: 6000000 }; const x = lihat(); db.mv = {}; return x });
   ok(r.prv.inc === 15000000 && r.plab === 'November', 'bulan lalu cuma diisi totalnya: tetap dibanding sebulan penuh dan ditulis November');
 
+  console.log('— Tahun ini');
+  const thn = () => p.evaluate(() => { DPER = 'y'; const P = perData('y'); save(); DASH_H = ''; renDash(); const x = { cur: P.cur, prv: P.prv, plab: P.plab, chg: document.querySelector('#dhero .chg').textContent }; DPER = 'm'; return x });
+  await p.evaluate(() => { db.days = {}; db.mv = {}; for (const y of [2025, 2026]) { isi(y, 10, 1, 30, 100000, 0); isi(y, 11, 1, y === 2025 ? 31 : 24, 100000, 0) } });
+  r = await thn();
+  ok(r.prv.inc === 5400000 && r.cur.inc === 5400000, 'Desember tahun lalu hanya sampai tanggal 24, bulan lain tetap penuh');
+  ok(/^▲ 0,0% dari 2025 \(periode sama\)$/.test(r.chg), 'tahun yang sama persis tidak kelihatan turun: ' + r.chg);
+  await p.evaluate(() => { for (const k of Object.keys(db.days)) if (k.startsWith('2025')) delete db.days[k]; db.mv['2025-12'] = { omset: 3100000 } });
+  r = await thn(); await p.evaluate(() => { db.mv = {} });
+  ok(r.prv.inc === 3100000, 'tahun lalu cuma diisi totalnya: tetap dipakai sebulan penuh');
+
   console.log('— robot');
   const tanya = f => p.evaluate(f => { mm = 11; yy = 2026; return window[f]().replace(/<[^>]+>/g, '') }, f);
   await p.evaluate(() => { db.days = {}; db.mv = {}; isi(2026, 10, 1, 30, 500000, 200000); isi(2026, 11, 1, 24, 550000, 200000); save() });
