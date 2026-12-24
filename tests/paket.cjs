@@ -100,6 +100,12 @@ function tgFake(route) {
   await p.click('#exp1'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => document.getElementById('pw').hidden && !document.getElementById('ex').hidden), 'unduh laporan gratis, tanpa popup paket');
   await p.evaluate(() => { document.getElementById('ex').hidden = true });
+  const cap = await p.evaluate(() => { const asli = plan, f = CanvasRenderingContext2D.prototype.fillText, R = {}; let ada = false;
+    CanvasRenderingContext2D.prototype.fillText = function (t) { if (t === 'Dibuat dengan Bisnisku') ada = true; return f.apply(this, arguments) };
+    for (const x of ['free', 'trial', 'pro', 'max']) { plan = () => x; ada = false; const c = drawReport(repData(1)); R[x] = [ada, c.height] }
+    plan = asli; CanvasRenderingContext2D.prototype.fillText = f; return R });
+  ok(cap.free[0] && cap.trial[0] && !cap.pro[0] && !cap.max[0], 'watermark unduhan: ada di Gratis & masa coba, hilang di Pro & Max');
+  ok(cap.pro[1] < cap.free[1] && cap.max[1] === cap.pro[1], 'tanpa watermark, ruang kosong bawah dirapatkan');
   await p.evaluate(() => { tab(1); try { seg(1) } catch (e) { } });
 
   // Kasir & Stok terkunci, kalkulator tetap bisa

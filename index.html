@@ -2883,9 +2883,11 @@ function repData(k){var C,rows=[],heads,kp,foot,title,file,L=db.lbl||{},nw=new D
  return {brand:brand,title:title,date:date,heads:heads,rows:rows,foot:foot,kpis:kp,file:file}}
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function rcLum(c){var t=document.createElement('canvas');t.width=t.height=1;var q=t.getContext('2d');q.fillStyle=c;q.fillRect(0,0,1,1);var d=q.getImageData(0,0,1,1).data;return(.299*d[0]+.587*d[1]+.114*d[2])/255}
+/* cap "Dibuat dengan Bisnisku" di file unduhan: paket Gratis & masa coba saja; Pro dan Max bersih */
+function expCap(){var p=plan();return p!=='pro'&&p!=='max'}
 function drawReport(R){
  var dk=document.documentElement.getAttribute('data-theme')==='dark',P=dk?{bg:'#0b0b0d',kp:'#17171a',kl:'#9a9aa6',tx:'#f2f2f5',we:'#17171a',al:'#121215',pl:'#0b0b0d',ft:'#26262b',ln:'#2a2a2f',fo:'#8e8e93',ng:'#fb7185',ps:'#4ade80'}:{bg:'#fff',kp:'#f4f7fc',kl:'#5b6b86',tx:'#10213f',we:'#f3f6fc',al:'#fafbfe',pl:'#fff',ft:'#dfe9fb',ln:'#d3dcec',fo:'#8b97b3',ng:'#d92d20',ps:'#0e8a43'},hx=(rcLum(RC[0])+rcLum(RC[1]))/2>.62?'#0a0a0a':'#fff',
- S=1.5,n=R.heads.length,fw=88,W=Math.max(960,fw+(n-1)*132+64),rh=36,H=250+(R.rows.length+2)*rh+60;
+ S=1.5,n=R.heads.length,fw=88,W=Math.max(960,fw+(n-1)*132+64),rh=36,cap=expCap(),H=250+(R.rows.length+2)*rh+(cap?60:32);
  var c=document.createElement('canvas');c.width=Math.round(W*S);c.height=Math.round(H*S);var g=c.getContext('2d');g.scale(S,S);
  g.fillStyle=P.bg;g.fillRect(0,0,W,H);
  var gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,RC[0]);gr.addColorStop(1,RC[1]);g.fillStyle=gr;g.fillRect(0,0,W,120);
@@ -2902,7 +2904,7 @@ function drawReport(R){
   g.font=(foot?'700 ':'')+'13px system-ui,sans-serif';
   r.c.forEach(function(t,i){g.textAlign=i?'right':'left';g.fillStyle=(i===n-1)?(r.m<0?P.ng:r.m>0?P.ps:P.tx):P.tx;g.fillText(t,i?cx(i)+cwid-10:cx(0)+10,y+23)});
   g.strokeStyle=P.ln;g.beginPath();g.moveTo(32,y+rh);g.lineTo(W-32,y+rh);g.stroke();y+=rh});
- g.fillStyle=P.fo;g.font='12px system-ui,sans-serif';g.textAlign='center';g.fillText('Dibuat dengan Bisnisku',W/2,H-24);
+ g.fillStyle=P.fo;g.font='12px system-ui,sans-serif';g.textAlign='center';if(cap)g.fillText('Dibuat dengan Bisnisku',W/2,H-24);
  c.dkr=dk;return c}
 function str2u(s){var u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u}
 function pdfFromJpeg(jpg,w,h,dk){
@@ -6538,7 +6540,7 @@ function fxRows(A){var sm=A.sum,e=A.end,P=A.P,M=function(l,v,o){o=o||{};return {
 function fxDraw(P,W,S){var A=fxPer(P);if(A.none)return null;var Q=fxPal(),R=fxRows(A),rh=32,mg=32,cw=(W-64-24)/2,
  m=document.createElement('canvas').getContext('2d');m.font='13px system-ui,sans-serif';
  var notes=fxNotes().concat(fxWarn(A)),lines=[];notes.forEach(function(t,i){fxWrap(m,(i<fxNotes().length?'• ':'Perlu dicek: ')+t,W-64-20).forEach(function(l){lines.push({t:l,w:i>=fxNotes().length})})});
- var r1=Math.max(R.kas.length,R.ner.length),r2=Math.max(R.br.length,R.alat.length),H=120+24+34+r1*rh+24+34+r2*rh+24+34+lines.length*22+16+60;
+ var r1=Math.max(R.kas.length,R.ner.length),r2=Math.max(R.br.length,R.alat.length),H=120+24+34+r1*rh+24+34+r2*rh+24+34+lines.length*22+16+(expCap()?60:32);
  var c=document.createElement('canvas');c.width=Math.round(W*S);c.height=Math.round(H*S);var g=c.getContext('2d');g.scale(S,S);
  g.fillStyle=Q.P.bg;g.fillRect(0,0,W,H);var gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,RC[0]);gr.addColorStop(1,RC[1]);g.fillStyle=gr;g.fillRect(0,0,W,96);
  g.fillStyle=Q.hx;g.textAlign='left';g.font='700 26px system-ui,sans-serif';g.fillText('Arus kas dan Neraca',mg,46);g.font='600 17px system-ui,sans-serif';g.fillText(fxPLc(P),mg,76);
@@ -6546,7 +6548,7 @@ function fxDraw(P,W,S){var A=fxPer(P);if(A.none)return null;var Q=fxPal(),R=fxRo
  fxTbl(g,Q,mg,y,cw,'Dari untung ke uang tersisa',R.br);fxTbl(g,Q,mg+cw+24,y,cw,'Alat dan nilainya',R.alat);y+=34+r2*rh+24;
  g.fillStyle=RC[0];g.fillRect(mg,y,W-64,34);g.fillStyle=Q.hx;g.font='700 13px system-ui,sans-serif';g.textAlign='left';g.fillText('Catatan',mg+10,y+22);y+=34;
  g.font='13px system-ui,sans-serif';lines.forEach(function(o){g.fillStyle=o.w?Q.P.ng:Q.P.tx;g.fillText(o.t,mg+10,y+20);y+=22});
- g.fillStyle=Q.P.fo;g.font='12px system-ui,sans-serif';g.textAlign='center';g.fillText('Dibuat dengan Bisnisku',W/2,H-24);c.dkr=Q.dk;return c}
+ g.fillStyle=Q.P.fo;g.font='12px system-ui,sans-serif';g.textAlign='center';if(expCap())g.fillText('Dibuat dengan Bisnisku',W/2,H-24);c.dkr=Q.dk;return c}
 function pdfMulti(cs,dk){var PW=595,PH=842,parts=[],off=[],len=0,np=cs.length,N=3+np*3;
  function add(b){var u=typeof b==='string'?str2u(b):b;parts.push(u);len+=u.length}
  function obj(k,s){off[k]=len;add(k+' 0 obj\n'+s+'\nendobj\n')}
