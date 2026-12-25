@@ -24,6 +24,8 @@ const AUDIT = ([sel, MIN]) => {
     const layers = [], er = el.getBoundingClientRect(), cx = er.left + er.width / 2, cy = er.top + er.height / 2;
     for (let x = el; x && x !== document.documentElement; x = x.parentElement) {
       if (x !== el) { const xr = x.getBoundingClientRect(); if (cx < xr.left || cx > xr.right || cy < xr.top || cy > xr.bottom) continue } // teks diletakkan di luar kotak induk (mis. label di bawah tombol bulat): latar induk itu bukan latarnya
+      // tema biru: latar navy halaman selain Dasbor adalah lapisan #mbg di belakang kepala, bukan induk teksnya
+      if (x === document.body) { const g = document.getElementById('mbg'), gr = g && g.getBoundingClientRect(); if (g && getComputedStyle(g).display !== 'none' && el.closest('.ttl,#mh,#pbk') && cx >= gr.left && cx <= gr.right && cy >= gr.top && cy <= gr.bottom) { layers.push({ set: stops(getComputedStyle(g).backgroundImage).filter(c => c[3] >= .95) }); break } }
       const cs = getComputedStyle(x);
       if (cs.backgroundImage && cs.backgroundImage !== 'none' && /gradient/.test(cs.backgroundImage)) { const all = stops(cs.backgroundImage), op = all.filter(c => c[3] >= .95), tr = all.filter(c => c[3] >= .5 && c[3] < .95); // gradasi berlapis: sapuan tembus pandang digambar di atas gradasi padat di lapisan yang sama, bukan di atas halaman
         const st = op.length ? op.concat(...tr.map(t => op.map(o => blend(t, o)))) : all.filter(c => c[3] > .5); if (st.length) { layers.push({ set: st }); break } }
