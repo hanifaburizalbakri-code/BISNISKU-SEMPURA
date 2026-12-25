@@ -22,6 +22,13 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   const hp = await p.evaluate(() => { const r = {}; ['d', 'w', 'm', 'y'].forEach(k => { DPER = k; const P = perData(k); r[k] = [P.cur.inc, P.cur.out, P.prv.inc, P.prv.out] }); return r });
   await p.close();
 
+  console.log('— karyawan di Hitam Putih');
+  p = await buka(390, 0, 1); await p.evaluate(() => { labaHid = () => true; DASH_H = ''; renDash() }); await W(p, 900);
+  ok(await p.evaluate(() => !document.getElementById('dbub') && !/Net profit/.test(document.getElementById('dash').textContent)), 'kartu laba tiap bulan tidak tampil');
+  for (const sel of ['#dash .dbars']) { const el = await p.$(sel); ok(!!el, sel + ' ada'); await el.scrollIntoViewIfNeeded(); await W(p, 600); const r = await el.boundingBox(); await p.mouse.move(r.x + r.width * .6, r.y + r.height / 2); await p.mouse.down(); await p.mouse.move(r.x + r.width * .7, r.y + r.height / 2, { steps: 4 }); await W(p, 200);
+    const tip = await p.evaluate(() => [...document.querySelectorAll('.dtip.on')].map(e => e.textContent).join(' ')); ok(/Omset/.test(tip) && !/Laba/.test(tip), sel + ' digeser: omset tampil, laba tidak'); await p.mouse.up(); await W(p, 1800) }
+  await p.close();
+
   console.log('— angka sama');
   p = await buka(390, 0);
   ok(await p.evaluate(() => effStyle() === 'modern' && !!document.querySelector('.zb-kd') && !document.querySelector('.dper')), 'tema biru terbuka di tes');
