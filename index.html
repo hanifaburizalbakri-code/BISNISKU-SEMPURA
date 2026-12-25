@@ -2631,6 +2631,28 @@ html[data-style="modern"][data-theme] #hd #ownb.ob-b[hidden]{display:none}
 .es-x{border:0;background:none;color:var(--em);font:inherit;font-size:12px;min-height:36px;padding:0;cursor:pointer}
 #kas2.kpd2 .ktw:first-child .kt,#kas2.kpd2 .klr:first-child{outline:2px solid #2A3BEA;outline-offset:2px}
 html[data-style="warna"] #kas2.kpd2 .ktw:first-child .kt,html[data-style="warna"] #kas2.kpd2 .klr:first-child{outline-color:var(--ink)}
+/* tema biru: bar keranjang Belanja, layar tunggu tanpa kotak, konfirmasi naik dari bawah */
+html[data-style="modern"][data-theme] .bcart{background:#2A3BEA;color:#fff}
+html[data-style="modern"][data-theme] .bcart .bci{background:#fff;color:#2A3BEA}
+html[data-style="modern"][data-theme] .bcart button{background:#fff!important;color:#2A3BEA!important}
+html[data-style="modern"] #busy{background:var(--bg,#fff);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-style="modern"]:not([data-theme="dark"]) #busy{background:#fff}
+html[data-style="modern"] #busy .bzc{background:transparent;box-shadow:none;padding:0 12px}
+html[data-style="modern"] #busy .bzs{gap:10px;height:24px}
+html[data-style="modern"] #busy .bzs i{width:12px;height:12px;background:#2A3BEA;animation:uw 1.1s cubic-bezier(.45,0,.55,1) infinite}
+html[data-style="modern"][data-theme="dark"] #busy .bzs i{background:#4C6BFF}
+html[data-style="modern"] #busy .bzs i:nth-child(2){animation-delay:.14s}html[data-style="modern"] #busy .bzs i:nth-child(3){animation-delay:.28s}
+html[data-style="modern"]:not(.cv) #dlp{background:var(--bg,#fff);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-style="modern"]:not([data-theme="dark"]):not(.cv) #dlp{background:#fff}
+html[data-style="modern"] #dlp .bzc{background:transparent;box-shadow:none}
+html[data-style="modern"] #dlp .bzs i{background:#2A3BEA}
+@keyframes uw{0%,70%,100%{transform:scale(.65);opacity:.3}35%{transform:scale(1.15);opacity:1}}
+html[data-style="modern"]:not([data-theme="dark"]).spcv #spl{background:#fff}
+html[data-style="modern"] #dlg{align-items:end;place-items:end center;padding:0}
+html[data-style="modern"] #dlg>*{width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:28px 28px 0 0;padding-bottom:calc(24px + var(--sab,env(safe-area-inset-bottom,0px)));animation:usheet .32s cubic-bezier(.22,1,.36,1) both}
+@keyframes usheet{from{transform:translateY(100%)}}
+html[data-style="modern"] #dlg .dlbt{flex-direction:column-reverse!important;flex-wrap:nowrap}html[data-style="modern"] #dlg .dlbt button{width:100%!important;min-height:50px;flex:none!important}
+@media (prefers-reduced-motion:reduce){html[data-style="modern"] #dlg>*{animation:none}html[data-style="modern"] #busy .bzs i{animation-duration:2s}}
 /* Analisis produk tema biru: susunan sama, warna biru */
 html[data-style="modern"] #gpro.an{--a0:#F7F8FC;--a1:#fff;--a2:#0E1033;--a3:#6C7090;--a4:#E9EBF4;--a5:#2A3BEA;--a6:#fff;--a7:#2A3BEA}
 html[data-style="modern"][data-theme="dark"] #gpro.an{--a0:#000;--a1:#0F0F10;--a2:#fff;--a3:#9A9CA8;--a4:#232326;--a7:#8F9BFF}
