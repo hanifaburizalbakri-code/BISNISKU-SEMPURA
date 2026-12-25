@@ -18,7 +18,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   console.log('— masih dikunci');
   let p = await buka(390, 0, 1);
   ok(await p.evaluate(() => PRO_TUTUP === true && effStyle() === 'foto' && document.documentElement.dataset.style === 'warna' && !document.querySelector('.zb-kd') && !!document.querySelector('.dper')), 'pengguna tetap melihat Hitam Putih');
-  ok(await p.evaluate(() => getComputedStyle(document.getElementById('zb-bl')).display === 'none' && ![...document.fonts].some(f => /Funnel/.test(f.family) && f.status !== 'unloaded')), 'lonceng dan huruf biru tidak ikut dimuat');
+  ok(await p.evaluate(() => getComputedStyle(document.getElementById('zb-bl')).display === 'none' && ![...document.fonts].some(f => /Instrument/.test(f.family) && f.status !== 'unloaded')), 'lonceng dan huruf biru tidak ikut dimuat');
   const hp = await p.evaluate(() => { const r = {}; ['d', 'w', 'm', 'y'].forEach(k => { DPER = k; const P = perData(k); r[k] = [P.cur.inc, P.cur.out, P.prv.inc, P.prv.out] }); return r });
   await p.close();
 
@@ -70,6 +70,28 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   await p.evaluate(() => { brTutup(); labaHid = window._lh; DPM = 'out'; DASH_H = ''; renDash() }); await W(p, 500);
   await p.evaluate(() => { document.documentElement.classList.add('pfree') }); ok(await p.evaluate(() => ['dch', 'dpie', 'dbub', 'dal'].every(i => getComputedStyle(document.getElementById(i)).display === 'none') && getComputedStyle(document.getElementById('dhero')).display !== 'none'), 'paket Free: kartu berbayar tetap tersembunyi'); await p.evaluate(() => { document.documentElement.classList.remove('pfree') });
   ok(await p.evaluate(() => barGelap(false) === true && (tab(1), barGelap(false) === false) && (tab(0), true)), 'jam dan baterai: putih di Dasbor, gelap di halaman lain');
+
+  console.log('— Catat, Atur kartu, dan batang bulan');
+  await p.evaluate(() => { document.documentElement.classList.remove('pfree'); tab(0); DASH_H = ''; renDash() }); await W(p, 500);
+  await p.click('.dqa [data-q="add"]'); await W(p, 600);
+  ok(await p.evaluate(() => { const i = document.querySelectorAll('#qef .zfi'); return document.getElementById('qe').classList.contains('zb-s') && i.length === dcols().length && !!document.querySelector('#qef .zb-qin .zfi') && getComputedStyle(document.getElementById('qex')).display === 'none' }), 'Catat: semua kolom ada, uang masuk di atas');
+  await p.fill('#qef .zb-qin .zfi', '777000'); await p.click('#qes'); await W(p, 700);
+  ok(await p.evaluate(() => db.days['2026-12-24'].omset === 777000 && document.getElementById('qe').hidden), 'Catat: angka tersimpan dan lembar tertutup');
+  await p.click('.dqa [data-q="add"]'); await W(p, 600); await p.click('#qe .zb-x'); await W(p, 500); ok(await p.evaluate(() => document.getElementById('qe').hidden), 'Catat: tombol silang menutup');
+  await p.evaluate(() => dlayOpen()); await W(p, 500);
+  const urut = () => p.evaluate(() => dLay().o.join()); const u0 = await urut();
+  await p.click('#dlay [data-dn="dqa"]'); await W(p); ok(u0 !== await urut(), 'Atur kartu: panah memindahkan kartu');
+  await p.click('#dlayr'); await W(p); ok(u0 === await urut(), 'Atur kartu: kembalikan susunan awal');
+  await p.click('#dlay [data-vz="dal"]'); await W(p); ok(await p.evaluate(() => dLay().h.includes('dal')), 'Atur kartu: sakelar menyembunyikan'); await p.click('#dlay [data-vz="dal"]'); await W(p);
+  await p.click('#dlay .zb-x'); await W(p, 500); ok(await p.evaluate(() => document.getElementById('dlay').hidden && !dLay().h.length), 'Atur kartu: tombol silang menutup');
+  await p.evaluate(() => { pFree = () => true; dlayOpen() }); await W(p, 400); ok(await p.evaluate(() => document.querySelectorAll('#dlay .zb-kc').length > 0 && !document.querySelector('#dlay [data-vz="dbub"]')), 'paket gratis: kartu Pro terkunci'); await p.evaluate(() => { pFree = () => false; dlayClose() }); await W(p, 500);
+  await p.evaluate(() => document.getElementById('dbub').scrollIntoView({ block: 'center' })); await W(p, 400); await p.click('#dbub [data-m="10"]'); await W(p);
+  ok(await p.evaluate(() => { const q = stat(pre(2026, 10)); return document.querySelector('.zb-pb').textContent.includes(rpf(Math.abs(q.net))) && document.querySelector('#dbub [data-m="10"]').getAttribute('aria-pressed') === 'true' }), 'batang November: angkanya muncul');
+  await p.evaluate(() => { db.style = 'foto'; applyTheme(); renDash(); qeOpen() }); await W(p, 500);
+  ok(await p.evaluate(() => !document.getElementById('qe').classList.contains('zb-s') && !document.querySelector('#qe .zb-hd') && !document.querySelector('#qef .zb-qc')), 'Catat di Hitam Putih tetap seperti dulu');
+  await p.evaluate(() => { qeClose(); dlayOpen() }); await W(p, 500);
+  ok(await p.evaluate(() => !document.getElementById('dlay').classList.contains('zb-s') && !!document.querySelector('#dlayv .dlr') && !document.querySelector('#dlay .zb-hd')), 'Atur dasbor di Hitam Putih tetap seperti dulu');
+  await p.evaluate(() => { dlayClose(); db.style = 'modern'; applyTheme(); renDash() }); await W(p, 500);
 
   console.log('— ganti tema bolak-balik');
   ok(await p.evaluate(() => { db.style = 'foto'; applyTheme(); renDash(); const a = !!document.querySelector('.dper') && !document.querySelector('.zb-kd'); db.style = 'modern'; applyTheme(); renDash(); return a && !!document.querySelector('.zb-kd') && !document.querySelector('.dper') }), 'Dasbor ikut berganti tanpa sisa tampilan');

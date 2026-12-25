@@ -113,7 +113,7 @@ const AUDIT = ([sel, MIN]) => {
       if (!(k.wide > .88)) fails.push(tag + ': bar bawah belum selebar layar (' + k.wide + ')');
       await p.evaluate(() => tab(0)); await p.waitForTimeout(400);
       const mx = await p.evaluate(() => { DRG = 7; dSet('dch', dChart()); const e = document.querySelector('.dbars i.mx'); return e ? getComputedStyle(e).backgroundColor : null });
-      if (mx !== 'rgb(42, 94, 230)') fails.push(tag + ': batang omset tertinggi tidak biru (' + mx + ')');
+      if (mx !== 'rgb(42, 59, 234)') fails.push(tag + ': batang omset tertinggi tidak biru (' + mx + ')');
       else console.log('  ok  ' + tag + ': kapsul membungkus 5 tombol sama besar, batang tertinggi biru');
     }
     if (st === 'warna') { // Hitam Putih: tidak boleh ada teks oranye/biru sisa tema Profesional (mis. tautan Detail)
