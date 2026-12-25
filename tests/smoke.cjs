@@ -20,7 +20,8 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   step = 'tab'; for (const t of [1, 2, 3, 4, 5, 0]) await p.evaluate(t => tab(t), t); ok(true, 'semua tab bisa dibuka');
   step = 'catat'; await p.evaluate(() => qeOpen()); await p.fill('#qe_omset', '1500000'); await p.click('#qes');
   ok(await p.evaluate(() => db.days[todayK()].omset) === 1500000, 'catat cepat menyimpan omset');
-  step = 'produk'; await p.evaluate(() => { db.kv = 'g'; tab(5) }); ok(await p.evaluate(() => !!document.getElementById('kform')), 'kasir kosong langsung minta isi produk');
+  step = 'produk'; await p.evaluate(() => { db.kv = 'g'; tab(5) }); ok(await p.evaluate(() => !document.getElementById('kform') && !!document.querySelector('#kas2 [data-kf="new"]')), 'kasir kosong: hanya panduan dan tombol Tambah produk');
+  await p.click('#kas2 [data-kf="new"]');
   await p.fill('#xpn', 'Molen'); await p.fill('#xpp', '2000'); await p.fill('#xpc', '900'); await p.click('#kfs');
   ok(await p.evaluate(() => db.prod.length === 1 && !document.getElementById('kform') && !!document.querySelector('#kas2 .kt')), 'simpan produk: produk langsung tampil di atas, form tertutup');
   step = 'kasir'; await p.click('#kas2 .kt >> nth=0'); await p.click('#kas2 .kt >> nth=0'); await p.click('#kas2 .kt >> nth=0'); await p.click('#kas2 .kmb');
