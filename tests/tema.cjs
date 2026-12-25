@@ -68,7 +68,7 @@ async function open(b, init, scheme) {
 
   step = 'gelap lain';
   p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); localStorage.setItem('laporan-lapak-v2', JSON.stringify({ days: {}, sa: {}, man: {}, style: 'modern', theme: 'dark', sv: 2 })); localStorage.setItem('bisnisku-r1', '1'); sessionStorage.setItem('t', '1') } });
-  ok(await p.evaluate(() => { const c = getComputedStyle(document.documentElement); return getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)' && c.getPropertyValue('--surf').trim().toUpperCase() === '#0F0F10' && c.getPropertyValue('--p1').trim().toUpperCase() === '#6F7DFF' }), 'Profesional gelap: latar hitam pekat, kartu #0F0F10, biru #6F7DFF');
+  ok(await p.evaluate(() => { const c = getComputedStyle(document.documentElement); return getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)' && c.getPropertyValue('--surf').trim().toUpperCase() === '#0F0F10' && c.getPropertyValue('--p1').trim().toUpperCase() === '#2A3BEA' }), 'Profesional gelap: latar hitam pekat, kartu #0F0F10, biru #2A3BEA');
   await p.evaluate(() => { db.style = 'foto'; applyTheme() });
   ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)' && getComputedStyle(document.documentElement).getPropertyValue('--p1').trim().toUpperCase() === '#FFFFFF'), 'Hitam Putih gelap: latar hitam pekat, aksen putih');
   await p.evaluate(() => { db.style = 'foto'; db.theme = 'light'; save(); applyTheme() });
