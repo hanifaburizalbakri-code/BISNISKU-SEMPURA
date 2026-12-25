@@ -103,7 +103,7 @@ const AUDIT = ([sel, MIN]) => {
       await reset(); await p.evaluate(() => tab(1)); await p.waitForTimeout(500);
       const q = await p.evaluate(() => { const i = document.getElementById('navind'); return { pill: i ? +getComputedStyle(i).opacity : 0, w: i ? i.getBoundingClientRect().width : 0, acc: getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() } });
       if (!(q.pill > .9 && q.w > 20)) fails.push(tag + ': kapsul aktif di tombol bawah tidak terlihat (' + JSON.stringify(q) + ')');
-      if (q.acc.toUpperCase() !== '#F29A49') fails.push(tag + ': aksen oranye bukan #F29A49 (' + q.acc + ')');
+      if (q.acc) fails.push(tag + ': masih ada aksen oranye lama (' + q.acc + ')');
       await p.evaluate(() => tab(5)); await p.waitForTimeout(500);
       const k = await p.evaluate(() => { const nv = document.getElementById('nav'), i = document.getElementById('navind'), m = document.getElementById('micb'), bs = [].slice.call(nv.querySelectorAll('button')); const ir = i.getBoundingClientRect(), mr = m.getBoundingClientRect(), nr = nv.getBoundingClientRect(); return { pill: +getComputedStyle(i).opacity, cover: ir.left <= mr.left + 4 && ir.right >= mr.right - 4 && ir.height >= mr.height - 2, h: bs.map(b => Math.round(b.getBoundingClientRect().height)), sv: bs.map(b => Math.round(Math.max.apply(null, [].map.call(b.querySelectorAll(':scope > svg'), x => x.getBoundingClientRect().width)))), top: bs.map(b => Math.round(b.getBoundingClientRect().top)), inBar: mr.top >= nr.top - 1 && mr.bottom <= nr.bottom + 1, bg: getComputedStyle(m).backgroundColor, wide: nr.width / innerWidth } });
       const same = a => a.every(v => Math.abs(v - a[0]) <= 1);
@@ -112,9 +112,9 @@ const AUDIT = ([sel, MIN]) => {
       if (k.bg !== 'rgba(0, 0, 0, 0)') fails.push(tag + ': tombol Kasir masih punya latar sendiri (' + k.bg + ')');
       if (!(k.wide > .88)) fails.push(tag + ': bar bawah belum selebar layar (' + k.wide + ')');
       await p.evaluate(() => tab(0)); await p.waitForTimeout(400);
-      const mx = await p.evaluate(() => { const e = document.querySelector('.dbars i.mx'); return e ? getComputedStyle(e).backgroundColor : null });
-      if (mx !== 'rgb(242, 154, 73)') fails.push(tag + ': batang omset tertinggi tidak oranye (' + mx + ')');
-      else console.log('  ok  ' + tag + ': kapsul membungkus 5 tombol sama besar, batang tertinggi oranye');
+      const mx = await p.evaluate(() => { DRG = 7; dSet('dch', dChart()); const e = document.querySelector('.dbars i.mx'); return e ? getComputedStyle(e).backgroundColor : null });
+      if (mx !== 'rgb(42, 94, 230)') fails.push(tag + ': batang omset tertinggi tidak biru (' + mx + ')');
+      else console.log('  ok  ' + tag + ': kapsul membungkus 5 tombol sama besar, batang tertinggi biru');
     }
     if (st === 'warna') { // Hitam Putih: tidak boleh ada teks oranye/biru sisa tema Profesional (mis. tautan Detail)
       const f0 = fails.length;

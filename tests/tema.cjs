@@ -32,7 +32,7 @@ async function open(b, init, scheme) {
   ok(await p.evaluate(() => document.documentElement.getAttribute('data-style') === 'modern' && db.style === 'modern'), 'pengguna baru: tema Profesional jadi bawaan');
   ok(await p.evaluate(() => db.theme === 'auto'), 'pengguna baru: mode gelap ikut pengaturan HP');
   await p.waitForTimeout(1500);
-  ok(await p.evaluate(() => !document.documentElement.classList.contains('pre') && getComputedStyle(document.querySelector('#dash .dhero')).opacity === '1'), 'dasbor tampil setelah animasi masuk (tidak tersembunyi terus)');
+  ok(await p.evaluate(() => !document.documentElement.classList.contains('pre') && getComputedStyle(document.querySelector('#dash #dhero')).opacity === '1'), 'dasbor tampil setelah animasi masuk (tidak tersembunyi terus)');
   await p.evaluate(() => { db.style = 'tinta'; save(); applyTheme(); renDash() }); await p.waitForTimeout(300);
   ok(await p.evaluate(() => db.style === 'modern' && document.documentElement.getAttribute('data-style') === 'modern'), 'tema Clean sudah dihapus: pengguna lama dipindah ke Profesional');
   await p.evaluate(() => { db.style = 'simple'; save(); applyTheme() });
@@ -47,7 +47,7 @@ async function open(b, init, scheme) {
   ok(await p.evaluate(() => db.style === 'modern' && localStorage.getItem('bisnisku-r1') === '1'), 'pengguna lama tema bawaan "Penuh warna": dipindah sekali ke Profesional');
   await p.evaluate(() => { db.style = 'modern'; save(); applyTheme(); prof(); renDash() }); await p.waitForTimeout(300);
   ok(await p.evaluate(() => document.getElementById('nm').textContent === 'Dapur Molen'), 'nama usaha tampil di kepala');
-  ok(await p.evaluate(() => { const r = document.getElementById('drec'); return getComputedStyle(r).display === 'block' && r.querySelectorAll('.drx').length === 4 }), 'catatan terakhir tampil (4 baris)');
+  ok(await p.evaluate(() => { const r = document.getElementById('drec'); return getComputedStyle(r).display === 'block' && r.querySelectorAll('.zb-rw').length === 4 }), 'catatan terakhir tampil (4 baris)');
   ok(await p.evaluate(() => /\+Rp100\.000/.test(document.getElementById('drec').textContent)), 'catatan terakhir berisi omset hari ini');
   ok(await p.evaluate(() => !!document.querySelector('#dbub') && !!document.querySelector('.dqa [data-q="bk"]') && !!document.querySelector('.dqa [data-q="cal"]') && !!document.querySelector('.dqa [data-q="nota"]') && !!document.querySelector('#drec')), 'kartu lama tetap ada + tombol Kalkulator & Nota');
 
@@ -61,14 +61,14 @@ async function open(b, init, scheme) {
 
   step = 'gelap';
   p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); sessionStorage.setItem('t', '1') } }, 'dark');
-  ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && getComputedStyle(document.body).backgroundColor === 'rgb(15, 20, 28)'), 'HP mode gelap: Profesional latar slate #0F141C (beda dari Hitam Putih)');
+  ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)'), 'HP mode gelap: Profesional latar hitam pekat (pilihan Hanif)');
   await p.reload(); await p.waitForTimeout(1500);
   ok(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark'), 'saat dibuka ulang langsung gelap (tanpa kedip terang)');
   await p.close();
 
   step = 'gelap lain';
   p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); localStorage.setItem('laporan-lapak-v2', JSON.stringify({ days: {}, sa: {}, man: {}, style: 'modern', theme: 'dark', sv: 2 })); localStorage.setItem('bisnisku-r1', '1'); sessionStorage.setItem('t', '1') } });
-  ok(await p.evaluate(() => { const c = getComputedStyle(document.documentElement); return getComputedStyle(document.body).backgroundColor === 'rgb(15, 20, 28)' && c.getPropertyValue('--surf').trim().toUpperCase() === '#171D28' && c.getPropertyValue('--p1').trim().toUpperCase() === '#4D7CFF' && c.getPropertyValue('--acc').trim().toUpperCase() === '#F29A49' }), 'Profesional gelap: slate #0F141C, kartu #171D28, biru #4D7CFF, oranye tetap aktif');
+  ok(await p.evaluate(() => { const c = getComputedStyle(document.documentElement); return getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)' && c.getPropertyValue('--surf').trim().toUpperCase() === '#0F0F10' && c.getPropertyValue('--p1').trim().toUpperCase() === '#5C87F5' }), 'Profesional gelap: latar hitam pekat, kartu #0F0F10, biru #5C87F5');
   await p.evaluate(() => { db.style = 'foto'; applyTheme() });
   ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)' && getComputedStyle(document.documentElement).getPropertyValue('--p1').trim().toUpperCase() === '#FFFFFF'), 'Hitam Putih gelap: latar hitam pekat, aksen putih');
   await p.evaluate(() => { db.style = 'foto'; db.theme = 'light'; save(); applyTheme() });
@@ -91,7 +91,7 @@ async function open(b, init, scheme) {
   step = 'widget';
   p = await open(b, () => { if (!sessionStorage.getItem('t')) { localStorage.clear(); sessionStorage.setItem('t', '1') } });
   await p.evaluate(() => dlayOpen()); await p.click('[data-dn="dqa"]'); await p.click('[data-vz="dbub"]'); await p.click('#dlayok'); await p.waitForTimeout(400);
-  ok(await p.evaluate(() => { const ids = [...document.querySelectorAll('#dash > .dsec, #dash > .dqa, #dash > .dhero')].map(e => e.id || 'dqa'); return ids.indexOf('dtgt') < ids.indexOf('dqa') && !document.getElementById('dbub') }), 'widget bisa dipindah dan disembunyikan');
+  ok(await p.evaluate(() => { const ids = [...document.querySelectorAll('#dash > .dsec, #dash > .dqa, #dash > #dhero')].map(e => e.id || 'dqa'); return ids.indexOf('dtgt') < ids.indexOf('dqa') && !document.getElementById('dbub') }), 'widget bisa dipindah dan disembunyikan');
   await p.reload(); await p.waitForTimeout(2800);
   ok(await p.evaluate(() => !document.getElementById('dbub') && db.dlay.h.indexOf('dbub') >= 0), 'susunan widget tersimpan setelah dibuka ulang');
   await p.evaluate(() => { dlayOpen(); document.getElementById('dlayr').click(); dlayClose() });

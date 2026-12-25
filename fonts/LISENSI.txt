@@ -1,4 +1,5 @@
 Huruf yang dipakai Bisnisku (disimpan lokal, tidak diunduh dari internet):
 - Inter & Inter Display — Rasmus Andersson, SIL Open Font License 1.1 (https://rsms.me/inter/)
 - Lora (miring) — Cyreal, SIL Open Font License 1.1 (https://fonts.google.com/specimen/Lora)
+- Funnel Display — The Funnel Project Authors, SIL Open Font License 1.1 (https://github.com/Dicotype/Funnel), dipakai tema biru
 File di folder ini adalah potongan (subset) huruf Latin dari versi aslinya.

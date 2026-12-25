@@ -91,6 +91,7 @@ localStorage WebView  (isi terenkripsi "enc1:..." di Android)
 - Ikon aplikasi ikut tema lewat activity-alias `IkonPro/IkonClean/IkonSimple/IkonFoto`, diganti saat aplikasi ditinggalkan (`onStop`).
 - Rumus warna 60/30/10: aksen **hanya** di tombol utama. Huruf: Inter + Lora miring (lokal, folder `fonts/`).
 - Widget dasbor bisa dipindah & disembunyikan (`db.dlay = {o: urutan, h: tersembunyi}`), kartu laba selalu tampil.
+- **Tema biru baru** (`modern`, masih dikunci `PRO_TUTUP`): dipasang per halaman. Sudah: Dasbor dan menu bawah. CSS di blok "TEMA BIRU PROFESIONAL", semua nama kelas berawalan `zb-`. JS di blok "TEMA BIRU: Dasbor" (`brHero`, `brChart`, `brPie`, `brRec`, `brBub`), dipanggil dari `dHero`, `dChart`, dan seterusnya kalau `biru()`. Hitungan memakai fungsi yang sama dengan Hitam Putih.
 - CSS: `<style id="tinta">`, `<style id="simple">`, `<style id="gerak">` (animasi + gelap Profesional/Foto + atur dasbor).
 
 ## Tes
@@ -103,6 +104,7 @@ localStorage WebView  (isi terenkripsi "enc1:..." di Android)
 | `tests/store.cjs` | lapisan Store |
 | `tests/billing.cjs` | langganan Google Play (tiruan) |
 | `tests/tema.cjs` | tema, mode gelap, kunci tema per paket, widget dasbor |
+| `tests/biru.cjs` | tema biru: angka Dasbor sama dengan Hitam Putih, menu, target, tombol kembali, karyawan, paket Free, HP kecil |
 | `tests/robotai.cjs` | robot dibantu AI: izin dulu, satu kalimat satu kali kirim, data pribadi tidak dikirim, gagal jaringan, laba khusus pemilik |
 | `tests/bebanlayar.cjs` | beban gambar halaman Buku (kepala tabel tidak boleh hilang) |
 | `tests/bandingbulan.cjs` | banding bulan lalu di tanggal yang sama (Dasbor dan robot) |
