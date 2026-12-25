@@ -3,9 +3,9 @@ name = "bisnisku-billing"
 main = "src/index.js"
 compatibility_date = "2024-12-01"
 workers_dev = true
-# Log sementara untuk cek token Play Integrity (hanya "ada/tidak", tanpa nilai token). Matikan lagi setelah selesai.
+# Catatan teknis (log) server sengaja dimatikan supaya data pengguna yang tercatat sesedikit mungkin. Nyalakan sementara hanya saat mencari gangguan.
 [observability]
-enabled = true
+enabled = false
 # Secret (diisi otomatis oleh GitHub Action, tidak pernah ditulis di sini):
 #   PLAY_SA_JSON  -> kunci akun layanan Google (bisnisku-billing@bisnisku-516313)
 [vars]
