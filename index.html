@@ -647,7 +647,7 @@ html.nt .rm,html.nt .mvb{background:var(--surf);border-color:var(--bd);color:var
 html #spl,html.nt #spl{opacity:0;pointer-events:none;animation:splo .01s linear 0s forwards}
 /* layar buka baru: logo aplikasi di tengah, warna latar tema; tampil hanya saat html.spon, hilang halus saat aplikasi siap (html.spx) */
 /* logo pembuka BISNISKU: ikon biru + titik oranye + kilau cahaya, total ±1,2 detik; hanya transform & opacity supaya ringan di HP */
-#spl .spw{position:relative;width:88px;height:88px}
+#spl .spw{position:relative;width:88px;height:88px;transform:translateY(-30px)}
 #spl .spt{position:absolute;top:100%;left:50%;width:280px;margin-left:-140px;padding-top:18px;text-align:center}
 #spl .spi{position:relative;width:88px;height:88px;border-radius:24px;overflow:hidden;background:linear-gradient(135deg,#4C6BFF,#2A3BEA 50%,#14207A);box-shadow:0 10px 24px rgba(18,58,169,.26);animation:spPop .5s cubic-bezier(.34,1.56,.64,1) both}
 #spl .spi svg{position:absolute;inset:0;width:100%;height:100%}
@@ -3355,7 +3355,7 @@ rv(document.querySelectorAll('section h2,section .lg,section .note'));
 var LBK='bisnisku-lb',bkSkip=false;
 function lbGet(){try{return +localStorage.getItem(LBK)||0}catch(e){return 0}}
 function lbSet(){try{localStorage.setItem(LBK,String(Date.now()))}catch(e){}}
-function mbgSet(){var h=document.documentElement,c=document.querySelector('#p'+(h.getAttribute('data-tab')||0)+'>.mcurve'),g=$('mbg');if(g&&c&&c.offsetParent)g.style.height=(c.getBoundingClientRect().top+window.scrollY+25)+'px'}
+function mbgSet(){var h=document.documentElement,c=document.querySelector('#p'+(h.getAttribute('data-tab')||0)+'>.mcurve'),g=$('mbg');if(g&&c&&c.offsetParent){var y=25,e=c;while(e){y+=e.offsetTop;e=e.offsetParent}g.style.height=y+'px'}}
 function cloudSet(){var b=$('zb-cl');if(!b)return;var has=Object.keys(db.days||{}).length>0,t=lbGet(),days=t?Math.floor((Date.now()-t)/864e5):999,show=biru()&&!(typeof accEmail==='function'&&accEmail());b.hidden=!show;b.classList.toggle('dot',show&&has&&days>=7)}
 function bkInfo(){cloudSet();var t=lbGet(),has=Object.keys(db.days||{}).length>0,days=t?Math.floor((Date.now()-t)/864e5):999;
  $('lbinfo').textContent=t?'Cadangan file terakhir: '+new Date(t).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'Belum pernah dicadangkan ke file.';
@@ -4103,12 +4103,12 @@ function loginStart(mode){var old=accEmail(),email,L,TK,sw=mode==='switch';if(AC
  .then(function(){ACC.login=true;return gLogin()}).then(function(e){email=e;clearTimeout(ACC.lt);if(sw&&e===old)throw new Error('sama');if(mode==='first')glogMsg('Memeriksa data di Google Drive…',true);if(sw&&!document.documentElement.classList.contains('spcv'))cvNow('Menyiapkan akun',e);return sw?swLimit(gdTok()):gdTok()})
  .then(function(t){TK=t;return gdList(t)}).then(function(list){L=list;var bp=gdBest(TK,L);if(!sw)return bp;return Promise.race([bp,new Promise(function(_,rj){setTimeout(function(){rj(new Error('Internet lambat, data akun baru belum bisa diambil dari Google Drive. Akun lama tetap dipakai, coba lagi saat internet lebih stabil.'))},25000)})])}).then(function(best){if(best)L=[best].concat(L.filter(function(x){return x.id!==best.id}));else L=[];ACC.login=false;
    if(mode==='switch'){
-    if(L.length){try{if(window.__DUR&&__DUR.dsHistClear)__DUR.dsHistClear()}catch(x){}HIST.off=true;accSet(email);var w0=$('dlw');if(w0)w0.textContent='Mengembalikan data dari Google Drive. Jangan tutup aplikasi ya.';spMsg('Mengembalikan data dari Google Drive. Jangan tutup aplikasi ya.');return gdRestore(L[0].id,'replace').then(function(ok){if(!ok)throw new Error('Gagal mengembalikan data. Coba lagi.');return ok})}
+    if(L.length){try{if(window.__DUR&&__DUR.dsHistClear)__DUR.dsHistClear()}catch(x){}HIST.off=true;accSet(email);lss(KNLK,'1');var w0=$('dlw');if(w0)w0.textContent='Mengembalikan data dari Google Drive. Jangan tutup aplikasi ya.';spMsg('Mengembalikan data dari Google Drive. Jangan tutup aplikasi ya.');return gdRestore(L[0].id,'replace').then(function(ok){if(!ok)throw new Error('Gagal mengembalikan data. Coba lagi.');return ok})}
     busyOff();return ask('Akun ini belum punya data Bisnisku',email+' belum pernah menyimpan data Bisnisku. Mulai dari kosong dengan akun ini? Data akun '+old+' tetap aman di Google Drive akun tersebut.','Mulai dari kosong','warn').then(function(y){if(!y){try{BisnisAndroid.gdSetAccount&&BisnisAndroid.gdSetAccount(old)}catch(x){}throw new Error('batal')}
-    accSet(email);wipeLocal();lookNext({});cvNow();setTimeout(function(){location.reload()},150);return true})}
-   if(!L.length){accSet(email);glogDone();toast('Masuk sebagai '+email);syncSoon(1500);return true}
-   if(localCount()===0){accSet(email);glogMsg('Mengembalikan data dari Google Drive…',true);return gdRestore(L[0].id,'quiet').then(function(ok){if(!ok)throw new Error('Gagal mengembalikan data. Coba lagi.');return ok})}
-   accSet(email);glogMsg('Menggabungkan data HP dengan Google Drive…',true);return gdRestore(L[0].id,'quiet',true).then(function(ok){if(!ok)throw new Error('Gagal mengembalikan data. Coba lagi.');return ok})})
+    accSet(email);lss(KNLK,'1');wipeLocal();lookNext({});cvNow();setTimeout(function(){location.reload()},150);return true})}
+   if(!L.length){accSet(email);lss(KNLK,'1');glogDone();toast('Masuk sebagai '+email);syncSoon(1500);return true}
+   if(localCount()===0){accSet(email);lss(KNLK,'1');glogMsg('Mengembalikan data dari Google Drive…',true);return gdRestore(L[0].id,'quiet').then(function(ok){if(!ok)throw new Error('Gagal mengembalikan data. Coba lagi.');return ok})}
+   accSet(email);lss(KNLK,'1');glogMsg('Menggabungkan data HP dengan Google Drive…',true);return gdRestore(L[0].id,'quiet',true).then(function(ok){if(!ok)throw new Error('Gagal mengembalikan data. Coba lagi.');return ok})})
  .then(function(r){ACC.ls=false;if(!r&&sw)cvOff();return r},function(e){ACC.ls=false;clearTimeout(ACC.lt);busyOff();if(sw)cvOff();throw e})
  .catch(function(e){ACC.login=false;if(old){try{BisnisAndroid.gdSetAccount&&BisnisAndroid.gdSetAccount(old)}catch(x){}if(sw&&accEmail()!==old)accSet(old)}var m=String(e&&e.message||e);if(m==='sama'){toast('Itu akun yang sedang dipakai');return false}var t=/^batal$/.test(m)?'Dibatalkan. Ketuk tombol untuk mencoba lagi.':(/akun|Gagal mengembalikan/.test(m)?m:gdMsg(e));if(mode==='first')glogMsg(t,false);else if(!/^batal$/.test(m)){var sl=sw&&(ACC.slow||navigator.onLine===false||(e&&e.name==='AbortError'));if(sl)t=SW_MSG;say(sl?'Periksa jaringan kamu':sw?'Belum bisa ganti akun':'Belum berhasil',t,'warn',function(){loginStart(mode)},'Coba lagi')}return false})}
 function accLogout(){var e=accEmail();if(!e)return;ownGate('Keluar dari akun Google',function(){ask('Keluar dari '+e+'?','Data disimpan dulu ke Google Drive, lalu dihapus dari HP ini. Masuk lagi dengan akun yang sama untuk mengembalikannya.','Keluar','warn',accLogout2)})}

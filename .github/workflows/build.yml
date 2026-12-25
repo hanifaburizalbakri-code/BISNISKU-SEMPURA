@@ -267,6 +267,8 @@ jobs:
                 int px = Math.round(88 * getResources().getDisplayMetrics().density);
                 ld.setLayerSize(1, px, px);
                 ld.setLayerGravity(1, android.view.Gravity.CENTER);
+                /* logo sedikit di atas tengah (30dp), sama dengan layar logo web */
+                ld.setLayerInset(1, 0, 0, 0, Math.round(60 * getResources().getDisplayMetrics().density));
                 getWindow().setBackgroundDrawable(ld);
               } catch (Throwable x) { }
             }
