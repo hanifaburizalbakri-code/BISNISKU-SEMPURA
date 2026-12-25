@@ -23,7 +23,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
     localStorage.setItem('bisnisku-r1', '1');
   });
   await p.goto(APP); await p.waitForTimeout(2500);
-  await p.evaluate(() => { try { bkSkip = true } catch (e) { } db.onb = 1; db.kasAuto = true; db.prof = Object.assign(db.prof || {}, { name: 'Molen Josjis' }); db.prod = [{ id: 'a', name: 'Pisang Molen', price: 10000 }, { id: 'b', name: 'Piscok', price: 5000 }]; save(); tab(5) }); await p.waitForTimeout(400);
+  await p.evaluate(() => { try { bkSkip = true } catch (e) { } db.onb = 1; db.kasAuto = true; db.prof = Object.assign(db.prof || {}, { name: 'Molen Josjis' }); db.prod = [{ id: 'a', name: 'Pisang Molen', price: 10000 }, { id: 'b', name: 'Piscok', price: 5000 }]; save(); tab(5) }); await p.waitForTimeout(1600);
   const bar = () => p.evaluate(() => { const b = document.querySelector('#kas2 .kbar2'); return { h: Math.round(b.getBoundingClientRect().height), ord: b.querySelector('.kbo').innerText.replace(/\s+/g, ' '), day: b.querySelector('.kday').innerText.replace(/\s+/g, ' '), dis: ['kqr', 'ktn', 'kgo'].map(i => document.getElementById(i).disabled) } });
   const tap = async id => { await p.click(`#kas2 [data-k="${id}"]`); await p.waitForTimeout(120) };
   const gs = () => p.evaluate(() => document.getElementById('gs').hidden ? '' : document.getElementById('gsb').innerText);

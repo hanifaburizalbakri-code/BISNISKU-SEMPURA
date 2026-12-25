@@ -109,20 +109,18 @@ function tgFake(route) {
   ok(cap.pro[1] < cap.free[1] && cap.max[1] === cap.pro[1], 'tanpa watermark, ruang kosong bawah dirapatkan');
   await p.evaluate(() => { tab(1); try { seg(1) } catch (e) { } });
 
-  // Kasir & Stok terkunci, kalkulator tetap bisa
-  await p.click('#micb'); await p.waitForTimeout(300);
-  ok(await vis('#plk5') && /Kasir ada di paket Pro/.test(await p.evaluate(() => document.getElementById('plk5').innerText)), 'Kasir: layar terkunci paket Pro');
-  ok(await p.evaluate(() => [].every.call(document.querySelectorAll('#p5>*:not(.plkw)'), e => getComputedStyle(e).display === 'none')), 'isi Kasir tidak bisa dipakai');
-  await p.click('#plk5 [data-q2="cal"]'); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => !document.getElementById('calc').hidden), 'kalkulator tetap bisa dibuka dari Kasir');
+  // Kasir & Stok terkunci: tidak pindah halaman, langsung pilihan paket
+  for (const [nav, nama] of [['#micb', 'Kasir'], ['#nav [data-t="3"]', 'Stok']]) {
+    await p.evaluate(() => tab(1)); await p.waitForTimeout(300); await p.click(nav); await p.waitForTimeout(400);
+    const v = await p.evaluate(() => ({ tab: document.documentElement.getAttribute('data-tab'), pw: !document.getElementById('pw').hidden, t: document.getElementById('pwv').innerText, plk: !!document.querySelector('#plk3,#plk5') }));
+    ok(v.tab === '1' && v.pw && !v.plk && new RegExp(nama + ' ada di paket Pro').test(v.t) && /Free selamanya/.test(v.t), nama + ': terkunci -> langsung pilihan paket, halaman tidak berpindah');
+    await p.evaluate(() => pwClose());
+  }
+  ok(await p.evaluate(() => { const a = getComputedStyle(document.querySelector('#nav [data-t="3"]'), '::after'); return a.content !== 'none' && a.content !== '' }), 'ikon gembok kecil di tab Stok & Kasir');
+  await p.click('.dqa [data-q="cal"]').catch(async () => { await p.evaluate(() => calOpen()) }); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !document.getElementById('calc').hidden), 'kalkulator tetap gratis');
   await p.evaluate(() => { calMode('c'); CAL.e = '20000+5000'; calShow(); try { calKem() } catch (e) { } });
   await p.evaluate(() => { document.getElementById('calc').hidden = true });
-  await p.click('#nav [data-t="3"]'); await p.waitForTimeout(300);
-  ok(await vis('#plk3') && /Stok ada di paket Pro/.test(await p.evaluate(() => document.getElementById('plk3').innerText)), 'Stok: layar terkunci paket Pro');
-  ok(await p.evaluate(() => { const a = getComputedStyle(document.querySelector('#nav [data-t="3"]'), '::after'); return a.content !== 'none' && a.content !== '' }), 'ikon gembok kecil di tab Stok & Kasir');
-  await p.click('#plk3 [data-pwo]'); await p.waitForTimeout(300);
-  ok(/Free selamanya/.test(await p.evaluate(() => document.getElementById('pwv').innerText)), 'paywall menjelaskan yang gratis selamanya');
-  await p.evaluate(() => pwClose());
 
   // Pengaturan: label Pro/Max, pintu fitur terkunci
   await p.evaluate(() => tab(4)); await p.waitForTimeout(200);

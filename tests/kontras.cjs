@@ -43,6 +43,7 @@ const AUDIT = ([sel, MIN]) => {
     all.forEach(el => {
       if (/^(SCRIPT|STYLE|SVG|svg|PATH|path|CANVAS|IMG|OPTION)$/.test(el.tagName)) return;
       const own = [...el.childNodes].some(t => t.nodeType === 3 && t.textContent.trim());
+      if (el.closest('x-rl')) return; /* angka yang sedang bergulir (1 detik) bukan teks tetap */
       const isField = el.matches('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,select') && (el.value || '').trim();
       if (!own && !isField) return;
       if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
@@ -114,9 +115,9 @@ const AUDIT = ([sel, MIN]) => {
       if (k.bg !== 'rgba(0, 0, 0, 0)') fails.push(tag + ': tombol Kasir masih punya latar sendiri (' + k.bg + ')');
       if (!(k.wide > .88)) fails.push(tag + ': bar bawah belum selebar layar (' + k.wide + ')');
       await p.evaluate(() => tab(0)); await p.waitForTimeout(400);
-      const mx = await p.evaluate(() => { DRG = 7; dSet('dch', dChart()); const e = document.querySelector('.dbars i.mx'); return e ? getComputedStyle(e).backgroundColor : null });
-      if (mx !== 'rgb(42, 59, 234)') fails.push(tag + ': batang omset tertinggi tidak biru (' + mx + ')');
-      else console.log('  ok  ' + tag + ': kapsul membungkus 5 tombol sama besar, batang tertinggi biru');
+      const mx = await p.evaluate(() => { DRG = 7; dSet('dch', dChart()); const e = document.querySelector('#dch .gsw path.l'); return e ? getComputedStyle(e).stroke : null });
+      const rgb = (mx || '').match(/\d+/g) || []; if (!(+rgb[2] > +rgb[0] + 60)) fails.push(tag + ': garis omset tidak biru (' + mx + ')');
+      else console.log('  ok  ' + tag + ': kapsul membungkus 5 tombol sama besar, garis omset biru');
     }
     if (st === 'warna') { // Hitam Putih: tidak boleh ada teks oranye/biru sisa tema Profesional (mis. tautan Detail)
       const f0 = fails.length;

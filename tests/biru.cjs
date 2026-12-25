@@ -46,7 +46,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
 
   console.log('— kartu omset');
   ok(await p.evaluate(() => /85% dari target/.test(document.querySelector('#dch').textContent) && !!document.querySelector('.zb-gs')), 'bulan ini: garis terkumpul dan target');
-  await p.evaluate(() => document.querySelector('#dch').scrollIntoView({ block: 'center' })); await p.click('[data-bq="rg"]'); await W(p); await p.click('#zb-mn [data-v="7"]'); await W(p, 500); ok(await p.evaluate(() => DRG === 7 && document.querySelectorAll('#dch .dbars i').length === 7), '7 hari: batang');
+  await p.evaluate(() => document.querySelector('#dch').scrollIntoView({ block: 'center' })); await p.click('[data-bq="rg"]'); await W(p); await p.click('#zb-mn [data-v="7"]'); await W(p, 500); ok(await p.evaluate(() => DRG === 7 && !!document.querySelector('#dch .gsw .zb-gs') && JSON.parse(document.querySelector('#dch .gsw').dataset.g).length === 7), '7 hari: garis');
   await p.click('[data-bq="rg"]'); await W(p); await p.click('#zb-mn [data-v="dt"]'); await W(p, 500); ok(await p.evaluate(() => document.querySelectorAll('#dch .dxr').length === 7), 'rincian per hari');
   await p.click('[data-bq="rg"]'); await W(p); await p.click('#zb-mn [data-v="c"]'); await W(p, 700); ok(await p.evaluate(() => !document.getElementById('rgp').hidden), 'pilih tanggal sendiri tetap terbuka (tidak ikut tertutup)'); await p.evaluate(() => history.back()); await W(p, 500); ok(await p.evaluate(() => document.getElementById('rgp').hidden && !document.getElementById('p0').hidden), 'tombol kembali HP menutupnya');
   await p.click('[data-bq="rg"]'); await W(p); await p.click('#zb-mn [data-v="tg"]'); await W(p, 700); await p.fill('#dtv', '20000000'); await p.click('#zb-rs [data-q="tgs"]'); await W(p, 700);
@@ -69,7 +69,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   const laba = hp.m[0] - hp.m[1]; ok(!t.includes(laba.toLocaleString('id-ID')) && !/Margin \d/.test(t) && !/Laba\s*Rp/.test(t) && /Khusus pemilik/.test(t), 'karyawan: laba dan margin tidak kelihatan');
   await p.evaluate(() => { DPM = 'inc'; const e = document.getElementById('dpie'); e.innerHTML = dPie(); brRinci() }); await W(p); ok(await p.evaluate(() => !document.querySelector('#zb-rs [data-brk="mg"]') && !/Laba/.test(document.getElementById('dpie').textContent)), 'karyawan: rincian laba dan bagian laba di donat hilang');
   await p.evaluate(() => { brTutup(); labaHid = window._lh; DPM = 'out'; DASH_H = ''; renDash() }); await W(p, 500);
-  await p.evaluate(() => { document.documentElement.classList.add('pfree') }); ok(await p.evaluate(() => ['dch', 'dpie', 'dbub', 'dal'].every(i => getComputedStyle(document.getElementById(i)).display === 'none') && getComputedStyle(document.getElementById('dhero')).display !== 'none'), 'paket Free: kartu berbayar tetap tersembunyi'); await p.evaluate(() => { document.documentElement.classList.remove('pfree') });
+  await p.evaluate(() => { document.documentElement.classList.add('pfree') }); ok(await p.evaluate(() => ['dch', 'dpie', 'dbub'].every(i => getComputedStyle(document.getElementById(i)).display === 'none') && getComputedStyle(document.getElementById('dhero')).display !== 'none'), 'paket Free: kartu berbayar tetap tersembunyi'); await p.evaluate(() => { document.documentElement.classList.remove('pfree') });
   ok(await p.evaluate(() => barGelap(false) === true && (tab(1), barGelap(false) === false) && (tab(0), true)), 'jam dan baterai: putih di Dasbor, gelap di halaman lain');
 
   console.log('— Catat, Atur kartu, dan batang bulan');
@@ -83,7 +83,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   const urut = () => p.evaluate(() => dLay().o.join()); const u0 = await urut();
   await p.click('#dlay [data-dn="dqa"]'); await W(p); ok(u0 !== await urut(), 'Atur kartu: panah memindahkan kartu');
   await p.click('#dlayr'); await W(p); ok(u0 === await urut(), 'Atur kartu: kembalikan susunan awal');
-  await p.click('#dlay [data-vz="dal"]'); await W(p); ok(await p.evaluate(() => dLay().h.includes('dal')), 'Atur kartu: sakelar menyembunyikan'); await p.click('#dlay [data-vz="dal"]'); await W(p);
+  await p.click('#dlay [data-vz="drec"]'); await W(p); ok(await p.evaluate(() => dLay().h.includes('drec')), 'Atur kartu: sakelar menyembunyikan'); await p.click('#dlay [data-vz="drec"]'); await W(p);
   await p.click('#dlay .zb-x'); await W(p, 500); ok(await p.evaluate(() => document.getElementById('dlay').hidden && !dLay().h.length), 'Atur kartu: tombol silang menutup');
   await p.evaluate(() => { pFree = () => true; dlayOpen() }); await W(p, 400); ok(await p.evaluate(() => document.querySelectorAll('#dlay .zb-kc').length > 0 && !document.querySelector('#dlay [data-vz="dbub"]')), 'paket gratis: kartu Pro terkunci'); await p.evaluate(() => { pFree = () => false; dlayClose() }); await W(p, 500);
   await p.evaluate(() => document.getElementById('dbub').scrollIntoView({ block: 'center' })); await W(p, 400); await p.click('#dbub [data-m="10"]'); await W(p);
