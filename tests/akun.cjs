@@ -1,4 +1,5 @@
 // Tes akun Google: wajib masuk, simpan otomatis, HP baru, pilih data, ganti akun, keluar. Google Drive tiruan per akun.
+require('./_tema_kunci.cjs');
 const { chromium } = require('playwright');
 const path = require('path');
 // disajikan lewat https (bukan file://) supaya localStorage antar-muat-ulang konsisten seperti di HP

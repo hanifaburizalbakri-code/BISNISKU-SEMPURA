@@ -1,4 +1,5 @@
 // Grafik > Kustom: tombol X menutup pemilih tanggal dalam sekali ketuk, juga setelah lembar lain pernah dibuka.
+require('./_tema_kunci.cjs');
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');const ROOT=path.resolve(__dirname,'..');
 let gagal=0;const ok=(c,m)=>{console.log((c?'  ok  ':'GAGAL ')+m);if(!c)gagal++};
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}});const err=[];p.on('pageerror',e=>err.push(e.message));p.setDefaultTimeout(8000);

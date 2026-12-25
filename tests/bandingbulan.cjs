@@ -1,4 +1,5 @@
 // Tes: banding bulan lalu memakai tanggal yang sama (1-24 lawan 1-24), di Dasbor dan jawaban robot.
+require('./_tema_kunci.cjs');
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const ROOT = path.resolve(__dirname, '..');

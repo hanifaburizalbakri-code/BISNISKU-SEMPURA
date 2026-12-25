@@ -1,10 +1,13 @@
 // Tes 18 Des (hasil audit keamanan): PIN pemilik tahan jam HP dimajukan, file cadangan tanpa PIN pemilik,
+require('./_tema_kunci.cjs');
 // keluar akun menghentikan pengirim Telegram + hapus chat bantuan, ganti akun gagal kembali ke akun lama.
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
 const ROOT = path.resolve(__dirname, '..');
 const APP = 'file://' + path.join(ROOT, 'index.html');
+// tes ini untuk Hitam Putih: buka salinan sementara dengan sakelar PRO_TUTUP ditutup
+const APPK = path.join(path.dirname(new URL(APP).pathname), '_kunci162.html'); fs.writeFileSync(APPK, fs.readFileSync(new URL(APP).pathname, 'utf8').replace('window.PRO_TUTUP=false', 'window.PRO_TUTUP=true')); process.on('exit', () => { try { fs.unlinkSync(APPK) } catch (e) { } });
 const SRC = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const BUILD = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build.yml'), 'utf8');
 const errors = []; let step = '';
@@ -15,7 +18,7 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
   for (const scheme of ['light', 'dark']) {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     p.on('pageerror', e => errors.push(step + ': ' + e.message));
-    await p.goto(APP, { waitUntil: 'domcontentloaded' });
+    await p.goto('file://' + APPK, { waitUntil: 'domcontentloaded' });
     await p.waitForTimeout(3500);
 
     step = 'umur status paket ' + scheme;

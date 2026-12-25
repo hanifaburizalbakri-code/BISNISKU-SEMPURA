@@ -1,4 +1,5 @@
 // Tes tema biru (Profesional baru): Dasbor. Angka harus sama dengan tema Hitam Putih, semua fungsi lama masih bisa dicapai, tombol kembali aman.
+require('./_tema_kunci.cjs');
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const ROOT = path.resolve(__dirname, '..');
@@ -9,7 +10,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   const b = await chromium.launch();
   const buka = async (w, gelap, kunci) => {
     const p = await b.newPage({ viewport: { width: w, height: 800 } }); p.on('pageerror', e => errors.push(e.message));
-    await p.route('https://bisnisku.test/**', kunci ? r => { const f = path.join(ROOT, new URL(r.request().url()).pathname); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }) } : serve);
+    await p.route('https://bisnisku.test/**', kunci ? require('./_tema_kunci.cjs')(r => { const f = path.join(ROOT, new URL(r.request().url()).pathname); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }) }, ROOT) : serve);
     await p.clock.setFixedTime(new Date('2026-12-24T10:00:00'));
     await p.addInitScript(g => { localStorage.setItem('bisnisku-r1', '1'); if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); const o = { days: {}, sa: {}, man: {}, prof: { name: 'Warung Berkah' }, style: 'modern', theme: g ? 'dark' : 'light', sv: 2, onb: 1, feat: { target: 1 }, tgm: { '2026-12': { d: 0, m: 15000000 } } }; for (let i = 0; i < 400; i++) { const d = new Date(2026, 11, 24 - i); o.days[d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')] = { omset: (420 + (i * 7 + 3) % 9 * 28) * 1000, modal: (138 + (i * 5 + 2) % 7 * 12) * 1000, ops: 40000, gaji: 50000 } } localStorage.setItem('laporan-lapak-v2', JSON.stringify(o)) }, gelap);
     await p.goto('https://bisnisku.test/index.html'); await p.waitForTimeout(2600); await p.evaluate(() => { bkSkip = true; coAuto = function () { } }); return p };

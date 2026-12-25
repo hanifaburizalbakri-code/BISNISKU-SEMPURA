@@ -1,4 +1,5 @@
 // Tes keamanan: PIN 4/6 angka (disimpan teracak PBKDF2), jeda setelah salah berkali-kali, gerbang PIN untuk aksi sensitif,
+require('./_tema_kunci.cjs');
 // batas ganti: nama usaha 1×/minggu, foto 3×/minggu, nomor WA laporan 2×/minggu + PIN pemilik (pemasangan pertama tidak dihitung),
 // mode pemilik & karyawan (PIN pemilik terpisah, kode pemulihan, laba bisa disembunyikan, pengingat tidak bisa dimatikan karyawan).
 const { chromium } = require('playwright');

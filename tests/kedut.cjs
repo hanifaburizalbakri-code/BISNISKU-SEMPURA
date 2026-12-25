@@ -1,4 +1,5 @@
 // Tes kedutan tombol pilihan: mengetuk satu kelompok tombol hanya menganimasikan kelompok itu, bukan tombol terpilih di kartu lain.
+require('./_tema_kunci.cjs');
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');

@@ -1,4 +1,5 @@
 // Angka besar di kartu menghitung dari nol tiap ganti periode, tetapi tidak mengulang saat dasbor digambar ulang di belakang layar.
+require('./_tema_kunci.cjs');
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');const ROOT=path.resolve(__dirname,'..');
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:406,height:904}});const err=[];p.on('pageerror',e=>err.push(e.message));
 await p.route('https://bisnisku.test/**',r=>{const f=path.join(ROOT,new URL(r.request().url()).pathname);fs.existsSync(f)?r.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':'application/octet-stream',body:fs.readFileSync(f)}):r.fulfill({status:404,body:''})});

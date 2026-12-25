@@ -1,4 +1,5 @@
 // Tes 04-12 n: paket Free selamanya (catat harian/bulanan + kalkulator, Kasir & Stok terkunci),
+require('./_tema_kunci.cjs');
 // Pro tanpa fitur Max (mode pemilik, Telegram), WhatsApp jadi manual, dan Laporan Telegram otomatis (server tiruan).
 const { chromium } = require('playwright');
 const path = require('path');
@@ -32,7 +33,7 @@ function tgFake(route) {
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errors.push(e.message));
   p.on('dialog', d => d.dismiss());
-  await p.route('https://bisnisku.test/**', serve);
+  await p.route('https://bisnisku.test/**', require('./_tema_kunci.cjs')(serve, ROOT));
   await p.route('https://bisnisku-billing.bisnisku-support.workers.dev/v1/tg/**', tgFake);
   // jam tiruan: tes ini dibuat untuk siang hari (sebelum jam kirim laporan 21:00); supaya hasilnya sama di jam berapa pun dijalankan,
   // jam aplikasi digeser ke hari ini pukul 12:00 (waktu terus berjalan normal)

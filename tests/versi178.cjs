@@ -36,9 +36,9 @@ async function open(b, opt) {
     /* 1. dibuka: logo BISNISKU tampil sampai animasinya selesai (±1,3 dtk), lalu hilang sendiri begitu siap */
     let p = await open(b, { scheme });
     await p.waitForTimeout(3400);
-    let s = await p.evaluate(() => ({ seen: window.__seen, spx: document.documentElement.classList.contains('spx'), op: (() => { const sp = document.getElementById('spl'); return sp ? +getComputedStyle(sp).opacity : 0 })(), src: (() => { const i = document.getElementById('spi'); return i && i.querySelector('svg path') && i.querySelector('.spdot') ? 'svg+dot' : '' })(), bg: (() => { const sp = document.getElementById('spl'); return sp ? getComputedStyle(sp).backgroundColor : '' })() }));
+    let s = await p.evaluate(() => ({ seen: window.__seen, spx: document.documentElement.classList.contains('spx'), op: (() => { const sp = document.getElementById('spl'); return sp ? +getComputedStyle(sp).opacity : 0 })(), src: (() => { const i = document.getElementById('spi'); return i && i.querySelector('svg path') && !i.querySelector('.spdot') ? 'svg+dot' : '' })(), bg: (() => { const sp = document.getElementById('spl'); return sp ? getComputedStyle(sp).backgroundColor : '' })() }));
     ok(s.seen.length && s.seen[0].on && s.seen[0].op > .9, scheme + ': layar buka dengan logo tampil sejak gambar pertama');
-    ok(s.src === 'svg+dot', scheme + ': logo = ikon B biru dengan titik oranye (' + s.src + ')');
+    ok(s.src === 'svg+dot', scheme + ': logo = ikon B biru (logo A, tanpa titik) (' + s.src + ')');
     ok(s.spx && s.op < .05, scheme + ': layar buka hilang sendiri setelah aplikasi siap');
     ok(!s.seen.some(x => x.bot), scheme + ': robot asisten tidak tampil di layar kosong sebelum dasbor');
     const shown = s.seen.filter(x => x.op > .9).map(x => x.t);

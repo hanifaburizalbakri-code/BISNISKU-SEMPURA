@@ -1,4 +1,5 @@
 // Tes perbaikan 04-12 o: profil usaha bisa dibuka dari kartu usaha & Pengaturan dan nama bisa diganti tanpa terlempar,
+require('./_tema_kunci.cjs');
 // riwayat nota per pelanggan (berhasil/gagal, filter tanggal, cetak per nota, simpan 7 hari), konfirmasi "Belanja sekarang"
 // + rincian belanja di laporan harian, kartu target tiang vertikal (sisi belakang: input bebas, harian/bulanan, stepper).
 const { chromium } = require('playwright');
@@ -12,7 +13,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
 async function open(b, init) {
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errors.push(e.message)); p.on('dialog', d => { errors.push('dialog bawaan: ' + d.message()); d.dismiss() });
-  await p.route('https://bisnisku.test/**', serve);
+  await p.route('https://bisnisku.test/**', require('./_tema_kunci.cjs')(serve, ROOT));
   await p.addInitScript(init || (() => { localStorage.setItem('bisnisku-r1', '1') }));
   await p.goto(APP); await p.waitForTimeout(2500);
   await p.evaluate(() => { try { bkSkip = true } catch (e) { } db.onb = 1; db.coach = { off: 1 }; save() });

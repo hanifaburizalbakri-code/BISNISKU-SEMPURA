@@ -103,7 +103,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
 
   console.log('— QRIS dengan PIN pemilik');
   ok(await p.evaluate(async () => { db.qris = { p: '000201', nm: 'Toko' }; ownPut({ h: await pinMake('1357'), len: 4 }); qrisSetup(); const r = LK.m === 'ogate' && !document.getElementById('lock').hidden; OWN.g = null; lockHide(); return r }), 'ganti QRIS: minta PIN pemilik');
-  ok(await p.evaluate(() => { const t = document.getElementById('toast'); toast('Tes'); return getComputedStyle(t).backgroundColor === 'rgb(31, 33, 38)' }), 'pesan singkat bergaya kartu');
+  ok(await p.evaluate(() => { const t = document.getElementById('toast'); toast('Tes'); return ['rgb(21, 26, 94)', 'rgb(30, 39, 132)', 'rgb(17, 17, 17)', 'rgb(242, 242, 245)'].includes(getComputedStyle(t).backgroundColor) }), 'pesan singkat bergaya kartu');
 
   ok(native.length === 0, 'tidak ada dialog bawaan HP: ' + native.join(' | '));
   ok(errors.length === 0, 'tidak ada error: ' + errors.join(' | '));

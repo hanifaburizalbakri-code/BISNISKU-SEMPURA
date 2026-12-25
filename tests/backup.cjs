@@ -1,4 +1,5 @@
 // Tes backup & pemulihan Google Drive (Tahap 2) memakai Google Drive tiruan (permintaan jaringan dicegat).
+require('./_tema_kunci.cjs');
 const { chromium } = require('playwright');
 const path = require('path');
 // disajikan lewat https (bukan file://) supaya localStorage antar-muat-ulang konsisten seperti di HP

@@ -14,7 +14,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(e.message));
   p.on('dialog', d => d.dismiss());
-  await p.route('https://bisnisku.test/**', serve);
+  await p.route('https://bisnisku.test/**', require('./_tema_kunci.cjs')(serve, ROOT));
   await p.route('https://**', r => r.request().url().startsWith('https://bisnisku.test/') ? r.fallback() : r.abort());
   await p.addInitScript(() => { localStorage.setItem('bisnisku-r1', '1') });
   await p.goto(APP); await p.waitForTimeout(3200);
@@ -39,8 +39,8 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   /* poin 4: titik oranye sudah tampil sebelum animasi logo dimulai */
   await p.evaluate(() => { const R = document.documentElement; R.classList.remove('spgo'); spFresh(); R.classList.add('spon') });
   await p.waitForTimeout(80);
-  r = await p.evaluate(() => { const d = document.querySelector('#spl .spdot'), b = d.getBoundingClientRect(); return { w: Math.round(b.width), op: +getComputedStyle(d).opacity } });
-  ok(r.w >= 14 && r.op > .9, 'logo: titik oranye tampil sejak frame pertama (' + JSON.stringify(r) + ')');
+  r = await p.evaluate(() => { const d = document.querySelector('#spl .spi path'), b = d.getBoundingClientRect(); return { w: Math.round(b.width), op: +getComputedStyle(d).opacity } });
+  ok(r.w >= 30 && r.op > .9, 'logo: huruf B tampil sejak frame pertama (' + JSON.stringify(r) + ')');
   await p.evaluate(() => { document.documentElement.classList.remove('spon') }); await p.waitForTimeout(200);
 
   /* poin 5: badge Pemilik ikut diperbarui begitu paket akun terbaca */

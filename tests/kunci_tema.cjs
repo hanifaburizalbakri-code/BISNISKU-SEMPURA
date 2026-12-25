@@ -1,4 +1,5 @@
 // Sakelar PRO_TUTUP: tema Profesional dikunci, semua paket memakai Hitam Putih, pilihan lama tidak dihapus.
+require('./_tema_kunci.cjs');
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');const ROOT=path.resolve(__dirname,'..');
 const ok=(c,m)=>{if(!c)throw new Error('GAGAL: '+m);console.log('  ok  '+m)};
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}});const err=[];p.on('pageerror',e=>err.push(e.message));let buka=false;

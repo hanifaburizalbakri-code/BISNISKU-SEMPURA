@@ -1,4 +1,5 @@
 // Tes versi 163: jarak atas dihitung sekali (bar status + 14), tanpa teks di bawah bar status dan tanpa geser samping,
+require('./_tema_kunci.cjs');
 // di 3 lebar HP, terang dan gelap, semua tab; judul "Laporan harian" hilang; kartu kunci laba tampil; notifikasi unduhan.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'); const errors = [];

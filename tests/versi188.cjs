@@ -1,4 +1,5 @@
 // Tes versi 188 (12 poin dari tes HP 1.0.187): layar ganti akun langsung bergerak tanpa email, angka laba beranimasi sekali,
+require('./_tema_kunci.cjs');
 // popup paket Free tidak muncul di layar masuk, popup konfirmasi punya tombol tutup, ikon PIN pemilik tanpa bingkai.
 const { chromium } = require('playwright');
 const path = require('path');
