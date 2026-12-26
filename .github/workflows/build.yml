@@ -247,7 +247,11 @@ jobs:
             }
 
             /* ---- layar buka: latar jendela warna tema + logo (gambar sama dengan layar buka di index.html, ukuran 88dp di tengah) ---- */
+            // warna jalur jam & navigasi baru dipasang setelah layar logo selesai, supaya logo pembuka tidak tertutup
+            private android.graphics.drawable.Drawable jalurBg = null; private boolean logoSelesai = false;
+            private void jalurPakai() { try { ((android.view.View) getBridge().getWebView().getParent()).setBackground(logoSelesai ? jalurBg : null); } catch (Throwable x) { } }
             private void splashBg(boolean logo) {
+              logoSelesai = !logo; jalurPakai();
               try {
                 android.content.SharedPreferences sp = getSharedPreferences("bisnisku", MODE_PRIVATE);
                 boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
@@ -1390,6 +1394,17 @@ jobs:
                 }});
               }
 
+              // jalur jam (atas) dan jalur navigasi (bawah) di belakang halaman; hanya terlihat kalau halaman tidak digambar sampai ke tepi layar
+              @JavascriptInterface
+              public void barLatar(final String atas, final String bawah) {
+                if (atas == null || bawah == null || !atas.matches("#[0-9A-Fa-f]{6}") || !bawah.matches("#[0-9A-Fa-f]{6}")) return;
+                runOnUiThread(new Runnable() { public void run() {
+                  try {
+                    int a = android.graphics.Color.parseColor(atas), b = android.graphics.Color.parseColor(bawah);
+                    jalurBg = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ a, a, b, b }); jalurPakai();
+                  } catch (Throwable x) { }
+                } });
+              }
               @JavascriptInterface
               public void setBars(final boolean dark) {
                 runOnUiThread(new Runnable() { public void run() {
@@ -2194,9 +2209,9 @@ jobs:
             adb shell am start -W -n com.bisnisku.sempura/.MainActivity | tee out/h/start.txt
             sleep 25
             adb exec-out screencap -p > out/h/1-awal.png
-            adb shell input swipe 900 1200 150 1200 300; sleep 2
+            adb shell input swipe 280 200 40 200 250; sleep 2
             adb exec-out screencap -p > out/h/2-geser.png
-            adb shell input swipe 900 1200 150 1200 300; sleep 2
+            adb shell input swipe 280 200 40 200 250; sleep 2
             adb exec-out screencap -p > out/h/3-geser.png
             adb shell input keyevent KEYCODE_BACK; sleep 2
             adb shell am start -n com.bisnisku.sempura/.MainActivity; sleep 6

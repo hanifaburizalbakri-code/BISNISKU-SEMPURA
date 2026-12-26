@@ -49,6 +49,9 @@ const slide = p => p.evaluate(() => [...document.querySelectorAll('#glog .gl-s')
   ok(!await lihat('#tb', () => { db.days[todayK().slice(0, 7) + '-03'] = { omset: 1 }; build() }), 'Buku: mengetik angka baru tidak berkedip');
   await p.evaluate(() => { tab(4); openSub('wa') }); await p.waitForTimeout(1000);
   ok(await lihat('#waper1', () => { document.querySelector('#wajs [data-lj="b"]').click() }), 'Laporan WhatsApp: pindah periode memudar halus');
+  while (await p.evaluate(() => !!SPS.length)) { await p.evaluate(() => { closeSub() }); await p.waitForTimeout(300) }
+  const W = await p.evaluate(async () => { const r = {}, L = []; window.BisnisAndroid = { barLatar: (a, b) => L.push(a + b), enc: x => btoa(unescape(encodeURIComponent(x))), dec: x => decodeURIComponent(escape(atob(x))) }; const c = (n, s, t, f) => { db.style = s; db.theme = t; applyTheme(); if (f) f(); L.length = 0; barSet(); r[n] = L[0] }; tab(0); scrollTo(0, 0); c('dasborBiru', 'modern', 'light'); c('dasborHP', 'warna', 'light'); c('hitam', 'warna', 'dark'); c('loginHP', 'warna', 'light', glogShow); $('glog').remove(); delete window.BisnisAndroid; return r });
+  ok(W.dasborBiru === '#0B0E3A#F7F8FC' && W.dasborHP === '#F4F4F5#F4F4F5' && W.hitam === '#000000#000000' && W.loginHP === '#0B0E3A#F7F8FC', 'jalur jam HP lama: latar gelap saat ikon putih, terang saat ikon hitam ' + JSON.stringify(W));
   await p.close(); console.log('— Layar kecil');
   p = await buka(b, 320, 568);
   await p.evaluate(() => { db.prod = [{ id: 'a', name: 'Molen keju susu coklat pisang jumbo spesial', price: 125000 }]; save(); tab(5) }); await p.waitForTimeout(700);
