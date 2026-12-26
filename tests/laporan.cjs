@@ -34,8 +34,12 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
     H(2026, 11, 26, 10); R.a = f('b', { d: 5 }); R.b = f('b', { d: 28 }); R.c = f('t', { d: 7, mo: 2 });
     H(2027, 0, 5, 9); R.d = f('b', { d: 5 }); R.e = f('b', { d: 5, last: '2026-12' }); R.f = f('b', { d: 5, lewat: '2026-12' });
     H(2027, 0, 9, 9); R.g = f('b', { d: 5 }); H(2027, 1, 7, 9); R.h = f('t', { d: 7, mo: 2 }); R.i = f('t', { d: 7, mo: 2, last: '2026' });
+    H(2026, 11, 26, 10); R.k = f('b', { d: 31 }); R.l = f('b', { d: 31, last: '2026-12' }); R.m = f('t', { d: 31, mo: 12 }); R.n = f('t', { d: 31, mo: 2 }); H(2027, 1, 10, 9); R.o = f('b', { d: 31 }); H(2027, 2, 2, 9); R.p = f('b', { d: 31 }); R.q = f('b', { d: 31, last: '2027-02' });
     window.Date = D; return R
   });
+  ok(J.k === '2026 12 31 2026-12 false' && J.l === '2027 1 31 2027-01 false', 'akhir bulan: tanggal 31, isi bulan itu sendiri; sudah terkirim pindah ke Januari');
+  ok(J.o === '2027 2 28 2027-02 false' && J.p === '2027 2 28 2027-02 true' && J.q === '2027 3 31 2027-03 false', 'akhir bulan di Februari jadi tanggal 28; telat 2 hari masih dikirim');
+  ok(J.m === '2026 12 31 2026 false' && J.n === '2027 2 28 2026 false', 'tahunan akhir Desember: isi tahun itu; akhir Februari: isi tahun sebelumnya');
   ok(J.a === '2027 1 5 2026-12 false', 'tanggal 5 sudah lewat: berikutnya 5 Januari, isi laporan Desember');
   ok(J.b === '2026 12 28 2026-11 false', 'tanggal 28 belum lewat: kirim bulan ini, isi bulan sebelumnya');
   ok(J.c === '2027 2 7 2026 false', 'tahunan 7 Februari: isi laporan satu tahun penuh sebelumnya');
@@ -47,7 +51,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   await p.click('#tgjs [data-lj="b"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => $('tgpc').hidden && $('tgfm').hidden), 'belum dinyalakan: tanpa contoh');
   await p.click('#tgon'); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => document.querySelectorAll('[data-ltg]').length === 28 && !!$('tgts') && !db.tgr.b.on), 'dinyalakan: pilih tanggal 1-28 + jam, belum aktif sebelum disimpan');
+  ok(await p.evaluate(() => document.querySelectorAll('[data-ltg]').length === 29 && !!document.querySelector('[data-ltg="31"]') && !!$('tgts') && !db.tgr.b.on), 'dinyalakan: pilih tanggal 1-28 atau akhir bulan + jam, belum aktif sebelum disimpan');
   const tg = await p.evaluate(() => { const d = new Date().getDate(); return d === 28 ? 27 : Math.min(28, d + 1) });
   await p.click(`[data-ltg="${tg}"]`); await p.fill('#tgt', '08:15'); await p.click('#tgts'); await p.waitForTimeout(400);
   await p.click('#dlg [data-v="1"]'); await p.waitForTimeout(1800);

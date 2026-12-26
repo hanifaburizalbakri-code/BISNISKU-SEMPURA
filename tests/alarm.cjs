@@ -37,7 +37,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   ok(await p.evaluate(() => db.rem.t === '20:00' && rlLeft('jam') === 0), 'jam pengingat diganti ke 20:00');
   await p.click('#remtc'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => { const d = document.getElementById('dlg'); return !!d && !d.hidden && /belum bisa diganti/.test(d.innerText) && document.getElementById('remt').readOnly }), 'ganti jam lagi dalam 2 hari ditolak');
-  await p.evaluate(() => { dlgEnd(0); db.rem.t = '19:30'; db.rl.jam = []; localStorage.removeItem('bisnisku-rl'); save(); remSched() }); await p.waitForTimeout(300);
+  await p.evaluate(() => { dlgEnd(0); db.rem.t = '19:30'; db.rl.jam = []; localStorage.removeItem('bisnisku-batas'); save(); remSched() }); await p.waitForTimeout(300);
   last = await p.evaluate(() => window.__al.filter(a => a.k === 'rem').pop());
   ok(/^FF[0-9A-F]{6}$/.test(last.col) && last.usaha !== undefined && last.snd, 'notifikasi membawa warna tema, nama usaha, dan suara pilihan');
   ok(await p.evaluate(() => { window.__ln = []; return remSched().then(() => !window.__ln.some(o => o.notifications.some(n => n.id === 7 || n.id === 8))) }), 'notifikasi biasa (yang telat) tidak dipakai lagi');

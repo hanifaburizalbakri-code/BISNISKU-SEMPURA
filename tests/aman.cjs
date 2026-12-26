@@ -53,20 +53,20 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   ok(await p.evaluate(() => pinOn() && pinLen() === 4), 'ganti ke PIN 4 angka');
 
   console.log('— batas ganti nama, foto, nomor WA');
-  await p.evaluate(() => { db.prof = { name: 'Molen Josjis' }; db.rl = {}; localStorage.removeItem('bisnisku-rl'); save(); while (closeSub()); openSub('prof') });
+  await p.evaluate(() => { db.prof = { name: 'Molen Josjis' }; db.rl = {}; localStorage.removeItem('bisnisku-batas'); save(); while (closeSub()); openSub('prof') });
   await p.click('#pnb'); await p.fill('#pnm', 'Molen Josjis 2'); await p.click('#pnb'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => db.prof.name === 'Molen Josjis 2' && rlLeft('nama') === 0), 'ganti nama pertama minggu ini berhasil');
   await p.click('#pnb'); await p.waitForTimeout(200);
   ok(/belum bisa diganti/.test(await gs()) && /1 kali dalam seminggu/.test(await gs()), 'ganti nama kedua dalam seminggu ditolak dengan penjelasan + kapan boleh lagi');
   await p.evaluate(() => dlgEnd(0));
-  ok(await p.evaluate(() => { localStorage.removeItem('bisnisku-rl'); return rlLeft('nama') === 0 }), 'hapus catatan di HP tidak membuka batas (ikut data usaha)');
-  ok(await p.evaluate(() => { const a = db.rl.nama; db.rl = {}; localStorage.setItem('bisnisku-rl', JSON.stringify({ nama: a })); return rlLeft('nama') === 0 }), 'pulihkan data lama tidak membuka batas (ikut catatan HP)');
-  ok(await p.evaluate(() => { db.rl.nama = [Date.now() - 8 * 864e5]; localStorage.removeItem('bisnisku-rl'); return rlLeft('nama') === 1 }), 'setelah 7 hari boleh ganti lagi');
+  ok(await p.evaluate(() => { localStorage.removeItem('bisnisku-batas'); return rlLeft('nama') === 0 }), 'hapus catatan di HP tidak membuka batas (ikut data usaha)');
+  ok(await p.evaluate(() => { const a = db.rl.nama; db.rl = {}; localStorage.setItem('bisnisku-batas', JSON.stringify({ nama: a })); return rlLeft('nama') === 0 }), 'pulihkan data lama tidak membuka batas (ikut catatan HP)');
+  ok(await p.evaluate(() => { db.rl.nama = [Date.now() - 8 * 864e5]; localStorage.removeItem('bisnisku-batas'); return rlLeft('nama') === 1 }), 'setelah 7 hari boleh ganti lagi');
   // foto
-  ok(await p.evaluate(() => { db.rl = {}; localStorage.removeItem('bisnisku-rl'); rlUse('foto'); rlUse('foto'); rlUse('foto'); return rlLeft('foto') === 0 && !rlOk('foto') }), 'foto: maksimal 3 kali seminggu');
+  ok(await p.evaluate(() => { db.rl = {}; localStorage.removeItem('bisnisku-batas'); rlUse('foto'); rlUse('foto'); rlUse('foto'); return rlLeft('foto') === 0 && !rlOk('foto') }), 'foto: maksimal 3 kali seminggu');
   await p.evaluate(() => dlgEnd(0));
   // nomor WA: pertama kali bebas, ganti selalu perlu PIN pemilik, tanpa batas per minggu
-  await p.evaluate(() => { db.rl = {}; localStorage.removeItem('bisnisku-rl'); lss('bisnisku-wa', null); while (closeSub()); openSub('wa') });
+  await p.evaluate(() => { db.rl = {}; localStorage.removeItem('bisnisku-batas'); lss('bisnisku-wa', null); while (closeSub()); openSub('wa') });
   await p.fill('#wan', '081234567890'); await p.click('#wansv'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => waNum() === '081234567890' && document.getElementById('wan').readOnly && !!document.getElementById('wanch')), 'isi nomor pertama kali, lalu terkunci dengan tombol Ganti nomor');
   await p.click('#wanch'); await p.waitForTimeout(300);

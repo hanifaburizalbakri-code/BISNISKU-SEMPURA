@@ -58,7 +58,7 @@ async function open(b, opt) {
     await p.evaluate(() => document.querySelector('#nav [data-t="4"]').click()); await p.waitForTimeout(80);
     let a = await p.evaluate(() => ({ sec: getComputedStyle($('p4')).animationName, rz: document.querySelectorAll('#p4 .rz').length }));
     ok(a.rz === 0, scheme + ': pindah tab tidak memakai kelas animasi lama per kartu (' + a.sec + ', ' + a.rz + ')');
-    ok(a.sec === 'pgm, pgo' || await p.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), scheme + ': halaman baru geser-pudar halus (' + a.sec + ')');
+    await p.waitForTimeout(130); const mv = await p.evaluate(() => document.getAnimations().some(x => x.effect.target === $('p4') && !$('p4').hidden && x.effect.getKeyframes().some(k => /translate/.test(k.transform)))); ok(mv || await p.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), scheme + ': isi halaman baru naik halus (' + a.sec + ')');
     await p.evaluate(() => document.querySelector('#nav [data-t="0"]').click()); await p.waitForTimeout(500);
     await p.evaluate(() => { const c = document.querySelector('#dash>*'); if (c) c.setAttribute('data-uji', '1'); window.__rd = 0; const o = renDash; renDash = function () { window.__rd++; return o.apply(this, arguments) } });
     await p.evaluate(() => document.querySelector('#nav [data-t="0"]').click()); await p.waitForTimeout(300);
