@@ -1,0 +1,37 @@
+name: Uji layar masuk Android 15
+on: { push: { branches: [ uji-a15 ] } }
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { v: [lama, baru, tanpateks, tanpagradien], n: [1, 2, 3] } }
+    name: "${{ matrix.v }} #${{ matrix.n }}"
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          (python3 -m http.server 8000 >/dev/null 2>&1 &)
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          cores: 2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-boot-timeout: 900
+          script: |
+            free -m
+            adb shell pm list packages | grep -i webview
+            adb shell am start -W -a android.intent.action.VIEW -n org.chromium.webview_shell/.WebViewBrowserActivity -d http://10.0.2.2:8000/v-${{ matrix.v }}.html
+            sleep 25; adb exec-out screencap -p > 1.png
+            adb shell input swipe 280 250 40 250 250; sleep 5; adb exec-out screencap -p > 2.png
+            adb shell input swipe 280 250 40 250 250; sleep 5; adb shell input swipe 280 250 40 250 250; sleep 5; adb exec-out screencap -p > 3.png
+            sleep 30; adb exec-out screencap -p > 4.png; adb shell getprop ro.build.version.release
+      - if: always()
+        run: free -m; sudo dmesg | grep -iE "oom|killed|segfault|trap" | tail -5; ls -la /tmp/android-runner* || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "g-${{ matrix.v }}-${{ matrix.n }}", path: "*.png", if-no-files-found: ignore }
