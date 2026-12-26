@@ -4,7 +4,7 @@ jobs:
   uji:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { v: [baru, tanpagradien], g: [swiftshader_indirect, swangle_indirect], n: [1, 2, 3, 4] } }
+    strategy: { fail-fast: false, matrix: { v: [baru, lama], g: [swiftshader_indirect], n: [1, 2, 3, 4, 5, 6] } }
     name: "${{ matrix.v }} ${{ matrix.g }} #${{ matrix.n }}"
     steps:
       - uses: actions/checkout@v4
@@ -38,10 +38,12 @@ jobs:
             sleep 30; adb exec-out screencap -p > 4.png; adb shell getprop ro.build.version.release
       - if: always()
         run: |
-          sudo dmesg | tail -25; ls -la /tmp/core* /tmp/android-runner* 2>/dev/null; find /tmp -name "*.dmp" 2>/dev/null
-          C=$(ls /tmp/core.* 2>/dev/null | head -1); D=$(find /tmp -name "*.dmp" 2>/dev/null | head -1)
-          if [ -n "$C" ]; then sudo apt-get install -y -q gdb >/dev/null; E=$(ls $ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless); sudo gdb -batch -ex "bt 25" -ex "info registers rip" $E $C 2>/dev/null | tail -40; fi
-          if [ -n "$D" ]; then strings -n 8 "$D" | grep -iE "swiftshader|angle|libvk|gfxstream|abort|assert|FATAL" | sort | uniq -c | sort -rn | head -20; fi
+          set +e; sudo dmesg | grep -iE "signal|segf|trap|oom|qemu" | tail -12
+          sudo find / -xdev \( -name "core.*qemu*" -o -name "core.*emulator*" -o -name "*.dmp" -o -name "emu-crash*" \) 2>/dev/null | grep -v proc | head
+          C=$(sudo find /tmp -maxdepth 1 -name "core.*" | head -1); D=$(sudo find / -xdev -name "*.dmp" 2>/dev/null | head -1)
+          if [ -n "$C" ]; then sudo apt-get install -y -q gdb >/dev/null 2>&1; E=$(ls $ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless); sudo gdb -batch -ex "bt 30" $E $C 2>/dev/null | tail -34; fi
+          if [ -n "$D" ]; then sudo cp $D ./d.dmp; sudo chmod 644 d.dmp; pip install -q minidump 2>/dev/null; python3 -m minidump --exception --modules d.dmp 2>&1 | grep -iE "exception|signal|address|0x" | head -60; fi
+          echo selesai
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "g-${{ matrix.v }}-${{ matrix.g }}-${{ matrix.n }}", path: "*.png", if-no-files-found: ignore }
