@@ -110,7 +110,7 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
 
   step = 'kode (pemeriksaan sumber)';
   ok(/keepOwn=db&&db\.own;db=o;delete db\.own;if\(keepOwn\)db\.own=keepOwn/.test(SRC), 'pulihkan dari file: PIN pemilik yang ada tidak ditimpa isi file');
-  ok(/tgSet\(JSON\.stringify\(\{url:'',on:false,auth:\{\}\}\)\)[^;]*\}catch\(x\)\{\}lss\('bisnisku-gacc',null\);lss\('bisnisku-sup',null\);lss\('bisnisku-supm',null\);wipeLocal\(\)/.test(SRC), 'keluar akun: pengirim Telegram di HP dimatikan dan chat bantuan dihapus sebelum data dibersihkan');
+  ok(/tgSet\(JSON\.stringify\(\{url:'',on:false,auth:\{\}\}\)\)[^;]*\}catch\(x\)\{\}lapBersih\(\);lss\('bisnisku-gacc',null\);lss\('bisnisku-sup',null\);lss\('bisnisku-supm',null\);wipeLocal\(\)/.test(SRC), 'keluar akun: pengirim Telegram (harian, bulanan, tahunan) di HP dimatikan dan chat bantuan dihapus sebelum data dibersihkan');
   ok(!/wipeLocal\(\)\{[^}]*bisnisku-wa/.test(SRC) && /function accLogout2/.test(SRC) && !/lss\('bisnisku-wa',null\);wipeLocal/.test(SRC), 'nomor WhatsApp tidak ikut dihapus saat keluar akun');
   ok(/return gdRestore\(L\[0\]\.id,'replace'\)\.then\(function\(ok\)\{if\(!ok\)throw new Error\('Gagal mengembalikan data\. Coba lagi\.'\)/.test(SRC) && /if\(sw&&accEmail\(\)!==old\)accSet\(old\)/.test(SRC), 'ganti akun gagal: kembali ke akun lama dan data tidak dikirim ke akun baru');
   ok(/npm install --ignore-scripts --no-save https:\/\/cdn\.sheetjs\.com/.test(BUILD), 'proses pembuatan: paket pembaca file tidak boleh menjalankan skrip pemasangan');

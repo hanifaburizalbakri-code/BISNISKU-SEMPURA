@@ -324,6 +324,8 @@ export async function tgHandle(tg, req, env) {
     if (p === '/v1/tg/send') return json(await tg.send(b, pub));
     if (p === '/v1/tg/simpan') return json(tg.simpan(b));
     if (p === '/v1/tg/note') return json(await tg.note(b, pub));
+    if (p === '/v1/tg/psimpan') return json(tg.psimpan(b));
+    if (p === '/v1/tg/psend') return json(await tg.psend(b, pub));
     if (p === '/v1/sup/send') return json(await tg.sup.send(b, pub));
     if (p === '/v1/sup/alarm') return json(await tg.sup.alarm(b));
     if (p === '/v1/sup/list') return json(tg.sup.list(b));
@@ -342,7 +344,7 @@ export class TgHub {
   constructor(ctx, env) { this.env = env; this.ctx = ctx; this.cek = new Set(); this.tg = new Tg((q, ...b) => ctx.storage.sql.exec(q, ...b).toArray(), env, (u, o) => fetch(u, o), undefined, { sup: false }); }
   async fetch(req) {
     const shard = req.headers.get('x-shard') || '';
-    if (shard && shard !== 'utama' && req.method === 'POST' && /^\/v1\/tg\/(link|state|del|cfg|send|note)$/.test(new URL(req.url).pathname)) {
+    if (shard && shard !== 'utama' && req.method === 'POST' && /^\/v1\/tg\/(link|state|del|cfg|send|note|psimpan|psend)$/.test(new URL(req.url).pathname)) {
       try {
         const b = await req.clone().json(), id = String((b && b.id) || '');
         if (/^[0-9a-f]{32}$/.test(id) && !this.cek.has(id) && !this.tg.one('SELECT id FROM link WHERE id=?', id)) {

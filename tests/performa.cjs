@@ -21,7 +21,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   ok(!blurSel.some(s => /\.nav\b|\.subh\b|\.kq\b|gl-chip/.test(s) && !/nav\.nav\.nav/.test(s)), 'tanpa backdrop-filter di .subh/.kq/chip; .nav hanya pill mengambang (blur ringan, disetujui)');
   // kelas tombol stepper target vs teks status
   ok(/\.tgbtn\{/.test(src) && /\.tgbtn\.tkn/.test(src) && /class="tgbtn" data-tst/.test(src), 'tombol +/- target memakai kelas .tgbtn');
-  ok(/\.tgst\b/.test(src) && /<p class="tgst /.test(src), 'kelas .tgst tetap untuk teks status Telegram');
+  ok(/\.lptr\{/.test(src) && /<div class="lptr">/.test(src), 'status jadwal Telegram memakai kelas .lptr');
 
   // tab(0): scroll ke atas sebelum renDash
   const order = await p.evaluate(() => { const L = []; const r = window.renDash, s = window.scrollTo; window.renDash = function () { L.push('ren'); return r.apply(this, arguments) }; window.scrollTo = function () { L.push('scroll'); return s.apply(window, arguments) }; tab(1); L.length = 0; tab(0); window.renDash = r; window.scrollTo = s; return L });

@@ -111,20 +111,18 @@ const vis = (p, s) => p.evaluate(s => { const e = document.querySelector(s); ret
   console.log('— Laporan Telegram: format teks / gambar');
   await p.evaluate(() => { TG_API = 'https://bisnisku.test/tgapi/'; const k = todayK(); db.prof = Object.assign(db.prof || {}, { name: 'Molen Hanif' }); db.days[k] = Object.assign(db.days[k] || {}, { omset: 850000, modal: 24000 });
     db.bahan = [{ id: 'bt1', name: 'Tepung', unit: 'kg', price: 12000 }]; db.buy = [{ date: k, bid: 'bt1', qty: 2, total: 24000, m: 1 }]; db.tgr = { on: true, t: '21:00', chats: [{ c: '1', n: 'Hanif', at: Date.now() }] }; save(); tab(4); openSub('tg') });
-  await p.waitForTimeout(700);
-  ok(await p.evaluate(() => /Omzet/.test($('tgpv').innerText) && /Tepung/.test($('tgpv').innerText) && !!$('tgpv').querySelector('i')), 'teks biasa: contoh tampil, rincian belanja miring');
+  await p.waitForTimeout(1900);
+  ok(await p.evaluate(() => /Omzet/.test($('tgpc').innerText) && /Tepung/.test($('tgpc').innerText) && !!$('tgpc').querySelector('i')), 'teks biasa: contoh tampil, rincian belanja miring');
   const pt = await p.evaluate(() => tgPayload(todayK()));
   ok(pt.html === 1 && pt.fmt === 'txt' && /<b>/.test(pt.text) && /<i>/.test(pt.text) && !pt.img && pt.sub === 1, 'kirim teks: HTML aman, rincian miring, tanpa gambar');
   await p.click('#tgdt'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => db.tgr.det === false && /<blockquote expandable>/.test(tgPayload(todayK()).text)), 'rincian dimatikan: rincian dilipat (ketuk untuk buka di Telegram)');
-  await p.click('#tgdt'); await p.click('#tgfs [data-tf="img"]'); await p.waitForTimeout(500);
-  ok(await p.evaluate(() => db.tgr.fmt === 'img' && !!$('tgpv').querySelector('canvas.tgimg') && !!document.querySelector('[data-thc]') && !!$('tghn')), 'gambar struk: pratinjau gambar, pilihan warna & nama');
-  await p.click('#tgeu'); await p.waitForTimeout(200);
-  await p.click('[data-thc]:last-child'); await p.fill('#tghn', 'Molen Enak'); await p.dispatchEvent('#tghn', 'change'); await p.click('#tges'); await p.waitForTimeout(400);
-  const pi = await p.evaluate(() => { const x = tgPayload(todayK()); return { fmt: x.fmt, a: (x.img || '').slice(0, 8), b: (x.img2 || '').slice(0, 8), hc: db.tgr.hc, hn: db.tgr.hn } });
-  ok(pi.fmt === 'img' && pi.a === 'iVBORw0K' && pi.b === 'iVBORw0K' && pi.hc && pi.hn === 'Molen Enak', 'kirim gambar: PNG dengan & tanpa rincian, warna & nama tersimpan');
-  await p.click('#tgfs [data-tf="txt"]'); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => db.tgr.fmt === 'txt' && !$('tgpv').querySelector('canvas')), 'kembali ke teks biasa');
+  await p.click('#tgdt'); await p.click('#tgfm [data-tf="img"]'); await p.waitForTimeout(1800);
+  ok(await p.evaluate(() => db.tgr.fmt === 'img' && !!$('tgpc').querySelector('img.lpgb')), 'bentuk Gambar: contoh gambar laporan tampil');
+  const pi = await p.evaluate(() => { return tgPayloadG(todayK()).then(x => ({ fmt: x.fmt, a: (x.img || '').slice(0, 8), b: (x.img2 || '').slice(0, 8), beda: x.img !== x.img2 })) });
+  ok(pi.fmt === 'img' && pi.a === 'iVBORw0K' && pi.b === 'iVBORw0K' && pi.beda, 'kirim gambar: PNG dengan & tanpa rincian');
+  await p.click('#tgfm [data-tf="txt"]'); await p.waitForTimeout(900);
+  ok(await p.evaluate(() => db.tgr.fmt === 'txt' && !$('tgpc').querySelector('img')), 'kembali ke teks biasa');
   await p.evaluate(() => { while (closeSub()); });
 
   ok(!errors.length, 'tanpa error halaman' + (errors.length ? ': ' + errors.join(' | ') : ''));

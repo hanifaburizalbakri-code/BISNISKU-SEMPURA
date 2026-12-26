@@ -55,7 +55,7 @@ async function ev(p, f, a) { for (let i = 0; i < 40; i++) { try { return await p
     const dlgState = () => ev(p, () => { const e = document.getElementById('dlg'); return e && !e.hidden ? { t: e.querySelector('h3').textContent, btn: [].map.call(e.querySelectorAll('button'), x => x.textContent) } : null });
     const closeDlg = () => ev(p, () => { dlgEnd(0) });
     // Telegram tanpa penerima
-    await ev(p, () => { TGS.st = { chats: [] }; openSub('tg') }); await p.waitForTimeout(400);
+    await ev(p, () => { TGS.st = { chats: [] }; tgR().on = true; openSub('tg') }); await p.waitForTimeout(400);
     await ev(p, () => { try { tgUI() } catch (e) { } });
     ok(await ev(p, () => !$('tgtest').disabled), scheme + ': tombol Kirim tes tidak mati diam-diam');
     await p.locator('#tgtest').click(); await p.waitForTimeout(400);

@@ -26,6 +26,7 @@ function mk(envx = {}) {
     if (m === 'sendPhoto') { const f = typeof body.photo === 'string' ? body.photo : 'FID' + (++fid); sent.push({ ...body, photo_ok: true }); return new Response(JSON.stringify({ ok: true, result: { message_id: sent.length, photo: [{ file_id: 'kecil' }, { file_id: f }] } })); }
     if (m === 'editMessageMedia') { let media = body.media; if (typeof media === 'string') media = JSON.parse(media); const f = media.media === 'attach://f' ? 'FID' + (++fid) : media.media; sent.push({ ...body, media, edit_media: true }); return new Response(JSON.stringify({ ok: true, result: { message_id: +body.message_id, photo: [{ file_id: f }] } })); }
     if (m === 'answerCallbackQuery' || m === 'deleteMessage') { sent.push({ ...body, m }); return new Response(JSON.stringify({ ok: true, result: true })); }
+    if (m === 'sendDocument') { sent.push(body); return new Response(JSON.stringify({ ok: true, result: { message_id: sent.length, document: { file_id: typeof body.document === 'string' ? body.document : 'DOC' + (++fid) } } })); }
     if (m === 'getMe') return new Response(JSON.stringify({ ok: true, result: { username: 'BisniskuLaporanBot' } }));
     if (m === 'sendMessage' && penuh.n > 0) { penuh.n--; return new Response(JSON.stringify({ ok: false, error_code: 429, parameters: { retry_after: penuh.w } }), { status: 429 }) }
     if (m === 'sendMessage') {
@@ -445,4 +446,51 @@ test('worker: tu dari klien dibuang; hanya token Google milik pemilik/tester yan
   // token pemilik: tu = batas pemilik
   await kirim({ tok: 'ya29.token_pemilik_12345678' }, google('pemilik@gmail.com')); assert.ok(masuk.tu > Date.now() + 2 * 366 * 864e5 && masuk.tu < Date.now() + 4 * 366 * 864e5 - 864e5, 'tu pemilik harus masuk jendela yang diterima server tg (di bawah 4 tahun)');
   assert.equal(masuk.id, ID);
+});
+
+// ===== laporan bulanan & tahunan
+const PNGJ = Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), Buffer.alloc(300, 7)]).toString('base64');
+async function siapJ(n = 2) { const x = mk(); for (let i = 1; i <= n; i++) { const l = await x.call('/v1/tg/link', base); await x.start(200 + i, l.code, 'Orang ' + i); } x.sent.length = 0; return x; }
+const jd = (x, o = {}) => ({ ...base, j: 'b', on: 1, per: '2026-11', at: x.clock.t + 3600e3, fmt: 'txt', text: '<b>Laporan November</b>', html: 1, ...o });
+
+test('bulanan: teks titipan dikirim server tepat waktu, sekali saja, lalu isinya dihapus', async () => {
+  const x = await siapJ(); assert.equal((await x.call('/v1/tg/psimpan', jd(x))).ok, true);
+  await x.tg.cron(); assert.equal(x.sent.length, 0);
+  x.clock.t += 3600e3; await x.tg.cron(); assert.equal(x.sent.length, 2); assert.match(x.sent[0].text, /November/);
+  x.clock.t += 60e3; await x.tg.cron(); assert.equal(x.sent.length, 2);
+  assert.equal(x.db.prepare('SELECT text FROM jad').get().text, '');
+  assert.equal((await x.call('/v1/tg/psimpan', jd(x))).dup, true); await x.tg.cron(); assert.equal(x.sent.length, 2);
+});
+test('bulanan bentuk gambar: dikirim sebagai file, penerima kedua memakai kode file, server tidak ikut mengirim teks', async () => {
+  const x = await siapJ(); await x.call('/v1/tg/psimpan', jd(x, { fmt: 'img' })); x.clock.t += 3600e3; await x.tg.cron(); assert.equal(x.sent.length, 0, 'beri HP waktu dulu');
+  const r = await x.call('/v1/tg/psend', { ...jd(x), fmt: 'img', img: PNGJ, file: 'Laporan November 2026' }); assert.equal(r.sent, 2);
+  assert.equal(x.sent[0].document.file, true); assert.equal(typeof x.sent[1].document, 'string');
+  x.clock.t += 30 * 60e3; await x.tg.cron(); assert.equal(x.sent.length, 2);
+  assert.equal((await x.call('/v1/tg/psend', { ...jd(x), fmt: 'img', img: PNGJ })).dup, true); assert.equal(x.sent.length, 2);
+});
+test('HP mati: teks cadangan setelah 8 menit, gambarnya boleh menyusul satu kali', async () => {
+  const x = await siapJ(1); await x.call('/v1/tg/psimpan', jd(x, { fmt: 'img' })); x.clock.t += 3600e3 + 9 * 60e3; await x.tg.cron(); assert.equal(x.sent.length, 1); assert.match(x.sent[0].text, /November/);
+  assert.equal((await x.call('/v1/tg/psend', { ...jd(x), fmt: 'img', img: PNGJ })).sent, 1); assert.equal(x.sent.length, 2);
+  assert.equal((await x.call('/v1/tg/psend', { ...jd(x), fmt: 'img', img: PNGJ })).dup, true); assert.equal(x.sent.length, 2);
+});
+test('tahunan terpisah dari bulanan; mati = tidak terkirim; belum waktunya ditolak; kosong tidak dikirim', async () => {
+  const x = await siapJ(1); await x.call('/v1/tg/psimpan', jd(x)); await x.call('/v1/tg/psimpan', jd(x, { j: 't', per: '2025', text: 'Tahun 2025' }));
+  assert.equal((await x.call('/v1/tg/psend', jd(x))).code, 'belum_waktunya');
+  await x.call('/v1/tg/psimpan', { ...base, j: 'b', on: 0 }); x.clock.t += 3600e3; await x.tg.cron(); assert.equal(x.sent.length, 1); assert.match(x.sent[0].text, /2025/);
+  await x.call('/v1/tg/psimpan', jd(x, { emp: 1, per: '2026-12' })); x.clock.t += 2 * 3600e3; await x.tg.cron(); assert.equal(x.sent.length, 1);
+  assert.equal((await x.call('/v1/tg/psimpan', jd(x, { per: '2026-13' }))).code, 'format_salah');
+  assert.equal((await x.call('/v1/tg/psend', { ...jd(x), k: 'c'.repeat(64) })).code, 'kunci_salah');
+});
+test('bukan Max lagi: titipan bulanan tidak dikirim', async () => {
+  const x = await siapJ(1); await x.call('/v1/tg/psimpan', jd(x, { at: x.clock.t + 9 * 864e5 })); x.clock.t += 9 * 864e5; await x.tg.cron(); assert.equal(x.sent.length, 0);
+  assert.equal((await x.call('/v1/tg/psimpan', jd(x))).code, 'perlu_max');
+});
+test('Telegram padat di tengah jalan: dilanjutkan hanya ke penerima yang belum', async () => {
+  const x = await siapJ(2); await x.call('/v1/tg/psimpan', jd(x)); x.clock.t += 3600e3; const k0 = x.tg.kirim.bind(x.tg); let n = 0;
+  x.tg.kirim = async (...a) => { if (++n === 2) { x.tg.sibuk = true; return false; } return k0(...a); }; await x.tg.cron(); assert.equal(x.sent.length, 1);
+  x.tg.kirim = k0; x.clock.t += 60e3; await x.tg.cron(); assert.equal(x.sent.length, 2); assert.notEqual(x.sent[0].chat_id, x.sent[1].chat_id);
+});
+test('tes bulanan memakai jatah tes harian yang sama dan tidak menghabiskan kiriman aslinya', async () => {
+  const x = await siapJ(1); await x.call('/v1/tg/psimpan', jd(x)); for (let i = 0; i < 10; i++) assert.equal((await x.call('/v1/tg/psend', { ...jd(x), test: 1 })).ok, true);
+  assert.equal((await x.call('/v1/tg/psend', { ...jd(x), test: 1 })).code, 'terlalu_sering'); x.sent.length = 0; x.clock.t += 3600e3; await x.tg.cron(); assert.equal(x.sent.length, 1);
 });

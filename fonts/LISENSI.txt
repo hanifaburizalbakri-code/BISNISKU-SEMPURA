@@ -2,4 +2,5 @@ Huruf yang dipakai Bisnisku (disimpan lokal, tidak diunduh dari internet):
 - Inter & Inter Display — Rasmus Andersson, SIL Open Font License 1.1 (https://rsms.me/inter/)
 - Lora (miring) — Cyreal, SIL Open Font License 1.1 (https://fonts.google.com/specimen/Lora)
 - Instrument Sans — Rodrigo Fuenzalida dan Jordan Egstad, SIL Open Font License 1.1 (https://github.com/Instrument/instrument-sans), dipakai tema biru
+- Archivo — Omnibus-Type, SIL Open Font License 1.1 (https://github.com/Omnibus-Type/Archivo), dipakai di gambar laporan tema Hitam Putih
 File di folder ini adalah potongan (subset) huruf Latin dari versi aslinya.

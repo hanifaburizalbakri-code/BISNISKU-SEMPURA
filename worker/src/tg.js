@@ -14,6 +14,8 @@ const KODE_MENIT = 30;
 const TELAT_MENIT = 30;
 const DAY = 864e5;
 const TRIAL_HARI = 7;
+// laporan bulanan/tahunan bentuk gambar: beri HP waktu sebentar untuk mengirim gambarnya, setelah itu server mengirim teksnya
+const TUNGGU_GAMBAR = 8 * 60000;
 
 export const hx = s => bytesToHex(sha256(te.encode(s)));
 export const hookSecret = tok => hx('bisnisku-tg-hook:' + tok).slice(0, 48);
@@ -43,6 +45,9 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS chat(id TEXT NOT NULL, chat INTEGER NOT NULL, fname TEXT DEFAULT '', at INTEGER DEFAULT 0, PRIMARY KEY(id, chat))`,
   `CREATE TABLE IF NOT EXISTS kode(code TEXT PRIMARY KEY, id TEXT NOT NULL, exp INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS trial(acct TEXT PRIMARY KEY, first INTEGER NOT NULL)`,
+  // laporan bulanan (j='b') & tahunan (j='t'): satu kiriman berikutnya per usaha. Hanya teks + waktu kirim; gambarnya tidak pernah disimpan di sini.
+  // Teks dihapus begitu terkirim. last/lfmt = periode terakhir yang terkirim dan bentuknya (mencegah kiriman dobel).
+  `CREATE TABLE IF NOT EXISTS jad(id TEXT NOT NULL, j TEXT NOT NULL, on_ INTEGER DEFAULT 0, per TEXT DEFAULT '', at INTEGER DEFAULT 0, fmt TEXT DEFAULT 'txt', text TEXT DEFAULT '', html INTEGER DEFAULT 0, last TEXT DEFAULT '', lfmt TEXT DEFAULT '', pdone TEXT DEFAULT '', PRIMARY KEY(id, j))`,
   // teks laporan terakhir per usaha (hanya teks, tanpa gambar), dipakai kalau HP mati saat jam kirim
   `CREATE TABLE IF NOT EXISTS rep(id TEXT PRIMARY KEY, date TEXT NOT NULL, text TEXT NOT NULL, html INTEGER DEFAULT 0, ver INTEGER DEFAULT 0, sub INTEGER DEFAULT 0, det INTEGER DEFAULT 1, at INTEGER DEFAULT 0)`,
 ];
@@ -103,6 +108,23 @@ export class Tg {
     let j = {}; try { j = await r.json(); } catch (e) { }
     return { ok: r.ok && j.ok !== false, status: r.status, j, sibuk: r.status === 429 };
   }
+  // file (dokumen): gambar laporan bulanan/tahunan dikirim sebagai file supaya tidak dikecilkan Telegram. isi = bytes PNG atau file_id
+  async berkas(chat, isi, nama, caption) {
+    const tok = this.env.TELEGRAM_BOT_TOKEN;
+    if (!tok) throw Object.assign(new Error('bot belum siap'), { code: 'bot_belum_siap' });
+    let r;
+    if (typeof isi === 'string') r = await this.api('sendDocument', { chat_id: chat, document: isi, caption });
+    else {
+      const fd = new FormData(); fd.append('chat_id', String(chat)); if (caption) fd.append('caption', caption);
+      fd.append('document', new Blob([isi], { type: 'image/png' }), nama);
+      const q = await this.fetch('https://api.telegram.org/bot' + tok + '/sendDocument', { method: 'POST', body: fd });
+      let j = {}; try { j = await q.json(); } catch (e) { }
+      r = { ok: q.ok && j.ok !== false, status: q.status, j, sibuk: q.status === 429 };
+    }
+    this.sibuk = !!r.sibuk;
+    if (!r.ok && (r.status === 403 || (r.status === 400 && /chat not found/i.test((r.j && r.j.description) || '')))) this.q('DELETE FROM chat WHERE chat=?', chat);
+    const d = r.ok && r.j.result && r.j.result.document; return r.ok ? { fid: (d && d.file_id) || '' } : null;
+  }
   static fid(j) { const ph = j && j.result && j.result.photo; return Array.isArray(ph) && ph.length ? ph[ph.length - 1].file_id : ''; }
   async botName() {
     if (this.env.TG_BOT) return this.env.TG_BOT;
@@ -161,15 +183,16 @@ export class Tg {
   ambil(id) {
     if (!/^[0-9a-f]{32}$/.test(id)) return {};
     const row = this.one('SELECT * FROM link WHERE id=?', id); if (!row) return {};
-    const chats = this.q('SELECT * FROM chat WHERE id=?', id);
+    const chats = this.q('SELECT * FROM chat WHERE id=?', id); const jads = this.q('SELECT * FROM jad WHERE id=?', id); this.q('DELETE FROM jad WHERE id=?', id);
     this.q('DELETE FROM chat WHERE id=?', id); this.q('DELETE FROM link WHERE id=?', id);
-    return { row, chats };
+    return { row, chats, jads };
   }
   taruh(x) {
     const r = x.row; if (!r || !/^[0-9a-f]{32}$/.test(r.id) || this.one('SELECT id FROM link WHERE id=?', r.id)) return;
     const kol = new Set(this.q('PRAGMA table_info(link)').map(c => c.name)), ks = Object.keys(r).filter(k => kol.has(k));
     this.q('INSERT INTO link(' + ks.join(',') + ') VALUES(' + ks.map(() => '?').join(',') + ')', ...ks.map(k => r[k]));
     for (const c of x.chats || []) this.q('INSERT OR IGNORE INTO chat(id, chat, fname, at) VALUES(?,?,?,?)', c.id, c.chat, c.fname || '', c.at || 0);
+    for (const j of x.jads || []) this.q('INSERT OR IGNORE INTO jad(id, j, on_, per, at, fmt, text, html, last, lfmt, pdone) VALUES(?,?,?,?,?,?,?,?,?,?,?)', r.id, j.j, j.on_ || 0, j.per || '', j.at || 0, j.fmt || 'txt', j.text || '', j.html || 0, j.last || '', j.lfmt || '', j.pdone || '');
   }
   chats(id) { return this.q('SELECT chat, fname, at FROM chat WHERE id=? ORDER BY at', id).map(c => ({ c: String(c.chat), n: c.fname, at: c.at })); }
 
@@ -227,6 +250,83 @@ export class Tg {
     const ver = Math.max(0, Math.floor(+b.ver || 0));
     this.q('INSERT OR REPLACE INTO rep(id, date, text, html, ver, sub, det, at, fp) VALUES(?,?,?,?,?,?,?,?,?)', row.id, date, text, html ? 1 : 0, ver, b.sub ? 1 : 0, b.det == null ? 1 : (+!!+b.det), this.now(), String(b.fp || '').slice(0, 64));
     return { ok: true };
+  }
+  // ===== laporan bulanan & tahunan
+  static jadBaca(b) {
+    const j = b.j === 'b' || b.j === 't' ? b.j : '', per = String(b.per || '');
+    if (!j || !(j === 'b' ? /^\d{4}-(0[1-9]|1[0-2])$/ : /^\d{4}$/).test(per)) return null;
+    let text = String(b.text || '').trim(), html = !!b.html && htmlAman(text);
+    if (!html && b.html) text = text.replace(/<[^>]*>/g, '');
+    if (text.length > 3500) { text = text.slice(0, 3500) + '…'; if (html && !htmlAman(text)) { html = false; text = text.replace(/<[^>]*>/g, ''); } }
+    return { j, per, text, html };
+  }
+  jad(id, j) { let r = this.one('SELECT * FROM jad WHERE id=? AND j=?', id, j); if (!r) { this.q('INSERT INTO jad(id, j) VALUES(?,?)', id, j); r = this.one('SELECT * FROM jad WHERE id=? AND j=?', id, j); } return r; }
+  // aplikasi menitipkan kiriman berikutnya (teks saja) atau mematikan jadwalnya
+  psimpan(b) {
+    const { row, err } = this.auth(b, true); if (err) return { ok: false, code: err };
+    const j = b.j === 'b' || b.j === 't' ? b.j : ''; if (!j) return { ok: false, code: 'format_salah' };
+    const s = this.jad(row.id, j);
+    if (!+b.on) { this.q("UPDATE jad SET on_=0, text='', per='', at=0, pdone='' WHERE id=? AND j=?", row.id, j); return { ok: true }; }
+    if (!this.bolehMax(b, undefined, row)) return { ok: false, code: 'perlu_max' };
+    const x = Tg.jadBaca(b), at = Math.floor(+b.at || 0), now = this.now();
+    if (!x || !(at > now - 4 * DAY && at < now + 400 * DAY)) return { ok: false, code: 'format_salah' };
+    if (s.last === x.per) return { ok: true, dup: true };
+    // belum ada catatan di periode itu: jadwal tetap tercatat, tapi tidak ada yang dikirim
+    this.q('UPDATE jad SET on_=1, per=?, at=?, fmt=?, text=?, html=?, pdone=CASE WHEN per=? THEN pdone ELSE \'\' END WHERE id=? AND j=?', x.per, at, b.fmt === 'img' ? 'img' : 'txt', +b.emp ? '' : x.text, x.html ? 1 : 0, x.per, row.id, j);
+    return { ok: true };
+  }
+  // kirim laporan bulanan/tahunan (dari HP, aplikasi, atau tes). Satu kali per periode; kunci yang sama dipakai cadangan server.
+  async psend(b, pub) {
+    const { row, err } = this.auth(b, false); if (err) return { ok: false, code: err };
+    if (!this.bolehMax(b, pub, row)) return { ok: false, code: 'perlu_max' };
+    const x = Tg.jadBaca(b), test = !!+b.test; if (!x) return { ok: false, code: 'format_salah' };
+    if (+b.emp && !test) return { ok: false, code: 'kosong_hari_ini' };
+    if (!x.text) return { ok: false, code: 'kosong' };
+    let img = null; if (b.fmt === 'img') { img = pngValid(b.img); if (!img) return { ok: false, code: 'gambar_tidak_valid' }; }
+    // belum waktunya: HP yang jamnya kecepatan tidak boleh mengirim lebih awal
+    if (!test) { const s = this.jad(row.id, x.j); if (s.on_ && s.per === x.per && s.at > this.now() + 5 * 60000) return { ok: false, code: 'belum_waktunya' }; }
+    return this.jadKirim(row, { ...x, img, nama: String(b.file || 'Laporan').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 60) || 'Laporan' }, test);
+  }
+  async jadKirim(row, x, test) {
+    const k = row.id + '|' + x.j + x.per, t0 = this.kunci.get(k);
+    if (!test) { if (t0 && this.now() - t0 < 90000) return { ok: false, code: 'sibuk', sent: 0 }; this.kunci.set(k, this.now()); }
+    try {
+      const s = this.jad(row.id, x.j), hari = new Date(this.now()).toISOString().slice(0, 10);
+      if (test) {
+        if (row.nday !== hari) { this.q('UPDATE link SET nday=?, ntest=0, nedit=0, nnote=0 WHERE id=?', hari, row.id); row.ntest = 0; }
+        if (row.ntest >= 10) return { ok: false, code: 'terlalu_sering' };
+        this.q('UPDATE link SET ntest=ntest+1 WHERE id=?', row.id);
+      } else if (s.last === x.per && !(x.img && s.lfmt === 'txt!')) return { ok: true, dup: true, sent: 0 };
+      const cs = this.chats(row.id); if (!cs.length) return { ok: false, code: 'belum_ada_penerima' };
+      // penerima yang sudah kebagian (Telegram sempat padat di tengah jalan) tidak dikirimi lagi
+      let sudah = []; if (!test && s.last !== x.per) { try { const p = JSON.parse(s.pdone || '{}'); if (p.per === x.per) sudah = p.c || []; } catch (e) { } }
+      let fid = '', n = 0, padat = false;
+      for (const c of cs) {
+        if (sudah.includes(c.c)) continue;
+        let ok = false;
+        if (x.img) { const r = await this.berkas(c.c, fid || x.img, x.nama + '.png', (test ? 'Tes kirim laporan\n' : '') + x.nama + ' · ' + (row.name || 'Bisnisku')); if (r) { ok = true; if (r.fid) fid = r.fid; } }
+        else ok = !!(await this.kirim(c.c, (test ? (x.html ? '<b>Tes kirim laporan</b>\n\n' : 'Tes kirim laporan\n\n') : '') + x.text, x.html));
+        if (ok) { n++; sudah.push(c.c); } else if (this.sibuk) { padat = true; break; }
+      }
+      if (test) return n ? { ok: true, sent: n } : { ok: false, code: padat ? 'sibuk' : 'gagal_kirim' };
+      if (padat) { this.q('UPDATE jad SET pdone=? WHERE id=? AND j=?', JSON.stringify({ per: x.per, c: sudah }), row.id, x.j); return { ok: false, code: 'sibuk', sent: n }; }
+      if (!sudah.length) return { ok: false, code: 'gagal_kirim' };
+      // 'txt!' = teks cadangan padahal pilihannya gambar: gambarnya masih boleh menyusul satu kali saat aplikasi dibuka
+      this.q("UPDATE jad SET last=?, lfmt=?, text='', pdone='' WHERE id=? AND j=?", x.per, x.img ? 'img' : x.cadangan ? 'txt!' : 'txt', row.id, x.j);
+      return { ok: true, sent: n };
+    } finally { if (!test) this.kunci.delete(k); }
+  }
+  // tiap menit: teks cadangan untuk HP yang mati / tidak ada internet saat waktunya kirim (paling lama 3 hari sesudahnya)
+  async jadCron(now) {
+    let n = 0;
+    for (const s of this.q("SELECT * FROM jad WHERE on_=1 AND text<>'' AND at<=? AND at>? ORDER BY at LIMIT 200", now, now - 3 * DAY)) {
+      if (s.last === s.per || (s.fmt === 'img' && now < s.at + TUNGGU_GAMBAR)) continue;
+      const row = this.one('SELECT * FROM link WHERE id=?', s.id); if (!row || (this.env.TG_OPEN !== '1' && !(row.ok_until > now))) continue;
+      try { const r = await this.jadKirim(row, { j: s.j, per: s.per, text: s.text, html: !!s.html, cadangan: s.fmt === 'img' }); if (r && r.ok && r.sent) n++; else if (r && r.code === 'sibuk') break; } catch (e) { }
+    }
+    // sudah lewat 3 hari dan tidak pernah terkirim: isinya dibuang
+    this.q("UPDATE jad SET text='' WHERE text<>'' AND at<?", now - 3 * DAY);
+    return n;
   }
   // Kirim laporan otomatis dengan kunci per usaha+tanggal: permintaan paralel (HP asli + WebView) tidak pernah
   // mengirim 2 laporan kembar. Yang kalah diminta mencoba lagi ('sibuk'); setelah itu ia melihat laporan hari ini sudah ada.
@@ -381,7 +481,7 @@ export class Tg {
       if (this.chats(row.id).length >= MAX_PENERIMA) return this.kirim(chat, 'Penerima laporan ' + nama + ' sudah ' + MAX_PENERIMA + ' orang. Minta pemilik menghapus salah satu dulu.');
       const fn = [m.from && m.from.first_name, m.from && m.from.last_name].filter(Boolean).join(' ').slice(0, 40) || (m.chat.title || 'Penerima');
       this.q('INSERT INTO chat(id, chat, fname, at) VALUES(?,?,?,?)', row.id, chat, fn, this.now());
-      return this.kirim(chat, 'Terhubung. Laporan ' + nama + ' akan dikirim ke sini' + (row.on_ ? ' tiap hari jam ' + jam(row.hh, row.mm) : ' saat laporan otomatis dinyalakan') + '.\n\nKetik /stop kalau tidak mau menerima lagi.');
+      return this.kirim(chat, 'Terhubung. Laporan ' + nama + ' akan dikirim ke sini' + (row.on_ ? ' tiap hari jam ' + jam(row.hh, row.mm) : ' sesuai jadwal yang diatur di aplikasi') + '.\n\nKetik /stop kalau tidak mau menerima lagi.');
     }
     if (/^\/stop(?:@\w+)?$/i.test(t)) {
       const n = this.one('SELECT COUNT(*) AS n FROM chat WHERE chat=?', chat).n;
@@ -409,6 +509,7 @@ export class Tg {
       if (lm < at + TELAT_MENIT || lm > at + 6 * 60) continue;
       due.push({ r, today }); if (due.length >= 300) break;
     }
+    if (this.opsi.link) { try { n += await this.jadCron(now); } catch (e) { } }
     for (const { r, rp } of kirimAuto.slice(0, 300)) { try { const j = await this.kirimTersimpan(r, rp); if (j && j.ok && j.sent) n++; } catch (e) { } }
     // buang teks laporan yang sudah lewat (simpan paling lama 2 hari)
     const lusa = tglLokal(now - 2 * DAY, 0);

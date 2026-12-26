@@ -63,7 +63,7 @@ function tgFake(route) {
   await p.reload(); await p.waitForTimeout(3200);
   ok(await p.evaluate(() => db.wa.on === false), 'laporan WA otomatis lama dimatikan (pindah ke Telegram)');
   await p.evaluate(() => { tab(4); openSub('wa') }); await p.waitForTimeout(300);
-  ok(!(await vis('#waon')) && await vis('#wa1'), 'halaman WA: hanya kirim manual, pilihan otomatis disembunyikan');
+  ok(!(await vis('#waon')) && await vis('#wago1'), 'halaman WA: hanya kirim manual, pilihan otomatis disembunyikan');
   ok(await p.evaluate(() => document.getElementById('spwa').textContent) === 'Kirim manual', 'keterangan di Pengaturan: Kirim manual');
   await p.evaluate(() => { while (closeSub()); });
 
@@ -153,7 +153,8 @@ function tgFake(route) {
   });
   await p.waitForTimeout(800);
   ok(await vis('#sp-tg') && /Belum ada penerima/.test(await p.evaluate(() => document.getElementById('tgcl').innerText)), 'halaman Telegram terbuka, belum ada penerima');
-  const pv = await p.evaluate(() => document.getElementById('tgpv').textContent);
+  ok(await p.evaluate(() => $('tgpc').hidden && $('tgfm').hidden), 'belum dinyalakan: contoh laporan tidak ditampilkan');
+  const pv = await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = tgText(todayK()); return d.textContent });
   ok(/Laporan Molen Hanif/.test(pv) && /Omzet: \+Rp850\.000/.test(pv) && /Modal belanja: -Rp300\.000/.test(pv) && /Total pengeluaran: -Rp300\.000/.test(pv) && /Laba bersih: Rp550\.000/.test(pv), 'contoh pesan: omzet +, modal -, total pengeluaran, laba bersih dari catatan');
   ok(/Transaksi kasir: 2/.test(pv) && /Terlaris: Molen \(10\)/.test(pv) && /Tunai Rp30\.000 · QRIS Rp20\.000/.test(pv), 'contoh pesan: transaksi, terlaris, tunai vs QRIS');
   const idk = await p.evaluate(() => [db.tgr.id, db.tgr.k]);
@@ -181,13 +182,15 @@ function tgFake(route) {
   ok(await p.evaluate(() => window.__nat.some(x => x[0] === 'empty' && x[1] && Object.keys(x[1]).length === 0)), 'hari tanpa catatan: HP tidak menyiapkan laporan kosong (tidak dikirim)');
 
   // ganti jam
-  ok(await p.evaluate(() => document.getElementById('tgt').readOnly), 'jam terkunci sebelum Ganti');
+  ok(await p.evaluate(() => !document.getElementById('tgt') && !!document.getElementById('tgtc')), 'jadwal tersimpan tertutup sebelum Ganti jadwal'); await p.waitForTimeout(1500);
+  ok(/Laporan Molen Hanif/.test(await p.evaluate(() => document.getElementById('tgpc').innerText)), 'dinyalakan: contoh laporan dari data asli tampil');
   await p.click('#tgtc'); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => !document.getElementById('tgt').readOnly && window.__og.some(x => x[0] === 'Mengganti jam laporan')), 'Ganti jam: PIN pemilik lalu bisa diubah');
-  await p.fill('#tgt', '20:30'); await p.click('#tgts'); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => !!document.getElementById('tgt') && window.__og.some(x => x[0] === 'Mengganti jadwal laporan')), 'Ganti jam: PIN pemilik lalu bisa diubah');
+  await p.fill('#tgt', '20:30'); await p.click('#tgts'); await p.waitForTimeout(400); ok(/besok/.test(await dlg()) && await p.evaluate(() => db.tgr.t) === '21:00', 'Simpan: ditanya dulu, belum berubah'); await p.click('#dlg [data-v="1"]'); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => !document.getElementById('tgtc') && /besok/.test(document.getElementById('tgca').innerText)), 'setelah disimpan: terkunci sampai besok');
   ok(await p.evaluate(() => db.tgr.t) === '20:30' && TG.hh === 20 && TG.mm === 30, 'jam baru tersimpan di HP & server');
   ok(await p.evaluate(() => { const s = window.__nat.filter(x => x[0] === 'set').pop(); return s[1].h === 20 && s[1].m === 30 }), 'jadwal Android ikut 20:30');
-  ok(/21:00/.test(await p.evaluate(() => document.getElementById('tgca').innerText)), 'info: kalau belum masuk sampai 21:00 penerima diberi tahu');
+  ok(/21[.:]00/.test(await p.evaluate(() => document.getElementById('tgca').innerText)), 'info: kalau belum masuk sampai 21:00 penerima diberi tahu');
 
   // data berubah -> isi laporan di HP ikut diperbarui
   await p.evaluate(() => { window.__nat.length = 0; db.days[todayK()].omset = 900000; save() }); await p.waitForTimeout(3300);
