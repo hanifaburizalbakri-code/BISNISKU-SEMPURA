@@ -2157,13 +2157,14 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      # Android 15 memakai swangle: pemutar swiftshader di emulator 37.3.10 sendiri yang rusak (qemu RenderThread segfault) saat menggambar banyak gradasi, bukan aplikasinya
       matrix:
         hp:
           - { nama: "Android 9 (HP lama, WebView belum diperbarui)", api: 28, ram: 2048, gambar: layar-a9, lama: "1" }
           - { nama: "Android 11 RAM 1,5 GB (HP kentang, WebView belum diperbarui)", api: 30, ram: 1536, gambar: layar-a11-ram-kecil, lama: "1" }
           - { nama: "Android 12 (WebView bawaan 91, belum diperbarui)", api: 31, ram: 3072, gambar: layar-a12, lama: "1" }
           - { nama: "Android 14", api: 34, ram: 4096, gambar: layar-a14, lama: "0" }
-          - { nama: "Android 15", api: 35, ram: 4096, gambar: layar-a15, lama: "0" }
+          - { nama: "Android 15", api: 35, ram: 4096, gambar: layar-a15, lama: "0", gpu: swangle_indirect }
     name: "Uji HP: ${{ matrix.hp.nama }}"
     steps:
       - uses: actions/download-artifact@v4
@@ -2184,7 +2185,7 @@ jobs:
           ram-size: ${{ matrix.hp.ram }}M
           cores: 2
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu ${{ matrix.hp.gpu || 'swiftshader_indirect' }} -noaudio -no-boot-anim
           emulator-boot-timeout: 900
           script: |
             mkdir -p out/h
