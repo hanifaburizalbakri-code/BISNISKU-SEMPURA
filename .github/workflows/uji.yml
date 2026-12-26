@@ -12,6 +12,11 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           (python3 -m http.server 8000 >/dev/null 2>&1 &)
+      - run: |
+          cd mini; BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); PF=$(ls -d $ANDROID_HOME/platforms/android-3[4-6] | tail -1)/android.jar
+          mkdir -p cls dx; javac -source 11 -target 11 -cp $PF -d cls src/A.java; $BT/d8 --lib $PF --output dx cls/uji/mini/A.class
+          $BT/aapt2 link -o u.apk --manifest AndroidManifest.xml -I $PF; (cd dx && zip -q ../u.apk classes.dex); $BT/zipalign -f 4 u.apk m.apk
+          keytool -genkeypair -keystore k.jks -storepass ujiuji -keypass ujiuji -alias a -keyalg RSA -dname CN=uji -validity 99; $BT/apksigner sign --ks k.jks --ks-pass pass:ujiuji m.apk
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -24,8 +29,8 @@ jobs:
           emulator-boot-timeout: 900
           script: |
             free -m
-            adb shell pm list packages | grep -i webview
-            adb shell am start -W -a android.intent.action.VIEW -n org.chromium.webview_shell/.WebViewBrowserActivity -d http://10.0.2.2:8000/v-${{ matrix.v }}.html
+            adb install -r mini/m.apk
+            adb shell am start -W -n uji.mini/.A --es u http://10.0.2.2:8000/v-${{ matrix.v }}.html
             sleep 25; adb exec-out screencap -p > 1.png
             adb shell input swipe 280 250 40 250 250; sleep 5; adb exec-out screencap -p > 2.png
             adb shell input swipe 280 250 40 250 250; sleep 5; adb shell input swipe 280 250 40 250 250; sleep 5; adb exec-out screencap -p > 3.png
