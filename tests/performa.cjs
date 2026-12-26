@@ -20,7 +20,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   const blurSel = [...src.matchAll(/([^{}]+)\{[^{}]*backdrop-filter/g)].map(m => m[1].trim());
   ok(!blurSel.some(s => /\.nav\b|\.subh\b|\.kq\b|gl-chip/.test(s) && !/nav\.nav\.nav/.test(s)), 'tanpa backdrop-filter di .subh/.kq/chip; .nav hanya pill mengambang (blur ringan, disetujui)');
   // kelas tombol stepper target vs teks status
-  ok(/\.tgbtn\{/.test(src) && /\.tgbtn:active/.test(src) && /class="tgbtn" data-tst/.test(src), 'tombol +/- target memakai kelas .tgbtn');
+  ok(/\.tgbtn\{/.test(src) && /\.tgbtn\.tkn/.test(src) && /class="tgbtn" data-tst/.test(src), 'tombol +/- target memakai kelas .tgbtn');
   ok(/\.tgst\b/.test(src) && /<p class="tgst /.test(src), 'kelas .tgst tetap untuk teks status Telegram');
 
   // tab(0): scroll ke atas sebelum renDash

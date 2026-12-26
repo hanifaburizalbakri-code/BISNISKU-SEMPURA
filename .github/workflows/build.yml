@@ -773,14 +773,27 @@ jobs:
               }
             }
 
+            /* simpanan terakhir saja yang boleh dibatalkan / dihapus dari aplikasi; file lain tidak pernah disentuh */
+            private volatile boolean simpanBatal = false, simpanHapus = false;
+            private volatile Uri simpanUri = null;
+            private volatile File simpanFile = null;
+            private boolean buangSimpanan() {
+              boolean ok = false;
+              Uri u = simpanUri; File f = simpanFile; simpanUri = null; simpanFile = null; simpanHapus = true;
+              try { if (u != null) ok = getContentResolver().delete(u, null, null) > 0; } catch (Exception e) { ok = false; }
+              try { if (f != null) { ok = f.delete(); MediaScannerConnection.scanFile(MainActivity.this, new String[]{f.getAbsolutePath()}, null, null); } } catch (Exception e) { ok = false; }
+              try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(NOTIF_ID); } catch (Exception e) { }
+              return ok;
+            }
+
             private void finishSave(boolean ok, String name, String mime, Uri u, String where) {
               js("window.onNativeDone&&window.onNativeDone(" + ok + "," + JSONObject.quote(name) + "," + JSONObject.quote(where) + ")");
               js("window.onNativeSaved&&window.onNativeSaved(" + ok + ")");
               if (ok) {
                 try { Thread.sleep(700); } catch (Exception e) { }
-                notifyDl("Tersimpan", name + " \u00b7 " + where, 100, true, u, mime);
+                if (!simpanHapus) notifyDl("Tersimpan", name + " \u00b7 " + where, 100, true, u, mime);
                 try { Thread.sleep(700); } catch (Exception e) { }
-                notifyDl("Tersimpan", name + " \u00b7 " + where, 100, true, u, mime);
+                if (!simpanHapus) notifyDl("Tersimpan", name + " \u00b7 " + where, 100, true, u, mime);
               }
               else {
                 try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(NOTIF_ID); } catch (Exception e) { }
@@ -1491,11 +1504,18 @@ jobs:
               }
 
               @JavascriptInterface
+              public void batalSimpan() { simpanBatal = true; }
+
+              @JavascriptInterface
+              public boolean hapusSimpanan() { return buangSimpanan(); }
+
+              @JavascriptInterface
               public void saveAsync(final String b64, final String name, final String mimeIn) { saveTo(b64, name, mimeIn, ""); }
 
               @JavascriptInterface
               public void saveTo(final String b64, final String name, final String mimeIn, final String dest) {
                 runOnUiThread(new Runnable() { public void run() { ensureNotifPerm(); } });
+                simpanBatal = false; simpanHapus = false; simpanUri = null; simpanFile = null;
                 new Thread(new Runnable() { public void run() {
                   String mime = (mimeIn == null || mimeIn.length() == 0) ? "application/octet-stream" : mimeIn;
                   try {
@@ -1527,8 +1547,11 @@ jobs:
                       File f = new File(dir, name);
                       FileOutputStream o = new FileOutputStream(f);
                       try { writeAll(o, data, name); } finally { o.close(); }
+                      simpanFile = f;
                       MediaScannerConnection.scanFile(MainActivity.this, new String[]{f.getAbsolutePath()}, null, null);
                     }
+                    if (u != null) simpanUri = u;
+                    if (simpanBatal) { buangSimpanan(); finishSave(false, name, mime, null, ""); return; }
                     finishSave(true, name, mime, u, where);
                   } catch (Exception e) {
                     finishSave(false, name, mime, null, "");

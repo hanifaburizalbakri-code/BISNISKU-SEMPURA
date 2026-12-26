@@ -1,4 +1,4 @@
-// daftar baru: layar "Kenalin tokomu" muncul walau HP ini sudah pernah memakai Bisnisku.
+// daftar baru: layar "Nama toko anda" muncul walau HP ini sudah pernah memakai Bisnisku.
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');const ROOT=path.join(__dirname,'..');
 let gagal=0;const ok=(c,m)=>{console.log((c?'✓ ':'✗ ')+m);if(!c)gagal++};
 (async()=>{const b=await chromium.launch();

@@ -70,7 +70,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   await p.evaluate(() => { DPM = 'inc'; const e = document.getElementById('dpie'); e.innerHTML = dPie(); brRinci() }); await W(p); ok(await p.evaluate(() => !document.querySelector('#zb-rs [data-brk="mg"]') && !/Laba/.test(document.getElementById('dpie').textContent)), 'karyawan: rincian laba dan bagian laba di donat hilang');
   await p.evaluate(() => { brTutup(); labaHid = window._lh; DPM = 'out'; DASH_H = ''; renDash() }); await W(p, 500);
   await p.evaluate(() => { document.documentElement.classList.add('pfree') }); ok(await p.evaluate(() => ['dch', 'dpie', 'dbub'].every(i => getComputedStyle(document.getElementById(i)).display === 'none') && getComputedStyle(document.getElementById('dhero')).display !== 'none'), 'paket Free: kartu berbayar tetap tersembunyi'); await p.evaluate(() => { document.documentElement.classList.remove('pfree') });
-  ok(await p.evaluate(() => barGelap(false) === true && (tab(1), barGelap(false) === false) && (tab(0), true)), 'jam dan baterai: putih di Dasbor, gelap di halaman lain');
+  ok(await p.evaluate(() => barGelap(false) === true && (tab(1), barGelap(false) === true) && (tab(0), true)), 'jam dan baterai: putih di atas kepala biru di semua halaman');
 
   console.log('— Catat, Atur kartu, dan batang bulan');
   await p.evaluate(() => { document.documentElement.classList.remove('pfree'); tab(0); DASH_H = ''; renDash() }); await W(p, 500);

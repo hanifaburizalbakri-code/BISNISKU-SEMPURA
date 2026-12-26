@@ -113,7 +113,7 @@ function tgFake(route) {
   for (const [nav, nama] of [['#micb', 'Kasir'], ['#nav [data-t="3"]', 'Stok']]) {
     await p.evaluate(() => tab(1)); await p.waitForTimeout(300); await p.click(nav); await p.waitForTimeout(400);
     const v = await p.evaluate(() => ({ tab: document.documentElement.getAttribute('data-tab'), pw: !document.getElementById('pw').hidden, t: document.getElementById('pwv').innerText, plk: !!document.querySelector('#plk3,#plk5') }));
-    ok(v.tab === '1' && v.pw && !v.plk && new RegExp(nama + ' ada di paket Pro').test(v.t) && /Free selamanya/.test(v.t), nama + ': terkunci -> langsung pilihan paket, halaman tidak berpindah');
+    ok(v.tab === '1' && v.pw && !v.plk && new RegExp(nama + ' ada di paket Pro').test(v.t) && !/Free selamanya/.test(v.t), nama + ': terkunci -> langsung pilihan paket, halaman tidak berpindah');
     await p.evaluate(() => pwClose());
   }
   ok(await p.evaluate(() => { const a = getComputedStyle(document.querySelector('#nav [data-t="3"]'), '::after'); return a.content !== 'none' && a.content !== '' }), 'ikon gembok kecil di tab Stok & Kasir');
