@@ -248,7 +248,16 @@ jobs:
 
             /* ---- layar buka: latar jendela warna tema + logo (gambar sama dengan layar buka di index.html, ukuran 88dp di tengah) ---- */
             // warna jalur jam & navigasi baru dipasang setelah layar logo selesai, supaya logo pembuka tidak tertutup
-            private android.graphics.drawable.Drawable jalurBg = null; private boolean logoSelesai = false;
+            private android.graphics.drawable.Drawable jalurBg = null; private boolean logoSelesai = false; private int jalurA, jalurB;
+            // dua kotak warna polos: hanya selebar jalur jam & navigasi (padding wadah), bagian yang tertutup halaman tidak digambar
+            static class Jalur extends android.graphics.drawable.Drawable {
+              final android.graphics.Paint a = new android.graphics.Paint(), b = new android.graphics.Paint();
+              Jalur(int x, int y) { a.setColor(x); b.setColor(y); }
+              @Override public void draw(android.graphics.Canvas c) { android.graphics.Rect r = getBounds(); int t = Math.min(r.height() / 4, 400); c.drawRect(r.left, r.top, r.right, r.top + t, a); c.drawRect(r.left, r.bottom - t, r.right, r.bottom, b); }
+              @Override public void setAlpha(int v) { }
+              @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+              @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+            }
             private void jalurPakai() { try { ((android.view.View) getBridge().getWebView().getParent()).setBackground(logoSelesai ? jalurBg : null); } catch (Throwable x) { } }
             private void splashBg(boolean logo) {
               logoSelesai = !logo; jalurPakai();
@@ -1401,7 +1410,7 @@ jobs:
                 runOnUiThread(new Runnable() { public void run() {
                   try {
                     int a = android.graphics.Color.parseColor(atas), b = android.graphics.Color.parseColor(bawah);
-                    jalurBg = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ a, a, b, b }); jalurPakai();
+                    if (jalurBg != null && a == jalurA && b == jalurB) return; jalurA = a; jalurB = b; jalurBg = new Jalur(a, b); jalurPakai();
                   } catch (Throwable x) { }
                 } });
               }
