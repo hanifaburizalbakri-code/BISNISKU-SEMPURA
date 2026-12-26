@@ -4,7 +4,7 @@ jobs:
   uji:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { v: [lama, baru, tanpateks, tanpagradien], n: [1, 2, 3] } }
+    strategy: { fail-fast: false, matrix: { v: [lurus, baru], n: [1, 2, 3, 4, 5, 6] } }
     name: "${{ matrix.v }} #${{ matrix.n }}"
     steps:
       - uses: actions/checkout@v4
