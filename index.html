@@ -3035,12 +3035,13 @@ var Store=(function(){
   remove:function(id){try{localStorage.removeItem(accKey(id))}catch(e){}emit({type:'remove',id:id})},
   snapshot:function(str){var ok=lsWrite('bisnisku-snap',str);if(ok){try{localStorage.setItem('bisnisku-snap-d',todayK())}catch(e){}}return ok},
   /* semua usaha untuk cadangan: {akun, aktif, data:{id: teks JSON}} */
-  exportAll:function(cur){var o={akun:accList(),aktif:accActive(),data:{}};o.akun.forEach(function(x){var v=null;try{v=(cur&&x.id===o.aktif)?JSON.stringify(cur):S.readRaw(x.id)}catch(e){}if(v)o.data[x.id]=v});return o},
+  exportAll:function(cur){var o={akun:accList(),aktif:accActive(),data:{}};o.akun.forEach(function(x){var v=null;try{v=(cur&&x.id===BUKA)?JSON.stringify(cur):S.readRaw(x.id)}catch(e){}if(v)o.data[x.id]=v});return o},
   prime:function(id,obj){var m=obj._m;delete obj._m;LAST[id]=JSON.stringify(obj);if(m)obj._m=m},
   on:function(f){L.push(f)}
  };
  return S})();
-function load(){try{var o=Store.read(Store.active());if(o){Store.prime(Store.active(),o);return o}}catch(e){if(/ENC|DEC/.test(e.message))LOADERR=true}return mem}
+var BUKA=accActive();
+function load(){try{var o=Store.read(BUKA);if(o){Store.prime(BUKA,o);return o}}catch(e){if(/ENC|DEC/.test(e.message))LOADERR=true}return mem}
 var db=load();try{dbClean(db)}catch(e){}
 if(!db)db={days:{},sa:{},man:{},prof:{}};
 if(!db.sa)db.sa={};if(!db.man)db.man={};
@@ -3055,8 +3056,10 @@ function fixDb(){try{dbClean(db)}catch(e){}var L0=db.lbl||{};
  db.cols=db.cols.filter(function(c){return c.id!=='aset'});/* pembelian aset bukan biaya operasional: tidak memotong net profit (data db.aset tetap disimpan untuk arus kas nanti) */
  if(!db.mv){db.mv={};Object.keys(db.man).forEach(function(p){var m=db.man[p];db.mv[p]={omset:m.omset,modal:m.modal,gaji:m.gk,pribadi:m.go,ops:m.ops}});Object.keys(db.sa).forEach(function(p){db.mv[p]=db.mv[p]||{};db.mv[p].sewa=db.sa[p].sewa||0;db.mv[p].aset=db.sa[p].aset||0})}}
 fixDb();
+/* BUKA = usaha yang datanya sedang ada di layar (db). Simpan & cadangan selalu ke usaha ini, bukan ke usaha yang baru ditandai aktif:
+   saat pindah cabang ada jeda sebelum dimuat ulang, dan simpan otomatis di jeda itu dulu menimpa cabang tujuan. */
 var WIPED=false;
-function save(){mem=db;if(LOADERR||WIPED)return false;try{dbClean(db)}catch(e){}var ok=Store.write(Store.active(),db);try{if(db.tgr&&db.tgr.on)tgAfterSave()}catch(e){}try{storeBanner(ok?null:STORE.err)}catch(e){}return ok}
+function save(){mem=db;if(LOADERR||WIPED)return false;try{dbClean(db)}catch(e){}var ok=Store.write(BUKA,db);try{if(db.tgr&&db.tgr.on)tgAfterSave()}catch(e){}try{storeBanner(ok?null:STORE.err)}catch(e){}return ok}
 /* ---- versi format data + migrasi aman ---- */
 var SV=2,MIGERR=false;
 function migrate(){var from=+db.sv||1;if(from>=SV)return;var orig=JSON.stringify(db);
