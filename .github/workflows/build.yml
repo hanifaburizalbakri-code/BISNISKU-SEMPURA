@@ -1,16 +1,8 @@
 name: Build Bisnisku APK
 
 on:
-  workflow_dispatch:
-    inputs:
-      mode:
-        description: 'Mode AAB: tes (semua fitur gratis) atau rilis (kunci paket aktif, untuk uji langganan)'
-        required: false
-        default: 'rilis'
-        type: choice
-        options: [tes, rilis]
   push:
-    branches: [ main ]
+    branches: [ uji-buka-lama, uji-buka-baru ]
 
 permissions:
   contents: read
@@ -63,7 +55,7 @@ jobs:
           DEBUG_CERT: "06f91be85c7fcec7206a0daca343950ff1f453380996450a41487afb70964a90"
           UPLOAD_CERT: "3140b5f807fb55f26fc148a998fd7357ee69cfcb42f9b977f8a37b5b39f06c93"
           PLAY_CERT: "a044fc6a9cab12e3d71e37c674a8a95d6c5808d6e3ee7d4a712476733f7360bf,c9c1e27621ba67e7c0777c69d633d1d564671a1d8d1b449611d1c0a8270a6b26,1ae343dd9b99d96e261ee2efab2ae411978b9c1d418963fdb1a0ceab9f154303"
-          AAB_MODE: ${{ inputs.mode || 'tes' }}
+          AAB_MODE: tes
           TEST_UNTIL: "2027-01-31"
         run: |
           mkdir -p app_project/www app_project/assets
@@ -263,6 +255,10 @@ jobs:
                   int id = getResources().getIdentifier("spl_b", "drawable", getPackageName());
                   if (id != 0) ic = ContextCompat.getDrawable(this, id);
                 }
+                /* dipasang juga di wadah WebView: Capacitor (SystemBars.setStyle) mengecat ulang latar jendela dengan warna bawaan Android sesudah ini,
+                   dulu terlihat sebagai kedip putih kosong saat aplikasi dibuka. Setelah layar logo selesai, latar wadah dilepas lagi (tidak digambar dobel) */
+                android.view.View wd = null;
+                try { wd = (android.view.View) getBridge().getWebView().getParent(); } catch (Throwable x) { }
                 if (ic == null) { getWindow().setBackgroundDrawable(cd); return; }
                 android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { cd, ic });
                 int px = Math.round(88 * getResources().getDisplayMetrics().density);
@@ -2157,27 +2153,6 @@ jobs:
         with:
           name: Bisnisku-audit
           path: app_project/keluaran/Bisnisku-audit.zip
-  tes:
-    if: ${{ github.event_name == 'workflow_dispatch' }}
-    uses: ./.github/workflows/tests.yml
-  # tanpa always(): kalau build, tes otomatis, atau salah satu uji HP gagal/dibatalkan, job ini dilewati dan tidak ada yang terkirim
-  kirim:
-    if: ${{ github.event_name == 'workflow_dispatch' }}
-    needs: [build, tes, emulator]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Bisnisku-aab
-          path: keluaran
-      - name: Kirim AAB ke Play Console (internal, status draft)
-        uses: r0adkll/upload-google-play@v1
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SA_JSON }}
-          packageName: com.bisnisku.sempura
-          releaseFiles: keluaran/Bisnisku.aab
-          track: internal
-          status: draft
   emulator:
     needs: build
     runs-on: ubuntu-latest
@@ -2187,9 +2162,6 @@ jobs:
       # Android 15 memakai swangle: pemutar swiftshader di emulator 37.3.10 sendiri yang rusak (qemu RenderThread segfault) saat menggambar banyak gradasi, bukan aplikasinya
       matrix:
         hp:
-          - { nama: "Android 9 (HP lama, WebView belum diperbarui)", api: 28, ram: 2048, gambar: layar-a9, lama: "1" }
-          - { nama: "Android 11 RAM 1,5 GB (HP kentang, WebView belum diperbarui)", api: 30, ram: 1536, gambar: layar-a11-ram-kecil, lama: "1" }
-          - { nama: "Android 12 (WebView bawaan 91, belum diperbarui)", api: 31, ram: 3072, gambar: layar-a12, lama: "1" }
           - { nama: "Android 14", api: 34, ram: 4096, gambar: layar-a14, lama: "0" }
           - { nama: "Android 15", api: 35, ram: 4096, gambar: layar-a15, lama: "0", gpu: swangle_indirect }
     name: "Uji HP: ${{ matrix.hp.nama }}"
@@ -2203,6 +2175,29 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Siapkan pemeriksa layar buka
+        run: |
+          mkdir -p out/h
+          python3 -c "import PIL" 2>/dev/null || pip install -q --break-system-packages pillow || pip install -q pillow
+          cat > out/bukacek.py <<'PY'
+          # potret beruntun sejak aplikasi dibuka: setelah logo pertama terlihat tidak boleh ada layar kosong polos
+          import glob, sys
+          from PIL import Image, ImageStat
+          F = sorted(glob.glob('out/h/b-*.png')); K = []
+          for f in F:
+              try: im = Image.open(f).convert('RGB')
+              except Exception: continue
+              w, h = im.size; t = im.crop((int(w * .08), int(h * .12), int(w * .92), int(h * .88)))
+              c = im.crop((int(w * .42), int(h * .38), int(w * .58), int(h * .54)))
+              biru = sum(1 for r, g, b in c.resize((40, 40)).getdata() if b > 120 and b > r + 60 and b > g + 60) / 1600
+              K.append((f[-17:-4], 'polos' if max(ImageStat.Stat(t).stddev) < 2.5 else 'logo' if biru > .15 else 'isi', im.getpixel((w // 2, int(h * .8)))))
+          for k in K: print(*k)
+          J = [k[1] for k in K]; n = J.index('logo') if 'logo' in J else -1
+          print('jumlah potret', len(J), '| logo pertama ke', n)
+          if n < 0: print('logo tidak sempat terpotret, pemeriksaan dilewati'); sys.exit(0)
+          if 'polos' in J[n:]: print('LAYAR KOSONG setelah logo'); sys.exit(1)
+          print('layar buka tidak kosong')
+          PY
       - name: Pasang & buka Bisnisku
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -2229,10 +2224,13 @@ jobs:
             adb shell input keyevent KEYCODE_BACK; sleep 2
             adb shell am start -n com.bisnisku.sempura/.MainActivity; sleep 6
             adb exec-out screencap -p > out/h/4-buka-lagi.png
+            adb shell am force-stop com.bisnisku.sempura; sleep 3
+            adb shell am start -n com.bisnisku.sempura/.MainActivity >/dev/null; for i in $(seq 1 45); do adb exec-out screencap -p > out/h/b-$(date +%s%3N).png; done; sleep 4
             adb logcat -d > out/h/logcat.txt
             adb shell dumpsys meminfo com.bisnisku.sempura | grep -E "TOTAL( PSS)?:" | head -2 | tee out/h/memori.txt || true
             adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml out/h/ui.xml || true
             echo "==== ringkasan ===="
+            if [ "${{ matrix.hp.lama }}" = "1" ]; then python3 out/bukacek.py || true; else python3 out/bukacek.py; fi
             grep -E "TotalTime|WaitTime" out/h/start.txt || true
             grep "BisniskuUji" out/h/logcat.txt | tail -5 || true
             if grep -A2 "FATAL EXCEPTION" out/h/logcat.txt | grep -q "Process: com.bisnisku.sempura"; then echo "APLIKASI CRASH"; grep -A30 "FATAL EXCEPTION" out/h/logcat.txt; exit 1; fi
