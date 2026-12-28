@@ -3373,7 +3373,15 @@ function openAcc(){sheetBiru('acc','Pilih usaha','data-ax="1"');var L=accList(),
  h+='<div class="pr" style="margin-top:12px"><button class="lnk" id="accset">Atur nama &amp; foto usaha ini</button></div><p class="muted2">Data tiap usaha terpisah. Cadangkan tiap usaha lewat Pengaturan.</p>';
  $('accv').innerHTML=h;$('acc').hidden=false}
 function accSave(L){return Store.setList(L)}
-function accGo(id){save();Store.setActive(id);var o=null;try{o=Store.read(id)}catch(e){}if(o)lookNext(o);cvLook();rlSoft('Membuka usaha…',60)}
+/* Pindah usaha/cabang: laporan Telegram yang belum sampai ke server dititipkan dulu, supaya tetap terkirim walau cabang ini tidak dibuka lagi.
+   Sudah dititipkan = langsung pindah. Jaringan lemah/putus = tetap di cabang ini + pesan. */
+function accGo(id){if(TGS.pd)return;save();var T=[];try{T=tgPerlu()}catch(e){}if(!T.length){accBuka(id);return}
+ var nm=(db.prof&&db.prof.name)||'Bisnisku',gagal=function(){TGS.pd=0;clearTimeout(TGS.pb);busyOff();if(WIPED)return;say(L3('Belum bisa pindah cabang','Can\'t switch yet','Belum boleh tukar cawangan'),L3('Jaringan kamu lemah atau terputus, jadi laporan Telegram ','Your connection is weak or offline, so the Telegram report for ','Rangkaian anda lemah atau terputus, jadi laporan Telegram ')+nm+L3(' belum sampai ke server. Catatannya sudah aman di HP ini. Periksa internet, lalu coba lagi.',' has not reached the server. Your records are safe on this phone. Check your internet, then try again.',' belum sampai ke pelayan. Rekod anda selamat dalam telefon ini. Semak internet, kemudian cuba lagi.'),'warn',function(){accGo(id)},L3('Coba lagi','Try again','Cuba lagi'),function(){tgAntre();accBuka(id)},L3('Tetap pindah','Switch anyway','Tetap tukar'))};
+ if(navigator.onLine===false&&T.some(function(f){return !f.jd})){gagal();return}
+ TGS.pd=1;clearTimeout(TGS.mt3);TGS.pb=setTimeout(function(){busyOn(L3('Menyimpan catatan terakhir','Saving your latest records','Menyimpan rekod terakhir'),L3('Laporan ','Handing the report for ','Laporan ')+nm+L3(' dititipkan dulu supaya tetap terkirim tepat waktu…',' over so it is still sent on time…',' diserahkan dahulu supaya tetap dihantar tepat masa…'))},150);
+ var sls=0,akhir=function(ok){if(sls)return;sls=1;if(!ok){gagal();return}TGS.pd=0;clearTimeout(TGS.pb);if(!WIPED)accBuka(id);else busyOff()};setTimeout(function(){akhir(false)},8000);
+ Promise.all(T.map(function(f){return f().then(function(q){return !tgPutus(q)},function(){return false})})).then(function(r){akhir(r.every(Boolean))})}
+function accBuka(id){save();Store.setActive(id);var o=null;try{o=Store.read(id)}catch(e){}if(o)lookNext(o);cvLook();rlSoft('Membuka usaha…',60)}
 $('acc').addEventListener('click',function(ev){var t=ev.target,b=t.closest&&t.closest('button');
  if(t.dataset&&t.dataset.ax){$('acc').hidden=true;return}if(!b)return;
  if(b.dataset.acc){if(b.dataset.acc===accActive()){$('acc').hidden=true;return}accGo(b.dataset.acc)}
@@ -5182,7 +5190,8 @@ function tgPush(){var A=window.BisnisAndroid;if(!A||!tgOn())return;try{var k=tod
 function tgVer(){return String((db._m&&db._m.at)||Date.now())}
 /* jadwal di HP (Android): tetap jalan walau aplikasi tertutup */
 function tgNative(){var A=window.BisnisAndroid;if(!A||!A.tgSet||typeof TG_API!=='string')return;var r=tgR(),t=r.t.split(':'),o=tgOpt();try{A.tgSet(JSON.stringify({url:TG_API,on:tgOn(),h:+t[0],m:+t[1],fmt:o.fmt,det:o.det,auth:tgAuth()}));if(tgOn()&&A.tgEmpty)A.tgEmpty(JSON.stringify(tgNatEmpty()));tgPush()}catch(e){}}
-function tgSync(){var r=tgR(),t=r.t.split(':');tgNative();return tgCall('cfg',{on:tgOn()?1:0,hh:+t[0],mm:+t[1],tz:-new Date().getTimezoneOffset()})}
+function tgCfg(){var t=tgR().t.split(':');return {on:tgOn()?1:0,hh:+t[0],mm:+t[1],tz:-new Date().getTimezoneOffset()}}
+function tgSync(){var c=tgCfg(),i=tgR().id.slice(0,6);tgNative();return tgCall('cfg',c).then(function(q){if(q&&q.ok)lapIngat('c'+i,JSON.stringify(c));return q})}
 function tgJit(){var j=+lsg('bisnisku-tgj');if(!(j>=0&&j<60)||lsg('bisnisku-tgj')==null){j=Math.floor(Math.random()*60);lss('bisnisku-tgj',String(j))}return j}
 function tgDue(){var r=tgC(),t=(r.t||'21:00').split(':'),n=new Date();return tgOn()&&n.getHours()*3600+n.getMinutes()*60+n.getSeconds()>=(+t[0])*3600+(+t[1])*60+tgJit()}
 /* setelah jam kirim: aplikasi dibuka / data berubah -> kirim (atau perbarui kalau sudah terkirim tapi datanya lebih baru) */
@@ -5208,7 +5217,30 @@ function tgSend(test){return tgPayloadG().then(function(p){return tgCall('send',
 /* isi laporan di HP diperbarui segera setelah data berubah (bukan menunggu), dan saat aplikasi ditutup/ke latar belakang */
 function tgIdle(fn,ms){var go=function(){if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:2500});else fn()};return setTimeout(go,ms)}
 /* teks laporan hari ini (tanpa gambar) disimpan di server supaya tetap terkirim walau HP mati */
-function tgSimpan(){var k=todayK(),o=tgOpt(),R=tgRep(k);return tgCall('simpan',{date:k,ver:tgVer(),fp:tgFp(R),text:tgHtml(R,o.det),html:1,sub:R.sub?1:0,det:o.det?1:0,emp:R.empty?1:0})}
+function tgIsi(){var k=todayK(),o=tgOpt(),R=tgRep(k);return {date:k,ver:tgVer(),fp:tgFp(R),text:tgHtml(R,o.det),html:1,sub:R.sub?1:0,det:o.det?1:0,emp:R.empty?1:0}}
+/* sidik titipan hari ini: sama dengan yang terakhir diterima server = tidak perlu dititipkan lagi */
+function tgSdk(b){return b.date+b.fp+b.det+b.emp}
+function tgSimpan(){var b=tgIsi(),i=tgR().id.slice(0,6);return tgCall('simpan',b).then(function(q){if(q&&q.ok)lapIngat('r'+i,tgSdk(b));return q})}
+/* gagal karena jaringan/server (layak dicoba lagi), bukan karena ditolak */
+function tgPutus(q){return !q||(!q.ok&&(!q.code||/^(offline|server_error|sibuk|terlalu_sering)$/.test(q.code)))}
+/* yang belum sampai ke server untuk usaha yang sedang dibuka. Tanpa penerima = tidak ada yang perlu dititipkan */
+function tgPerlu(){var r=db.tgr,T=[];if(typeof TG_API!=='string'||!r||typeof r!=='object'||!/^[0-9a-f]{32}$/.test(r.id||'')||!/^[0-9a-f]{64}$/.test(r.k||''))return T;var i=r.id.slice(0,6),c=lapIngat('c'+i);
+ if((r.chats||[]).length){if((tgOn()||c)&&c!==JSON.stringify(tgCfg()))T.push(tgSync);
+  if(tgOn()&&r.last!==todayK()){var b=tgIsi(),m=lapIngat('r'+i)||'';if(m!==tgSdk(b)&&(!b.emp||m.slice(0,10)===b.date))T.push(tgSimpan)}
+  if(jdOn('b')||jdOn('t')){var g=function(){TGS.ps={};return lapTitip(0,1).then(function(){return {ok:!Object.keys(TGS.ps||{}).length}})};g.jd=1;T.push(g)}}
+ return T}
+/* "Tetap pindah": titipan disimpan di HP (terenkripsi seperti data usaha) lalu dikirim begitu ada internet, dari cabang mana pun. Hanya untuk akun yang sama */
+function tgqBaca(){try{var q=JSON.parse(lsRead('bisnisku-tgq')||'[]');return Array.isArray(q)?q:[]}catch(e){return []}}
+function tgqTulis(q){if(q.length)lsWrite('bisnisku-tgq',JSON.stringify(q.slice(-60)));else lss('bisnisku-tgq',null)}
+function tgAntre(){var r=tgR(),i=r.id.slice(0,6),a=tgAuth(),q=tgqBaca().filter(function(x){return x.b.id!==r.id}),c=tgCfg(),b=tgIsi(),tambah=function(p,o,k,v){q.push({a:a.acct,p:p,t:Date.now(),k:k,v:v,b:Object.assign({id:r.id,k:r.k,name:a.name},o)})};
+ if(lapIngat('c'+i)!==JSON.stringify(c))tambah('cfg',c,'c'+i,JSON.stringify(c));if(tgOn()&&r.last!==todayK()&&!(b.emp&&!lapIngat('r'+i)))tambah('simpan',b,'r'+i,tgSdk(b));
+ Object.keys(TGS.ps||{}).forEach(function(j){var x=TGS.ps[j];tambah('psimpan',x[0],x[1],x[2])});tgqTulis(q)}
+function tgqKirim(){if(TGS.qk||WIPED||navigator.onLine===false)return;var ac=acctId(),h=todayK(),id=(db.tgr||{}).id,q0=tgqBaca(),q=q0.filter(function(x){return x&&x.b&&x.a===ac&&x.b.id!==id&&(x.p==='simpan'?x.b.date===h:Date.now()-x.t<3*864e5)});if(q.length!==q0.length)tgqTulis(q);if(!q.length)return;TGS.qk=1;
+ var x=q[0],lagi=function(ok){TGS.qk=0;if(WIPED)return;if(ok){tgqTulis(tgqBaca().filter(function(y){return !(y.b.id===x.b.id&&y.p===x.p&&y.t===x.t&&y.k===x.k)}));tgqKirim()}else setTimeout(tgqKirim,60000)};
+ tgCall(x.p,x.b).then(function(r){if(tgPutus(r)){lagi(false);return}if(r.ok)lapIngat(x.k,x.v);lagi(true)},function(){lagi(false)})}
+/* aplikasi dibuka / internet kembali: susulkan titipan yang tertunda */
+function tgSusul(){try{if(WIPED||TGS.pd)return;tgPerlu().slice(0,2).forEach(function(f){f()});tgqKirim()}catch(e){}}
+window.addEventListener('online',function(){setTimeout(tgSusul,1500)});
 function tgAfterSave(){clearTimeout(TGS.mt);clearTimeout(TGS.mt2);clearTimeout(TGS.mt3);TGS.mt=tgIdle(function(){if(!tgOn())return;tgPush()},350);TGS.mt3=tgIdle(function(){if(tgOn())tgSimpan()},600);TGS.mt2=tgIdle(function(){if(tgOn())tgCatch()},1500)}
 document.addEventListener('visibilitychange',function(){if(document.hidden)try{if(TGS.mt){clearTimeout(TGS.mt);TGS.mt=null}if(tgOn())tgPush();lapTitip()}catch(e){}});
 window.addEventListener('pagehide',function(){try{if(tgOn())tgPush()}catch(e){}});
@@ -5271,9 +5303,9 @@ document.addEventListener('click',function(ev){var g=ev.target;if(g&&g.className
    Isi + gambarnya disiapkan saat aplikasi ditinggalkan (tidak saat mencatat), dititipkan ke HP; teksnya juga ke server sebagai cadangan kalau HP mati. */
 function jdOn(j){var r=tgC(),o=r[j==='b'?'b':'th'];return !!(o&&o.on)&&isMax()}
 /* keluar / ganti akun: titipan laporan bulanan & tahunan beserta gambarnya dihapus dari HP ini (jadwal di server tetap milik akun itu) */
-function lapBersih(){try{var A=window.BisnisAndroid;if(A&&A.tgTitip){A.tgTitip('b','{}');A.tgTitip('t','{}')}}catch(e){}lss('bisnisku-lapt',null);TGS.bx=Date.now()}
-function lapIngat(k,v){var o={};try{o=JSON.parse(lsRead('bisnisku-lapt')||'{}')||{}}catch(e){}if(v===undefined)return o[k];o[k]=v;var K=Object.keys(o);while(K.length>24)delete o[K.shift()];try{lss('bisnisku-lapt',JSON.stringify(o))}catch(e){}}
-function lapTitip(paksa){var A=window.BisnisAndroid,r=db.tgr;/* sedang keluar / ganti akun: jangan titipkan lagi data akun lama */if(Date.now()-(TGS.bx||0)<9e4)return Promise.resolve();if(!r||typeof r!=='object'||!/^[0-9a-f]{32}$/.test(r.id||''))return Promise.resolve();var id=r.id.slice(0,6),T=[],mt=!isMax();
+function lapBersih(){try{var A=window.BisnisAndroid;if(A&&A.tgTitip){A.tgTitip('b','{}');A.tgTitip('t','{}')}}catch(e){}lss('bisnisku-lapt',null);lss('bisnisku-tgq',null);TGS.bx=Date.now()}
+function lapIngat(k,v){var o={};try{o=JSON.parse(lsRead('bisnisku-lapt')||'{}')||{}}catch(e){}if(v===undefined)return o[k];o[k]=v;var K=Object.keys(o);while(K.length>160)delete o[K.shift()];try{lss('bisnisku-lapt',JSON.stringify(o))}catch(e){}}
+function lapTitip(paksa,srv){var A=srv?null:window.BisnisAndroid,r=db.tgr;/* sedang keluar / ganti akun: jangan titipkan lagi data akun lama */if(Date.now()-(TGS.bx||0)<9e4)return Promise.resolve();if(!r||typeof r!=='object'||!/^[0-9a-f]{32}$/.test(r.id||''))return Promise.resolve();var id=r.id.slice(0,6),T=[],mt=!isMax();
  if(tgOn()&&tgOpt().fmt==='img'&&A&&A.tgFoto){var k=todayK(),R=tgRep(k),fk=tgFk(R);if(!R.empty&&r.last!==k&&lapIngat('h')!==k+fk)T.push(function(){return tgFoto(k,R).then(function(G){A.tgFoto('h',k,fk,G[0],G[1]);lapIngat('h',k+fk)})})}
  ['b','t'].forEach(function(j){var o=r[j==='b'?'b':'th'],kk=j+id;if(!o||!o.on||mt){if(lapIngat(kk)&&lapIngat(kk)!=='x'){if(A&&A.tgTitip)A.tgTitip(j,'{}');T.push(function(){return tgCall('psimpan',{j:j,on:0}).then(function(q){if(q&&q.ok)lapIngat(kk,'x')})})}return}
   var x=jdNext(j,o);if(!x||x.at-Date.now()>35*864e5)return;/* baru disiapkan mulai 35 hari sebelum waktu kirim: tidak perlu menitipkan apa pun lebih lama dari itu */T.push(function(){return needLib('lap').then(function(L){var D=jdIsi(j,x,L),an=o.an!==false,fk=id+x.per+L.sidik(D,an)+(o.fmt==='img'?'g':'t'),kl=fk+x.at,jauh=x.at-Date.now(),B={j:j,on:1,per:x.per,at:x.at,fmt:o.fmt==='img'?'img':'txt',text:D.kosong?'':L.teks(D,an),html:1,file:D.file,fk:fk,emp:D.kosong?1:0};
@@ -5281,7 +5313,7 @@ function lapTitip(paksa){var A=window.BisnisAndroid,r=db.tgr;/* sedang keluar / 
    if(B.fmt==='img'&&!D.kosong&&A&&A.tgFoto&&jauh<8*864e5&&lapIngat(kk+'g')!==fk)p=L.gambar(D,an).then(L.png).then(function(g){A.tgFoto(j,x.per,fk,g,'');lapIngat(kk+'g',fk)});
    /* server: hanya kalau berubah, dan tidak lebih sering dari tiap 6 jam kecuali sudah dekat waktu kirim */
    var lt=lapIngat(kk);if(lt===kl||(!paksa&&jauh>36*36e5&&lt&&lt!=='x'&&Date.now()-(+lapIngat(kk+'w')||0)<6*36e5))return p;
-   return p.then(function(){return tgCall('psimpan',B)}).then(function(q){if(q&&q.ok){lapIngat(kk,kl);lapIngat(kk+'w',Date.now())}else if(paksa&&q&&q.code!=='belum_terdaftar')toast(tgErr(q.code))})})})});
+   return p.then(function(){TGS.ps=TGS.ps||{};TGS.ps[j]=[B,kk,kl];return tgCall('psimpan',B)}).then(function(q){if(!tgPutus(q)&&TGS.ps[j]&&TGS.ps[j][2]===kl)delete TGS.ps[j];if(q&&q.ok){lapIngat(kk,kl);lapIngat(kk+'w',Date.now())}else if(paksa&&q&&q.code!=='belum_terdaftar')toast(tgErr(q.code))})})})});
  return T.reduce(function(p,f){return p.then(f).catch(function(){})},Promise.resolve())}
 /* waktunya sudah tiba saat aplikasi dibuka: kirim sekarang (HP / server yang sudah mengirim dikenali server, tidak pernah dobel) */
 function jdKejar(){if(TGS.kj)return;var L0=['b','t'].filter(function(j){if(!jdOn(j))return false;try{var A=window.BisnisAndroid,o=jd(j),x=jdNext(j,o);if(x&&x.due&&A&&A.tgPDone&&A.tgPDone(j)===tgR().id.slice(0,6)+x.per){o.last=x.per;save();return false}return x&&x.due}catch(e){return false}});if(!L0.length)return;TGS.kj=1;
@@ -5334,7 +5366,7 @@ function waKirim(b){if(labaHid()){ownGate('Mengirim laporan',function(){waKirim(
 (function(){var o=openSub;openSub=function(n){o(n);if(n==='fit'){var c=$('fttg');if(c)c.checked=featOn('target')}}})();
 document.addEventListener('change',function(ev){if(!ev.target||ev.target.id!=='fttg')return;var on=!!ev.target.checked;setTimeout(function(){ensureX();db.feat=db.feat||{};db.feat.target=on;save();try{renTarD()}catch(e){}try{renDash()}catch(e){}toast(on?'Target omset dinyalakan. Atur di Pembukuan.':'Target omset dimatikan')},180)});
 (function(){var o=openSub;openSub=function(n){o(n);if(n==='tg'){TGS.ed=false;TGS.dj=null;TGS.j='h';TGS.st=null;tgUI();tgLoad()}if(n==='wa'){WAS.j='h';WAS.d=0;waLap()}}})();
-setTimeout(function(){try{var s2=$('sptg');if(s2)s2.textContent=tgStat();if(db.tgr&&db.tgr.on){tgNative();tgCatch();setTimeout(tgGanti,4000)}setTimeout(jdKejar,5000)}catch(e){}},3500);
+setTimeout(function(){try{var s2=$('sptg');if(s2)s2.textContent=tgStat();if(db.tgr&&db.tgr.on){tgNative();tgCatch();setTimeout(tgGanti,4000)}setTimeout(jdKejar,5000);setTimeout(tgSusul,1500)}catch(e){}},3500);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)try{if(db.tgr&&db.tgr.on){tgNative();tgCatch();setTimeout(tgGanti,4000)}setTimeout(jdKejar,2500);if(!$('sp-tg').hidden&&!TGS.ed)tgUI()}catch(e){}});
 /* ===== Chat support di dalam aplikasi =====
    Pesan lewat server Bisnisku -> bot Telegram admin. Akun/nomor admin tidak pernah terlihat.

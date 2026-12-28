@@ -15,4 +15,6 @@ ok(/tamperWhy = "isi"/.test(bw) && /tamperWhy = "ttd"/.test(bw) && /tamperWhy = 
 const fn = bw.slice(bw.indexOf('private void laporPalsu()'), bw.indexOf('private void laporPalsu()') + 1800);
 ok(!/getAccounts|getDeviceId|getLine1Number|accountName|email/i.test(fn), 'tidak membaca akun, email, atau nomor HP');
 ok(/ANDROID_ID/.test(fn) && /SHA-256/.test(fn), 'kode HP berupa hash, bukan ID asli');
+// tanda "laporan harian sudah terkirim" per cabang: cabang lain di HP yang sama tidak boleh ikut dianggap terkirim
+ok(/if \(tgSudah\(t, today\) \|\|/.test(bw) && /putString\("done", today\)\.putString\("done_id", b\.optString\("id"\)\)/.test(bw) && /String tgDone\(\) \{[^\n]*tgSudah\(/.test(bw), 'tanda terkirim memakai id cabang');
 console.log('SEMUA TES ALARM ANDROID LULUS');

@@ -1000,7 +1000,7 @@ jobs:
               @JavascriptInterface
               public void ujiLog(String s) { if (s != null) android.util.Log.i("BisniskuUji", s.length() > 500 ? s.substring(0, 500) : s); }
               @JavascriptInterface
-              public String tgDone() { return getSharedPreferences("bisnisku_tg", MODE_PRIVATE).getString("done", ""); }
+              public String tgDone() { android.content.SharedPreferences t = getSharedPreferences("bisnisku_tg", MODE_PRIVATE); return tgSudah(t, t.getString("done", "-")) ? t.getString("done", "") : ""; }
               @JavascriptInterface
               public boolean tgBusy() { return TG_LOCK.get(); }
               /* penyimpanan data langsung ke file (tidak menunggu WebView), tulis ke .tmp lalu ganti nama supaya tidak pernah setengah jadi */
@@ -1744,11 +1744,17 @@ jobs:
               // dari alarm waktunya sempit (Android menghentikan penerima yang terlalu lama): kalau internet lambat, sisanya diteruskan pekerjaan latar
               try { long mulai = System.currentTimeMillis(), bts = to <= 4000 ? 2500 : 60000; int a = tgKirimSync0(c, to), b = System.currentTimeMillis() - mulai > bts ? TG_ULANG : jadKirim(c, "b", to), d = System.currentTimeMillis() - mulai > bts ? TG_ULANG : jadKirim(c, "t", to); return a == TG_ULANG || b == TG_ULANG || d == TG_ULANG ? TG_ULANG : a == TG_OK || b == TG_OK || d == TG_OK ? TG_OK : TG_LEWAT; } finally { TG_LOCK.set(false); }
             }
+            // "sudah terkirim hari ini" berlaku per usaha/cabang (id sambungan), supaya cabang lain di HP yang sama tidak ikut dianggap terkirim
+            static boolean tgSudah(android.content.SharedPreferences t, String hari) {
+              if (!hari.equals(t.getString("done", ""))) return false;
+              String d = t.getString("done_id", ""); if (d.isEmpty()) return true;
+              try { return d.equals(new JSONObject(t.getString("auth", "{}")).optString("id")); } catch (Throwable e) { return true; }
+            }
             static int tgKirimSync0(android.content.Context c, int to) {
               try {
                 android.content.SharedPreferences t = c.getSharedPreferences("bisnisku_tg", MODE_PRIVATE);
                 String today = hariIni();
-                if (today.equals(t.getString("done", "")) || t.getString("url", "").isEmpty()) return TG_LEWAT;
+                if (tgSudah(t, today) || t.getString("url", "").isEmpty()) return TG_LEWAT;
                 if (!c.getSharedPreferences("bisnisku_alarm", MODE_PRIVATE).getBoolean("tg_on", false)) return TG_LEWAT;
                 // pengecekan berkala (15 menit sekali) tidak boleh mengirim sebelum jam kirim
                 { android.content.SharedPreferences ap = c.getSharedPreferences("bisnisku_alarm", MODE_PRIVATE); java.util.Calendar w = java.util.Calendar.getInstance(); if (w.get(java.util.Calendar.HOUR_OF_DAY) * 60 + w.get(java.util.Calendar.MINUTE) < ap.getInt("tg_h", 21) * 60 + ap.getInt("tg_m", 0)) return TG_LEWAT; }
@@ -1764,7 +1770,7 @@ jobs:
                   if (i1 != null) { b.put("fmt", "img").put("img", i1); if (i2 != null) b.put("img2", i2); } else b.put("fmt", "txt");
                 }
                 int[] kode = new int[1]; JSONObject r = tgPost(t.getString("url", "") + "send", b, to, kode); int code = kode[0];
-                if (r.optBoolean("ok")) { t.edit().putString("done", today).apply(); return TG_OK; }
+                if (r.optBoolean("ok")) { t.edit().putString("done", today).putString("done_id", b.optString("id")).apply(); return TG_OK; }
                 String rc = r.optString("code");
                 return (code >= 500 || code == 429 || "gagal_kirim".equals(rc) || "sibuk".equals(rc) || "terlalu_sering".equals(rc)) ? TG_ULANG : TG_LEWAT;
               } catch (Throwable e) { return TG_ULANG; }

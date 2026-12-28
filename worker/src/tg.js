@@ -234,10 +234,11 @@ export class Tg {
     return { ok: true };
   }
   // aplikasi menyimpan teks laporan hari ini (tanpa gambar) supaya server bisa mengirimnya saat HP mati
-  simpan(b) {
+  simpan(b, pub) {
     const { row, err } = this.auth(b, false); if (err) return { ok: false, code: err };
-    // ikut memperbarui masa berlaku (ok_until) supaya kirim otomatis dari server tidak tertahan
-    if (!this.bolehMax(b, undefined, row)) return { ok: false, code: 'perlu_max' };
+    // ikut memperbarui masa berlaku (ok_until) supaya kirim otomatis dari server tidak tertahan.
+    // pub wajib ikut: tanpa itu bukti langganan Max tidak terbaca dan titipan pelanggan yang masa cobanya lewat ditolak
+    if (!this.bolehMax(b, pub, row)) return { ok: false, code: 'perlu_max' };
     const date = String(b.date || '');
     if (!/^\d{4}-\d\d-\d\d$/.test(date)) return { ok: false, code: 'format_salah' };
     // belum ada catatan hari itu: buang teks yang tersimpan supaya server tidak mengirim laporan kosong
@@ -262,12 +263,12 @@ export class Tg {
   }
   jad(id, j) { let r = this.one('SELECT * FROM jad WHERE id=? AND j=?', id, j); if (!r) { this.q('INSERT INTO jad(id, j) VALUES(?,?)', id, j); r = this.one('SELECT * FROM jad WHERE id=? AND j=?', id, j); } return r; }
   // aplikasi menitipkan kiriman berikutnya (teks saja) atau mematikan jadwalnya
-  psimpan(b) {
+  psimpan(b, pub) {
     const { row, err } = this.auth(b, true); if (err) return { ok: false, code: err };
     const j = b.j === 'b' || b.j === 't' ? b.j : ''; if (!j) return { ok: false, code: 'format_salah' };
     const s = this.jad(row.id, j);
     if (!+b.on) { this.q("UPDATE jad SET on_=0, text='', per='', at=0, pdone='' WHERE id=? AND j=?", row.id, j); return { ok: true }; }
-    if (!this.bolehMax(b, undefined, row)) return { ok: false, code: 'perlu_max' };
+    if (!this.bolehMax(b, pub, row)) return { ok: false, code: 'perlu_max' };
     const x = Tg.jadBaca(b), at = Math.floor(+b.at || 0), now = this.now();
     if (!x || !(at > now - 4 * DAY && at < now + 400 * DAY)) return { ok: false, code: 'format_salah' };
     if (s.last === x.per) return { ok: true, dup: true };
