@@ -16,7 +16,9 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
   await p.goto('https://bisnisku.test/index.html'); await p.clock.runFor(2500);
   await p.evaluate(() => { try { bkSkip = true } catch (e) { } db.onb = 1; ensureX(); window.isiData = () => { db.days = {}; for (let i = 0; i < 60; i++) { const n = new Date(); db.days[dk2(new Date(n.getFullYear(), n.getMonth(), n.getDate() - i))] = { omset: 600000, modal: 200000, ops: 30000 } } db.prod = [{ id: 'a', name: 'Ayam goreng', price: 10000, cost: 6500, img: '' }]; save() }; isiData(); botOpen() });
   const jalan = async (n = 4) => { for (let i = 0; i < n; i++) { await p.waitForTimeout(30); await p.clock.runFor(700) } };
-  const tanya = async (t, n) => { await p.evaluate(t => chatAsk(t), t); await jalan(n); return akhir() };
+  // di mesin lambat kiriman ke AI bisa baru sampai setelah jalan() selesai: tunggu jawabannya (waktu asli, jam aplikasi tidak dimajukan) supaya tidak terhitung di pertanyaan berikutnya
+  const tuntas = async () => { for (let i = 0; i < 100 && !gantung && await p.evaluate(() => !!AIW); i++) await p.waitForTimeout(50) };
+  const tanya = async (t, n) => { await p.evaluate(t => chatAsk(t), t); await jalan(n); await tuntas(); await jalan(1); return akhir() };
   const akhir = () => p.evaluate(() => [...document.querySelectorAll('#chat .msg.b')].pop().innerText.replace(/\s+/g, ' ').trim());
   const bersih = () => p.evaluate(() => { isiData(); RX = null; RXU = null; for (const k in CX) delete CX[k]; AIX = 0; AIW = null; AIP = null; chatReset() });
   const cmd = c => { jawab = () => ({ ok: true, cmd: c, sisa: 27, batas: 30 }) };
@@ -76,7 +78,7 @@ function ok(c, m) { if (!c) throw new Error('GAGAL: ' + m); console.log('  ok  '
 
   console.log('— laba khusus pemilik dan paket');
   await p.evaluate(() => { window._lh = labaHid; labaHid = () => true });
-  for (const c of [{ aksi: 'tanya', apa: 'laba', kapan: 'hari_ini' }, { aksi: 'mampu' }, { aksi: 'banding', kapan: 'hari_ini', banding: 'kemarin' }, { aksi: 'andai', apa: 'harga', mode: 'jadi', jumlah: 12000 }]) { await bersih(); cmd(c); a = await tanya('piro oleh oleh e dino iki'); ok(!/untung Rp|laba Rp|Laba Rp|jadi Rp5/.test(a), c.aksi + ': laba tidak bocor ke karyawan') }
+  for (const c of [{ aksi: 'tanya', apa: 'laba', kapan: 'hari_ini' }, { aksi: 'mampu' }, { aksi: 'banding', kapan: 'hari_ini', banding: 'kemarin' }, { aksi: 'andai', apa: 'harga', mode: 'jadi', jumlah: 12000 }]) { await bersih(); cmd(c); a = await tanya('piro oleh oleh e dino iki'); ok(!/untung Rp|laba Rp|Laba Rp|jadi Rp5/.test(a) && a.length > 5, c.aksi + ': laba tidak bocor ke karyawan') }
   await p.evaluate(() => { labaHid = window._lh; window._im = isMax; isMax = () => false }); await bersih(); K = []; a = await tanya('pinten bathi dinten niki'); ok(K.length === 0 && !/Mau aku lebih paham/.test(a), 'bukan Max: tidak dikirim dan tidak ditawari');
   await p.evaluate(() => { isMax = window._im });
 

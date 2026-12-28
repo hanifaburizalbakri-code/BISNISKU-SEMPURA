@@ -2129,15 +2129,15 @@ jobs:
           mkdir -p app_project/keluaran
           (cd audit_tmp && zip -rq ../app_project/keluaran/Bisnisku-audit.zip .)
           unzip -l app_project/keluaran/Bisnisku-audit.zip | tail -5
-      - name: Kirim AAB ke Play Console (internal, status draft)
+      # AAB dititipkan dulu; dikirim ke Play Console oleh job "kirim" hanya kalau semua tes lulus
+      - name: Titip AAB untuk job kirim
         if: ${{ github.event_name == 'workflow_dispatch' }}
-        uses: r0adkll/upload-google-play@v1
+        uses: actions/upload-artifact@v4
         with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SA_JSON }}
-          packageName: com.bisnisku.sempura
-          releaseFiles: app_project/keluaran/Bisnisku.aab
-          track: internal
-          status: draft
+          name: Bisnisku-aab
+          path: app_project/keluaran/Bisnisku.aab
+          if-no-files-found: error
+          retention-days: 1
       - name: Upload APK dev (Bisnisku-dev.apk)
         continue-on-error: true
         uses: actions/upload-artifact@v4
@@ -2151,6 +2151,27 @@ jobs:
         with:
           name: Bisnisku-audit
           path: app_project/keluaran/Bisnisku-audit.zip
+  tes:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    uses: ./.github/workflows/tests.yml
+  # tanpa always(): kalau build, tes otomatis, atau salah satu uji HP gagal/dibatalkan, job ini dilewati dan tidak ada yang terkirim
+  kirim:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    needs: [build, tes, emulator]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Bisnisku-aab
+          path: keluaran
+      - name: Kirim AAB ke Play Console (internal, status draft)
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SA_JSON }}
+          packageName: com.bisnisku.sempura
+          releaseFiles: keluaran/Bisnisku.aab
+          track: internal
+          status: draft
   emulator:
     needs: build
     runs-on: ubuntu-latest

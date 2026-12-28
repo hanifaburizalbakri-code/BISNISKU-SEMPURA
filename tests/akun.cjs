@@ -34,7 +34,9 @@ const fakeNative = () => {
     gdLogin: () => setTimeout(() => { const a = window.__pick; if (!a) return window.onAcc(null, 'batal'); localStorage.setItem('__native_akun', a); window.onAcc(a) }, 10),
     gdToken: () => setTimeout(() => window.onGd('tok-' + P('akun')), 10), gdAccount: () => P('akun'), gdSetAccount: a => localStorage.setItem('__native_akun', a || ''), gdLogout: () => localStorage.removeItem('__native_akun') };
 };
-const day = i => { const d = new Date(Date.now() - i * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
+// tanggal acuan dikunci saat tes mulai: tes yang berjalan melewati tengah malam tidak boleh berganti "hari ini" di tengah jalan
+const T0 = Date.now();
+const day = i => { const d = new Date(T0 - i * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
